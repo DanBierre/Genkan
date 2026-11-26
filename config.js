@@ -5,8 +5,11 @@ const CONFIG = {
   font: "Klee One", // any Google Font name
 
   wallpapers: ["1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, new one each tab
-  wallpaperBlur: "2px",
-  wallpaperBrightness: 0.8,
+
+  // wake | corner | rail | horizon. Press "l" on the page to cycle; that choice sticks until you press it again.
+  layout: "corner",
+  // Any of: drift glow twinkle haze dust parallax. Remove one to turn it off.
+  motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax"],
 
   searchPlaceholder: "検索",
   bookmarkPlaceholder: "ブックマーク検索",
