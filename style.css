@@ -2,6 +2,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+html { font-size: 112.5%; } /* every size below is in rem, so this one line scales all the words */
 body { font-family: var(--font), system-ui, sans-serif; }
 
 /* ---------- Living wallpaper. Transform and opacity only, so the GPU does the work. ---------- */
@@ -47,7 +48,7 @@ body { font-family: var(--font), system-ui, sans-serif; }
 main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #0009; }
 #clock, #more { pointer-events: auto; }
 #clock b { display: block; font-weight: 400; }
-#clock small { color: var(--soft); }
+#clock small { color: var(--soft); font-size: .9rem; }
 #message { font-weight: 400; }
 #search { position: relative; }
 #q {
@@ -117,10 +118,10 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 /* ---------- Layout: rail (quiet column down the left) ---------- */
 [data-layout=rail] #shade { background: linear-gradient(to right, #141416f2 0, #141416b3 24rem, transparent 46rem); }
 [data-layout=rail] main { display: flex; flex-direction: column; justify-content: center; padding-left: 5vw; }
-[data-layout=rail] #clock, [data-layout=rail] #more { width: 20rem; }
+[data-layout=rail] #clock, [data-layout=rail] #more { width: 24rem; }
 [data-layout=rail] #clock { display: flex; gap: .8rem; align-items: baseline; font-size: .95rem; }
 [data-layout=rail] #clock b { font-size: 1.15rem; }
-[data-layout=rail] #message { font-size: 1.9rem; line-height: 1.35; margin-top: 1.6rem; }
+[data-layout=rail] #message { font-size: 1.9rem; line-height: 1.35; margin-top: 1.6rem; white-space: nowrap; }
 [data-layout=rail] #search { margin: 1.4rem 0 2.2rem; }
 [data-layout=rail] #bookmarks { display: flex; flex-direction: column; }
 [data-layout=rail] #bookmarks a { display: flex; align-items: center; gap: .9rem; padding: .55rem 0; font-size: 1rem; }
