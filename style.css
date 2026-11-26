@@ -1,84 +1,147 @@
-:root {
-  --glass: #f7f7f721;
-  --highlight: #ffffff20;
-  --text: #fff;
-  --muted: #a1a1aa;
-  --radius: 0.75rem;
-}
+:root { --text: #efece4; --soft: #a8a59d; --accent: #e8825f; --bg: #141416; }
 
 * { box-sizing: border-box; margin: 0; }
-
-html, body { height: 100%; overflow: hidden; background: #171717; color: var(--text); }
-
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
 body { font-family: var(--font), system-ui, sans-serif; }
 
-#wall {
-  position: fixed; inset: 0;
-  background: center / cover no-repeat;
-  transform: scale(1.03); /* hides the blurred edges */
+/* ---------- Living wallpaper. Transform and opacity only, so the GPU does the work. ---------- */
+#par, #haze, #dust { position: fixed; transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
+#par { inset: -40px; }
+#scene { position: absolute; inset: 0; }
+#wall, #glow, .tw { position: absolute; inset: 0; background: center / cover no-repeat; }
+#glow, .tw { mix-blend-mode: screen; opacity: 0; }
+.glow #glow { animation: breathe 7s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .12; } to { opacity: .9; } }
+.drift #scene { animation: drift 46s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: scale(1.03); } to { transform: scale(1.15) translate3d(-2.2%, -1.2%, 0); } }
+/* Twinkle: three star layers on different clocks, so they never blink together. */
+.twinkle .tw { animation: twinkle 2.6s ease-in-out infinite alternate; }
+.twinkle .tw + .tw { animation-duration: 3.9s; animation-delay: -1.3s; }
+.twinkle .tw + .tw + .tw { animation-duration: 5.3s; animation-delay: -2.9s; }
+@keyframes twinkle { from { opacity: 0; } to { opacity: 1; } }
+/* Haze: a tileable fog texture sliding sideways, two layers at two speeds. */
+#haze {
+  inset: -60px; pointer-events: none; display: none; mix-blend-mode: screen; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 75%); mask-image: linear-gradient(to top, #000 10%, transparent 75%);
 }
-
-main {
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
-  width: min(56rem, 92vw);
-  margin: 28vh auto 0;
-  animation: drop 0.6s cubic-bezier(.2,.8,.2,1) both;
+.haze #haze { display: block; }
+#haze i { position: absolute; top: 0; left: 0; width: 300vw; height: 100%; background: url(wallpapers/haze.jpg) 0 0 / 60vw auto repeat; opacity: .3; animation: fog1 70s linear infinite; }
+#haze i + i { background-size: 95vw auto; opacity: .22; animation: fog2 110s linear infinite reverse; }
+@keyframes fog1 { to { transform: translate3d(-60vw, 0, 0); } }
+@keyframes fog2 { to { transform: translate3d(-95vw, 0, 0); } }
+/* Dust: embers rising and swaying. */
+#dust { inset: 0; pointer-events: none; display: none; }
+.dust #dust { display: block; }
+#dust i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #f6cfae; box-shadow: 0 0 6px #e8825f88; opacity: 0; animation: rise var(--d) linear infinite; }
+@keyframes rise {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  15% { opacity: var(--o); }
+  50% { transform: translate3d(var(--x), -24vh, 0); }
+  85% { opacity: var(--o); }
+  100% { transform: translate3d(calc(var(--x) * -.4), -48vh, 0); opacity: 0; }
 }
+/* Edge shade: each layout darkens only the edge its words sit on. */
+#shade { position: fixed; inset: 0; pointer-events: none; transition: opacity .8s; }
 
-#message { font-size: 3.25rem; font-weight: 400; text-shadow: 0 2px 12px #0006; }
-
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(32px);
-  border: 1px solid #ffffff18;
-  border-radius: var(--radius);
-}
-
-#search {
-  position: relative; z-index: 2; width: 100%;
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0 1rem; height: 3.25rem;
-  transition: border-color 0.15s;
-}
-#search:focus-within { border-color: #fff; }
-#search svg { width: 1.25rem; fill: var(--text); flex: none; }
+/* ---------- Words, search and bookmarks (shared) ---------- */
+main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #0009; }
+#clock, #more { pointer-events: auto; }
+#clock b { display: block; font-weight: 400; }
+#clock small { color: var(--soft); }
+#message { font-weight: 400; }
+#search { position: relative; }
 #q {
-  flex: 1; height: 100%; background: none; border: 0; outline: 0;
-  color: var(--text); font: inherit; font-size: 1.1rem;
+  display: block; width: 100%; padding: .45rem 1.6rem .45rem 0;
+  background: none; border: 0; border-bottom: 1px solid #efece440; outline: 0;
+  color: var(--text); font: inherit; font-size: 1.1rem; caret-color: var(--accent);
+  transition: border-color .2s;
 }
-#q::placeholder { color: var(--muted); }
-#clear { background: none; border: 0; color: var(--text); font-size: 1.5rem; cursor: pointer; line-height: 1; }
-
+#q:focus { border-color: var(--accent); }
+#q::placeholder { color: var(--soft); }
+#clear { position: absolute; right: 0; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--soft); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+#clear:hover { color: var(--accent); }
 #suggest {
-  position: absolute; top: calc(100% + 0.5rem); left: 0; right: 0; z-index: 2;
-  list-style: none; padding: 0.4rem;
-  background: #26262699; backdrop-filter: blur(32px);
-  border-radius: var(--radius);
+  position: absolute; left: 0; right: 0; top: calc(100% + .4rem); z-index: 2;
+  list-style: none; padding: .3rem; text-align: left; text-shadow: none;
+  background: #141416f2; border-radius: 6px;
 }
-#suggest li { padding: 0.55rem 0.75rem; border-radius: 0.5rem; cursor: pointer; }
-#suggest li.on, #suggest li:hover { background: var(--highlight); }
-
-#bookmarks {
-  width: 100%;
-  display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.75rem;
-}
+#suggest li { padding: .5rem .6rem; border-radius: 4px; color: var(--soft); cursor: pointer; }
+#suggest li.on, #suggest li:hover { color: var(--text); background: #efece412; }
 #bookmarks a {
-  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
-  padding: 0.9rem 0.25rem 0.7rem;
-  border-top: 3px solid var(--c);
-  color: var(--text); text-decoration: none; font-size: 0.85rem;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  animation: pop 0.4s cubic-bezier(.2,.8,.2,1) both;
-  animation-delay: calc(var(--i) * 40ms + 150ms);
-  transition: background 0.15s, transform 0.15s;
+  position: relative; color: var(--soft); text-decoration: none; outline: 0; white-space: nowrap;
+  transition: color .2s, opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1);
+  animation: arrive .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 40ms + 150ms);
 }
-#bookmarks a:hover, #bookmarks a:focus-visible { background: var(--highlight); transform: translateY(-2px); outline: 0; }
-#bookmarks a.dim { opacity: 0.25; }
-#bookmarks img { width: 2rem; height: 2rem; border-radius: 0.4rem; }
+#bookmarks a:hover, #bookmarks a:focus-visible { color: var(--accent); }
+#bookmarks a.dim { opacity: .25; }
+#bookmarks img { display: block; border-radius: 4px; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+@keyframes arrive { from { opacity: 0; transform: translateY(.4rem); } }
 
-@keyframes drop { from { opacity: 0; transform: translateY(-1.5rem); } }
-@keyframes pop { from { opacity: 0; transform: scale(0.85); } }
+/* Icon-only rows show the name on hover. */
+.icons #bookmarks a:hover img, .icons #bookmarks a:focus-visible img { transform: translateY(-3px); }
+.icons #bookmarks span { position: absolute; left: 50%; transform: translateX(-50%); font-size: .78rem; opacity: 0; transition: opacity .2s; }
+.icons #bookmarks a:hover span, .icons #bookmarks a:focus-visible span { opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-@media (max-width: 700px) { #bookmarks { grid-template-columns: repeat(4, 1fr); } }
+/* Wake: words fade in on mouse or key, out after 12s idle (app.js). */
+.wakes #more { opacity: 0; translate: 0 .8rem; transition: opacity .6s, translate .6s cubic-bezier(.2,.8,.2,1); }
+.wakes.awake #more { opacity: 1; translate: 0 0; }
+
+/* ---------- Layout: wake (screensaver, centred words on touch) ---------- */
+[data-layout=wake] #shade { background: var(--bg); opacity: 0; }
+[data-layout=wake].awake #shade { opacity: .45; }
+[data-layout=wake] #clock { position: fixed; left: 4.5vw; bottom: 6vh; }
+[data-layout=wake] #clock b { font-size: 4rem; letter-spacing: .02em; }
+[data-layout=wake] #more { position: fixed; left: 50%; top: 34vh; width: min(36rem, 86vw); transform: translateX(-50%); text-align: center; }
+[data-layout=wake] #message { font-size: 2.4rem; }
+[data-layout=wake] #search { margin: 2rem 0 2.4rem; }
+[data-layout=wake] #q { text-align: center; font-size: 1.25rem; padding-left: 1.6rem; }
+[data-layout=wake] #bookmarks { display: flex; justify-content: center; gap: 1.6rem; }
+[data-layout=wake] #bookmarks a { display: flex; flex-direction: column; align-items: center; gap: .45rem; font-size: .8rem; }
+[data-layout=wake] #bookmarks img { width: 1.6rem; height: 1.6rem; }
+[data-layout=wake] #bookmarks a:hover img { transform: translateY(-2px); }
+
+/* ---------- Layout: corner (lock screen, bottom-left) ---------- */
+[data-layout=corner] #shade { background: linear-gradient(to top right, #141416e6 0, #14141680 28%, transparent 58%); opacity: .55; }
+[data-layout=corner].awake #shade { opacity: 1; }
+[data-layout=corner] main { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 5vw 7vh; }
+[data-layout=corner] #clock, [data-layout=corner] #more { width: min(30rem, 80vw); }
+[data-layout=corner] #clock b { font-size: 5.5rem; line-height: 1; letter-spacing: .01em; }
+[data-layout=corner] #clock small { display: block; margin-top: .6rem; font-size: 1rem; }
+[data-layout=corner] #message { font-size: 1.55rem; margin-top: 2.4rem; }
+[data-layout=corner] #search { margin: 1.1rem 0 1.6rem; }
+[data-layout=corner] #suggest, [data-layout=horizon] #suggest { top: auto; bottom: calc(100% + .4rem); }
+[data-layout=corner] #bookmarks { display: flex; gap: 1.3rem; }
+[data-layout=corner] #bookmarks img { width: 1.5rem; height: 1.5rem; }
+[data-layout=corner] #bookmarks span { top: 2.1rem; }
+
+/* ---------- Layout: rail (quiet column down the left) ---------- */
+[data-layout=rail] #shade { background: linear-gradient(to right, #141416f2 0, #141416b3 24rem, transparent 46rem); }
+[data-layout=rail] main { display: flex; flex-direction: column; justify-content: center; padding-left: 5vw; }
+[data-layout=rail] #clock, [data-layout=rail] #more { width: 20rem; }
+[data-layout=rail] #clock { display: flex; gap: .8rem; align-items: baseline; font-size: .95rem; }
+[data-layout=rail] #clock b { font-size: 1.15rem; }
+[data-layout=rail] #message { font-size: 1.9rem; line-height: 1.35; margin-top: 1.6rem; }
+[data-layout=rail] #search { margin: 1.4rem 0 2.2rem; }
+[data-layout=rail] #bookmarks { display: flex; flex-direction: column; }
+[data-layout=rail] #bookmarks a { display: flex; align-items: center; gap: .9rem; padding: .55rem 0; font-size: 1rem; }
+[data-layout=rail] #bookmarks a:hover, [data-layout=rail] #bookmarks a:focus-visible { transform: translateX(.4rem); }
+[data-layout=rail] #bookmarks img { width: 1.15rem; height: 1.15rem; border-radius: 3px; }
+
+/* ---------- Layout: horizon (one line along the bottom) ---------- */
+[data-layout=horizon] #shade { background: linear-gradient(to top, #141416eb 0, #14141680 14vh, transparent 32vh); }
+[data-layout=horizon] #clock { position: fixed; right: 4.5vw; top: 5vh; text-align: right; font-size: .9rem; }
+[data-layout=horizon] #clock b { font-size: 1.6rem; }
+[data-layout=horizon] #more { position: fixed; left: 4.5vw; right: 4.5vw; bottom: 6vh; display: flex; align-items: center; gap: 3rem; }
+[data-layout=horizon] #message { font-size: 1.35rem; white-space: nowrap; }
+[data-layout=horizon] #search { flex: 0 1 26rem; transition: flex-basis .4s cubic-bezier(.2,.8,.2,1); }
+[data-layout=horizon] #search:focus-within { flex-basis: 36rem; }
+[data-layout=horizon] #q { font-size: 1.05rem; }
+[data-layout=horizon] #bookmarks { margin-left: auto; display: flex; gap: 1.15rem; }
+[data-layout=horizon] #bookmarks img { width: 1.35rem; height: 1.35rem; }
+[data-layout=horizon] #bookmarks span { bottom: 2rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  #par, #haze, #dust { transform: none !important; }
+}
+@media (max-width: 900px) { [data-layout=horizon] #message { display: none; } }
