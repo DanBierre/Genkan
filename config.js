@@ -4,12 +4,16 @@ const CONFIG = {
   message: "今日は何をしますか？",
   font: "Klee One", // any Google Font name
 
-  wallpapers: ["1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, new one each tab
+  wallpapers: ["1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, shown in order
+  wallpaperChange: "tab", // tab | hour | day: when the next wallpaper shows
+
+  // Keys (when not typing): Space search, b search bookmarks, 1-9 open that bookmark, l next layout, x close tab.
 
   // wake | corner | rail | horizon. Press "l" on the page to cycle; that choice sticks until you press it again.
   layout: "corner",
-  // Any of: drift glow twinkle haze dust parallax. Remove one to turn it off.
-  motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax"],
+  // Any of: drift glow twinkle haze dust parallax film grain meteors fly rays shadow. Remove one to turn it off.
+  // "film" runs everything at 30fps, "fly" is fireflies, "shadow" is cloud shadows.
+  motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "rays", "shadow"],
 
   searchPlaceholder: "検索",
   bookmarkPlaceholder: "ブックマーク検索",
