@@ -1,4 +1,6 @@
-// Your settings. Edit, save, then open a new tab to see the change.
+// Your starting settings. Edit, save, then open a new tab to see the change.
+// The settings menu (press , on the page) saves its picks in this browser, and those win over this file.
+// "Reset to config.js" at the bottom of the menu goes back to what's here.
 const CONFIG = {
   title: "新しいタブ",
   message: "今日は何をしますか？",
@@ -15,7 +17,10 @@ const CONFIG = {
   wallpapers: ["1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, shown in order
   wallpaperChange: "tab", // tab | hour | day: when the next wallpaper shows
 
-  // Keys (when not typing): Space search, b search bookmarks, 1-9 open that bookmark, l next layout, f next font, x close tab.
+  // None | Amber | Moon | Sakura | Matcha | Dusk | Ink: one colour grade for every wallpaper.
+  tint: "None",
+
+  // Keys (when not typing): , settings, Space search, b search bookmarks, 1-9 open that bookmark, l next layout, f next font, x close tab.
 
   // wake | corner | rail | horizon. Press "l" on the page to cycle; that choice sticks until you press it again.
   layout: "corner",

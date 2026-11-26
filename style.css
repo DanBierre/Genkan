@@ -3,7 +3,7 @@
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
 html { font-size: 112.5%; } /* every size below is in rem, so this one line scales all the words */
-body { font-family: var(--font), system-ui, sans-serif; }
+body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weight); }
 
 /* ---------- Living wallpaper. Transform and opacity only, so the GPU does the work. ---------- */
 #par, #haze, #dust { position: fixed; transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
@@ -41,15 +41,43 @@ body { font-family: var(--font), system-ui, sans-serif; }
   85% { opacity: var(--o); }
   100% { transform: translate3d(calc(var(--x) * -.4), -48vh, 0); opacity: 0; }
 }
+/* Extra layers: each is hidden unless its name is in CONFIG.motion. */
+#shadow,#rays,#sky,#fly,#grain{position:fixed;pointer-events:none;display:none}
+.shadow #shadow,.rays #rays,.meteors #sky,.fly #fly,.grain #grain{display:block}
+/* Shadows: soft cloud shade sliding across the land. */
+#shadow{top:-5vh;left:0;width:360vw;height:110vh;background:url(wallpapers/shadow.jpg) 0 0/120vw auto repeat;mix-blend-mode:multiply;opacity:.55;animation:cloud 120s linear infinite}
+@keyframes cloud{to{transform:translate3d(-120vw,0,0)}}
+/* Rays: two fans of uneven beams (app draws them), swaying on their own clocks, fading with distance. */
+#rays{top:-30vh;left:-20vw;width:140vw;height:160vh;mix-blend-mode:screen;
+  -webkit-mask-image:radial-gradient(ellipse 75% 85% at 30% 0,#000 5%,#0008 35%,transparent 80%);mask-image:radial-gradient(ellipse 75% 85% at 30% 0,#000 5%,#0008 35%,transparent 80%)}
+#rays::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 0,#ffd7a840,#ffd7a810 18%,transparent 40%)}
+#rays i{position:absolute;inset:0;transform-origin:30% 0;background:var(--fan);animation:sway 26s ease-in-out infinite alternate,beam 9s ease-in-out infinite alternate}
+#rays i+i{animation-duration:37s,13s;animation-direction:alternate-reverse}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes beam{from{opacity:.3}to{opacity:1}}
+/* Meteors: a rare streak across the sky. Each one is visible for about 4% of its cycle. */
+#sky{inset:0}
+#sky i{position:absolute;width:180px;height:1.5px;border-radius:1px;background:linear-gradient(to right,#fff8ec,#ffd7a800);opacity:0;animation:meteor var(--d) linear infinite;animation-delay:var(--w)}
+@keyframes meteor{0%{transform:rotate(-24deg) translate3d(0,0,0) scaleX(.2);opacity:0}1%{opacity:1}4%{transform:rotate(-24deg) translate3d(-38vw,0,0) scaleX(1);opacity:0}100%{opacity:0}}
+/* Fireflies: wander on two clocks (x and y) and pulse on a third. */
+#fly{inset:0}
+#fly i{position:absolute;animation:wx var(--tx) ease-in-out infinite alternate}
+#fly b{display:block;width:4px;height:4px;border-radius:50%;background:#ffe6b8;box-shadow:0 0 8px 3px #ffb46a77;animation:wy var(--ty) ease-in-out infinite alternate,pulse var(--p) ease-in-out infinite}
+@keyframes wx{to{transform:translate3d(var(--dx),0,0)}}
+@keyframes wy{to{transform:translate3d(0,var(--dy),0)}}
+@keyframes pulse{0%,100%{opacity:.1}45%{opacity:1}60%{opacity:.8}}
+/* Grain: a noise tile that jumps to a new spot every frame, like film. */
+#grain{inset:-128px;background:var(--grain) 0 0/256px repeat;opacity:.09;mix-blend-mode:overlay;animation:grain .34s steps(1) infinite}
+@keyframes grain{0%{transform:translate3d(0,0,0)}10%{transform:translate3d(-37px,61px,0)}20%{transform:translate3d(83px,-19px,0)}30%{transform:translate3d(-71px,-88px,0)}40%{transform:translate3d(19px,103px,0)}50%{transform:translate3d(-112px,7px,0)}60%{transform:translate3d(56px,47px,0)}70%{transform:translate3d(-9px,-121px,0)}80%{transform:translate3d(97px,88px,0)}90%{transform:translate3d(-64px,33px,0)}}
 /* Edge shade: each layout darkens only the edge its words sit on. */
 #shade { position: fixed; inset: 0; pointer-events: none; transition: opacity .8s; }
 
 /* ---------- Words, search and bookmarks (shared) ---------- */
 main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #0009; }
 #clock, #more { pointer-events: auto; }
-#clock b { display: block; font-weight: 400; }
+#clock b { display: block; font-weight: var(--weight); }
 #clock small { color: var(--soft); font-size: .9rem; }
-#message { font-weight: 400; }
+#message { font-weight: var(--weight); }
 #search { position: relative; }
 #q {
   display: block; width: 100%; padding: .45rem 1.6rem .45rem 0;
@@ -143,6 +171,9 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
-  #par, #haze, #dust { transform: none !important; }
+  #par, #haze, #dust, #fly { transform: none !important; }
 }
 @media (max-width: 900px) { [data-layout=horizon] #message { display: none; } }
+
+/* Font name: always shows which font is on. Press "f" to change it. */
+#fontname { position: fixed; left: 50%; bottom: 1.6rem; transform: translateX(-50%); z-index: 10; padding: .35rem .9rem; border-radius: 4px; background: #141416b3; color: var(--soft); font-size: .9rem; white-space: nowrap; pointer-events: none; }
