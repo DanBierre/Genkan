@@ -2,24 +2,26 @@ const $ = (s) => document.querySelector(s);
 const q = $("#q"), suggest = $("#suggest"), clear = $("#clear");
 
 // --- Look ---
+// What you pick in the settings menu (press ,) is saved in this browser and wins over config.js.
 document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
 // Fonts: a file in /fonts, or a Google Font. The browser only downloads a font once it's shown.
 // Each Google Font gets its own link, so a name Google doesn't know only fails by itself,
 // and then the font installed on this PC with that name is used instead.
-const FONTS = CONFIG.fonts.map((f) => {
+function loadFont(f) {
   const [src, weight = 400] = f.split(":");
   if (/\.(woff2?|ttf|otf)$/i.test(src)) {
     const name = src.replace(/\.\w+$/, ""), face = new FontFace(name, `url("fonts/${encodeURI(src)}")`);
     document.fonts.add(face);
     face.load().catch(() => console.warn(`Font file not found: fonts/${src}`));
-    return { name, weight };
+    return { name, weight, face };
   }
   const link = Object.assign(document.createElement("link"), { rel: "stylesheet" });
   link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(src)}:wght@${weight}&display=swap`;
   document.head.append(link);
-  return { name: src, weight };
-});
+  return { name: src, weight, link };
+}
+const FONTS = [...CONFIG.fonts, ...JSON.parse(localStorage.fonts || "[]")].map(loadFont);
 function setFont(name) {
   const f = FONTS.find((f) => f.name === name) || FONTS[0];
   localStorage.font = f.name;
@@ -39,15 +41,114 @@ function setLayout(l) {
   wake();
 }
 
-// --- Living wallpaper: changes each tab, hour or day (CONFIG.wallpaperChange). Glow and twinkle files share its name. ---
-const every = CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
-const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : +localStorage.wallIndex || 0) % CONFIG.wallpapers.length;
+// --- Living wallpaper: changes each tab, hour or day. Glow and twinkle files share its name. ---
+// Pictures added in the menu live in this browser (IndexedDB). They have no glow or twinkle layers.
+const idb = (mode, fn) => new Promise((ok, no) => {
+  const r = indexedDB.open("tobira", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("walls", { autoIncrement: true });
+  r.onerror = () => no(r.error);
+  r.onsuccess = () => {
+    const t = r.result.transaction("walls", mode), req = fn(t.objectStore("walls"));
+    t.oncomplete = () => ok(req.result);
+    t.onerror = () => no(t.error);
+  };
+});
+const WALLS = [
+  ...CONFIG.wallpapers.map((f) => ({ src: `wallpapers/${f}`, base: `wallpapers/${f.replace(/\.\w+$/, "")}` })),
+  ...JSON.parse(localStorage.addedWalls || "[]").map((id) => ({ id })),
+];
+const every = localStorage.change || CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
+const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : +localStorage.wallIndex || 0) % WALLS.length;
 localStorage.wallIndex = n + 1;
-const file = CONFIG.wallpapers[n], base = file.replace(/\.\w+$/, "");
-$("#wall").style.backgroundImage = `url(wallpapers/${file})`;
-$("#glow").style.backgroundImage = `url(wallpapers/${base}-glow.jpg)`;
-document.querySelectorAll(".tw").forEach((t, k) => (t.style.backgroundImage = `url(wallpapers/${base}-tw${k}.jpg)`));
-CONFIG.motion.forEach((m) => body.classList.add(m));
+
+// Tint: one colour grade for every wallpaper. Five colour stops from dark to light,
+// baked into the pictures with a canvas once, so the moving layers stay cheap.
+const TINTS = {
+  None: ["", null],
+  Amber: ["琥珀", [[16, 16, 18], [42, 40, 38], [138, 127, 114], [232, 130, 95], [239, 236, 228]]],
+  Moon: ["月", [[12, 14, 20], [34, 40, 52], [112, 124, 140], [150, 180, 215], [236, 240, 246]]],
+  Sakura: ["桜", [[18, 14, 18], [46, 36, 44], [140, 118, 124], [232, 150, 170], [246, 236, 238]]],
+  Matcha: ["抹茶", [[14, 16, 14], [36, 42, 36], [118, 128, 108], [176, 196, 120], [238, 240, 224]]],
+  Dusk: ["夕焼け", [[16, 12, 26], [44, 32, 60], [130, 100, 130], [240, 120, 80], [250, 226, 200]]],
+  Ink: ["墨", [[14, 14, 14], [40, 40, 40], [128, 128, 128], [180, 180, 180], [240, 240, 240]]],
+};
+const AT = [0, .4, .7, .88, 1]; // where each stop sits, from black (0) to white (1)
+let tint = [localStorage.tint, CONFIG.tint].find((t) => TINTS[t]) || "None";
+function lutOf(stops) {
+  const t = new Uint8ClampedArray(768);
+  for (let v = 0; v < 256; v++) {
+    let i = 0;
+    while (i < 3 && v / 255 > AT[i + 1]) i++;
+    const k = (v / 255 - AT[i]) / (AT[i + 1] - AT[i]);
+    for (let c = 0; c < 3; c++) t[v * 3 + c] = stops[i][c] + (stops[i + 1][c] - stops[i][c]) * k;
+  }
+  return t;
+}
+const baked = new Map();
+// A tinted copy of a picture. Give a width for a small thumbnail.
+function bake(url, name, width) {
+  const stops = TINTS[name][1], key = `${url}|${name}|${width || 0}`;
+  if (!stops && !width) return Promise.resolve(url);
+  if (!baked.has(key)) baked.set(key, (async () => {
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const w = width || img.naturalWidth, h = Math.round(img.naturalHeight * w / img.naturalWidth);
+    const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    if (stops) {
+      const d = g.getImageData(0, 0, w, h), p = d.data, t = lutOf(stops);
+      for (let i = 0; i < p.length; i += 4) {
+        const l = ((p[i] * 54 + p[i + 1] * 183 + p[i + 2] * 19) >> 8) * 3; // brightness, 0-255
+        p[i] = t[l]; p[i + 1] = t[l + 1]; p[i + 2] = t[l + 2];
+      }
+      g.putImageData(d, 0, 0);
+    }
+    return URL.createObjectURL(await new Promise((ok) => c.toBlob(ok, "image/jpeg", .9)));
+  })().catch(() => url)); // a picture the canvas can't read just shows untinted
+  return baked.get(key);
+}
+
+const LAYERS = [$("#wall"), $("#glow"), ...document.querySelectorAll(".tw")];
+let wallNow = n, showing = 0;
+// The picture's address. Added ones are read from IndexedDB the first time.
+async function srcOf(w) {
+  if (!w.src) {
+    const blob = await idb("readonly", (s) => s.get(w.id)).catch(() => null);
+    if (blob) w.src = URL.createObjectURL(blob);
+  }
+  return w.src;
+}
+async function showWall(i = wallNow) {
+  const w = WALLS[i], id = ++showing;
+  wallNow = i;
+  if (!(await srcOf(w))) return i ? showWall(0) : undefined;
+  const urls = [w.src, ...(w.base ? ["-glow", "-tw0", "-tw1", "-tw2"].map((x) => `${w.base}${x}.jpg`) : [])];
+  const out = await Promise.all(urls.map((u) => bake(u, tint)));
+  if (id === showing) LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
+}
+function setTint(name) {
+  tint = localStorage.tint = name;
+  return showWall();
+}
+async function addWall(file) {
+  const id = await idb("readwrite", (s) => s.add(file));
+  localStorage.addedWalls = JSON.stringify([...JSON.parse(localStorage.addedWalls || "[]"), id]);
+  WALLS.push({ id, src: URL.createObjectURL(file) });
+  return showWall(WALLS.length - 1);
+}
+showWall();
+
+// Motion: which living layers are on.
+const MOTIONS = ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "rays", "shadow"];
+let motion = localStorage.motion != null ? localStorage.motion.split(" ").filter(Boolean) : CONFIG.motion;
+function setMotion(list) {
+  motion = list;
+  [...new Set([...MOTIONS, ...list])].forEach((m) => body.classList.toggle(m, list.includes(m)));
+  // Film pauses every animation and steps it by hand, so turning it off has to let them run again.
+  if (!list.includes("film")) document.getAnimations().forEach((a) => { if (a._s != null) { a._s = null; a.play(); } });
+  if (!list.includes("parallax")) ["#par", "#haze", "#dust", "#fly"].forEach((id) => ($(id).style.transform = ""));
+}
+setMotion(motion);
 
 for (let i = 0, r = Math.random; i < 60; i++) {
   const s = document.createElement("i"), big = r() < .15;
@@ -118,7 +219,7 @@ let idle;
 function wake() {
   body.classList.add("awake");
   clearTimeout(idle);
-  idle = setTimeout(() => { if (document.activeElement !== q && !q.value) body.classList.remove("awake"); }, 12000);
+  idle = setTimeout(() => { if (document.activeElement !== q && !q.value && !body.classList.contains("menu")) body.classList.remove("awake"); }, 12000);
 }
 addEventListener("pointermove", wake);
 addEventListener("keydown", wake);
@@ -215,9 +316,9 @@ q.addEventListener("keydown", (e) => {
 });
 clear.onclick = () => { q.value = ""; update(); q.focus(); };
 
-// --- Hotkeys (only when not typing) ---
+// --- Hotkeys (only when not typing, and not while the settings menu is open) ---
 document.addEventListener("keydown", (e) => {
-  if (document.activeElement === q || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.matches?.("input") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && CONFIG.bookmarks[e.key - 1]) go(CONFIG.bookmarks[e.key - 1].url);
