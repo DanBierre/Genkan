@@ -2,12 +2,20 @@
 const CONFIG = {
   title: "新しいタブ",
   message: "今日は何をしますか？",
-  font: "Klee One", // any Google Font name
+  // Press "f" on the page to cycle; that choice sticks. ":300" sets the weight (thinner or bolder).
+  // Add your own font in any of these ways:
+  //   a Google Font name:            "Yuji Syuku"
+  //   a font installed on this PC:   "Yu Mincho"
+  //   a font file put in /fonts:     "MyFont.woff2" (.woff2, .woff, .ttf or .otf)
+  fonts: [
+    "Shippori Mincho", "Zen Old Mincho", "Noto Serif JP:300", "Zen Kaku Gothic New:300", "M PLUS 1:200",
+    "Kaisei Opti", "Kiwi Maru:300",
+  ],
 
   wallpapers: ["1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, shown in order
   wallpaperChange: "tab", // tab | hour | day: when the next wallpaper shows
 
-  // Keys (when not typing): Space search, b search bookmarks, 1-9 open that bookmark, l next layout, x close tab.
+  // Keys (when not typing): Space search, b search bookmarks, 1-9 open that bookmark, l next layout, f next font, x close tab.
 
   // wake | corner | rail | horizon. Press "l" on the page to cycle; that choice sticks until you press it again.
   layout: "corner",

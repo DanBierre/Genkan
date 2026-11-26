@@ -4,11 +4,30 @@ const q = $("#q"), suggest = $("#suggest"), clear = $("#clear");
 // --- Look ---
 document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
-const font = document.createElement("link");
-font.rel = "stylesheet";
-font.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(CONFIG.font)}&display=swap`;
-document.head.append(font);
-document.documentElement.style.setProperty("--font", `"${CONFIG.font}"`);
+// Fonts: a file in /fonts, or a Google Font. The browser only downloads a font once it's shown.
+// Each Google Font gets its own link, so a name Google doesn't know only fails by itself,
+// and then the font installed on this PC with that name is used instead.
+const FONTS = CONFIG.fonts.map((f) => {
+  const [src, weight = 400] = f.split(":");
+  if (/\.(woff2?|ttf|otf)$/i.test(src)) {
+    const name = src.replace(/\.\w+$/, ""), face = new FontFace(name, `url("fonts/${encodeURI(src)}")`);
+    document.fonts.add(face);
+    face.load().catch(() => console.warn(`Font file not found: fonts/${src}`));
+    return { name, weight };
+  }
+  const link = Object.assign(document.createElement("link"), { rel: "stylesheet" });
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(src)}:wght@${weight}&display=swap`;
+  document.head.append(link);
+  return { name: src, weight };
+});
+function setFont(name) {
+  const f = FONTS.find((f) => f.name === name) || FONTS[0];
+  localStorage.font = f.name;
+  document.documentElement.style.setProperty("--font", `"${f.name}"`);
+  document.documentElement.style.setProperty("--weight", f.weight);
+  $("#fontname").textContent = f.name;
+}
+setFont(localStorage.font);
 
 // --- Layout: config value, or the one you last picked with "l" ---
 const LAYOUTS = ["wake", "corner", "rail", "horizon"];
@@ -203,6 +222,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && CONFIG.bookmarks[e.key - 1]) go(CONFIG.bookmarks[e.key - 1].url);
   else if (e.key === "l") { localStorage.layout = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; setLayout(localStorage.layout); }
+  else if (e.key === "f") setFont(FONTS[(FONTS.findIndex((f) => f.name === localStorage.font) + 1) % FONTS.length].name);
   else if (e.key === "x") {
     globalThis.chrome?.tabs ? chrome.tabs.getCurrent((t) => chrome.tabs.remove(t.id)) : window.close();
   }
