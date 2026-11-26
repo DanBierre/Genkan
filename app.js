@@ -20,8 +20,9 @@ function setLayout(l) {
   wake();
 }
 
-// --- Living wallpaper: new one each tab, in order. Glow and twinkle files share its name. ---
-const n = (+localStorage.wallIndex || 0) % CONFIG.wallpapers.length;
+// --- Living wallpaper: changes each tab, hour or day (CONFIG.wallpaperChange). Glow and twinkle files share its name. ---
+const every = CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
+const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : +localStorage.wallIndex || 0) % CONFIG.wallpapers.length;
 localStorage.wallIndex = n + 1;
 const file = CONFIG.wallpapers[n], base = file.replace(/\.\w+$/, "");
 $("#wall").style.backgroundImage = `url(wallpapers/${file})`;
@@ -35,6 +36,33 @@ for (let i = 0, r = Math.random; i < 60; i++) {
   $("#dust").append(s);
 }
 
+// Meteors: start spots and long, uneven cycles so they never feel regular.
+document.querySelectorAll("#sky i").forEach((m, k, _, r = Math.random) =>
+  (m.style.cssText = `left:${55 + r() * 45}%;top:${3 + r() * 30}%;--d:${13 + k * 5 + r() * 6}s;--w:${-r() * 20}s`));
+// Fireflies: low in the frame, each with its own wander and pulse.
+for (let i = 0, r = Math.random; i < 16; i++) {
+  const f = document.createElement("i");
+  f.style.cssText = `left:${r() * 95}%;top:${45 + r() * 50}%;--dx:${(r() - .5) * 18}vw;--dy:${(r() - .5) * 14}vh;--tx:${7 + r() * 8}s;--ty:${5 + r() * 7}s;animation-delay:${-r() * 15}s`;
+  f.innerHTML = `<b style="--p:${2.5 + r() * 4}s;animation-delay:${-r() * 10}s,${-r() * 6}s"></b>`;
+  $("#fly").append(f);
+}
+// Rays: each fan gets random gaps, widths and strengths, so it reads as light, not stripes.
+const fan = (r = Math.random) => {
+  let a = 105, g = "conic-gradient(from 0deg at 30% 0,transparent 0deg";
+  while ((a += 2 + r() * 10) < 245) {
+    const w = .8 + r() * 5;
+    g += `,transparent ${a}deg,rgba(255,215,168,${.04 + r() * .17}) ${a + w / 2}deg,transparent ${a + w}deg`;
+    a += w;
+  }
+  return g + ",transparent 360deg)";
+};
+document.querySelectorAll("#rays i").forEach((i) => i.style.setProperty("--fan", fan()));
+// Grain: random noise drawn once on a small canvas, then tiled.
+const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), g = c.getContext("2d"), px = g.createImageData(256, 256);
+for (let i = 0; i < px.data.length; i += 4) px.data[i] = px.data[i + 1] = px.data[i + 2] = Math.random() * 255, px.data[i + 3] = 255;
+g.putImageData(px, 0, 0);
+body.style.setProperty("--grain", `url(${c.toDataURL()})`);
+
 // Depth: the nearer the layer, the further it moves with the mouse.
 let raf = 0;
 addEventListener("pointermove", (e) => {
@@ -42,10 +70,21 @@ addEventListener("pointermove", (e) => {
   raf = requestAnimationFrame(() => {
     raf = 0;
     const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-    [["#par", 28], ["#haze", 55], ["#dust", 90]].forEach(([id, k]) =>
+    [["#par", 28], ["#haze", 55], ["#dust", 90], ["#fly", 75]].forEach(([id, k]) =>
       ($(id).style.transform = `translate3d(${-x * k}px,${-y * k * .6}px,0)`));
   });
 });
+
+// Film: hold every animation to 30 frames a second, like a camera would.
+// Animations are paused and stepped by one clock, so easing and timing stay the same.
+setInterval(() => {
+  if (!body.classList.contains("film")) return;
+  const now = performance.now();
+  document.getAnimations().forEach((a) => {
+    if (a._s == null) { a._s = now - (a.currentTime || 0); a.pause(); }
+    a.currentTime = now - a._s;
+  });
+}, 1000 / 30);
 
 // --- Clock ---
 const tick = () => {
@@ -162,6 +201,7 @@ document.addEventListener("keydown", (e) => {
   if (document.activeElement === q || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
+  else if (/^[1-9]$/.test(e.key) && CONFIG.bookmarks[e.key - 1]) go(CONFIG.bookmarks[e.key - 1].url);
   else if (e.key === "l") { localStorage.layout = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; setLayout(localStorage.layout); }
   else if (e.key === "x") {
     globalThis.chrome?.tabs ? chrome.tabs.getCurrent((t) => chrome.tabs.remove(t.id)) : window.close();
