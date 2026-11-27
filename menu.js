@@ -13,7 +13,7 @@ const SAYS = { drift: "Slow zoom", glow: "Lights breathe", twinkle: "Stars", haz
 const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
-  ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
+  ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
 const M = { tab: "Look", fine: false, msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false };
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -73,7 +73,7 @@ function drawIcons() {
     ${M.bm < 0 ? `<p class="desc soft">Pick a bookmark to change its icon.</p>` : ""}</section>`;
   if (M.bm < 0) return list;
   const b = CONFIG.bookmarks[M.bm], now = ICONS[b.url] || autoIcon(b.url);
-  const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`;
+  const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
   return `${list}<section><h3>From ${esc(host(b.url))}</h3>${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}</section>
     <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
     <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`;
@@ -126,7 +126,7 @@ function toggle(open = !body.classList.contains("menu")) {
     q.blur();
     M.msg = M.fontMsg = "";
     render(`[data-tab="${M.tab}"]`);
-  }
+  } else $("#gear").focus(); // back where you came from, so Tab carries on from the gear
   wake();
 }
 
@@ -141,7 +141,7 @@ menu.addEventListener("click", (e) => {
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
   if (d.reset) {
-    ["font", "layout", "tint", "motion", "change", "load", "words"].forEach((k) => localStorage.removeItem(k));
+    ["font", "layout", "tint", "motion", "change", "load", "words", "icons"].forEach((k) => localStorage.removeItem(k));
     return location.reload();
   }
   if (d.tab) M.tab = d.tab;
@@ -168,7 +168,7 @@ menu.addEventListener("click", (e) => {
 // Words and Search: saved as you type. An empty box or the config.js value drops the override.
 function setWord(k, v) {
   v = v.trim();
-  const saved = JSON.parse(localStorage.words || "{}");
+  const saved = stored("words", {});
   if (v && v !== DEFAULTS[k]) saved[k] = v; else delete saved[k];
   localStorage.words = JSON.stringify(saved);
   CONFIG[k] = v || DEFAULTS[k];
@@ -251,7 +251,7 @@ menu.addEventListener("submit", async (e) => {
       return render(".addfont input");
     }
     FONTS.push(f);
-    localStorage.fonts = JSON.stringify([...JSON.parse(localStorage.fonts || "[]"), text]);
+    localStorage.fonts = JSON.stringify([...stored("fonts", []), text]);
     setFont(f.name);
   }
   M.fontMsg = `${f.name} is in. Press f on the page to flick through fonts.`; M.fontBad = false;
@@ -266,3 +266,5 @@ document.addEventListener("keydown", (e) => {
 });
 
 $("#gear").addEventListener("click", () => toggle(true));
+// Hide icon choices that fail to load. (An onerror="" attribute is blocked in the extension, so listen here.)
+menu.addEventListener("error", (e) => e.target.closest?.(".icongrid button")?.setAttribute("hidden", ""), true);
