@@ -273,6 +273,20 @@ addEventListener("keydown", wake);
 
 setLayout(LAYOUTS.includes(localStorage.layout) ? localStorage.layout : CONFIG.layout);
 
+// Opening: how the first picture comes up. The CSS for each one is in style.css (data-load).
+const LOADS = { gentle: "Gentle", haze: "Soft focus" };
+function setLoad(name, replay) {
+  if (!LOADS[name]) name = "gentle";
+  body.dataset.load = name;
+  if (!replay) return;
+  localStorage.load = name;
+  const scene = $("#scene");
+  scene.classList.remove("lit");
+  scene.offsetWidth; // apply the black start before it plays again
+  scene.classList.add("lit");
+}
+setLoad(localStorage.load || CONFIG.load);
+
 // --- Bookmarks ---
 // Icons picked in the menu are saved per bookmark URL; the rest use the site's own favicon.
 const ICONS = JSON.parse(localStorage.icons || "{}");
