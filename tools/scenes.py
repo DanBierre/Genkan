@@ -55,16 +55,28 @@ def moon(img, cx, cy, r, seed=1, glow=1.0, cut=0.0):
     disc = np.clip(r - d + 1, 0, 1)
     if cut:
         disc *= 1 - np.clip(r - np.hypot(X - cx - cut * r, Y - cy + .15 * r) + 1, 0, 1)
-    limb = np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1)) ** .35
+    limb = .78 + .22 * np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1))  # no dark rim against the halo
     tex = .82 + .18 * fnoise(seed, 1.5)
     halo = glow * (.30 * np.exp(-np.clip(d - r, 0, None) / (r * 1.1)) + .10 * np.exp(-d / (r * 7)))
     img = img + halo * (1 - disc)
     return img * (1 - disc) + disc * (.97 * limb * tex)
 
 
-def ridge(img, seed, base, amp, lum, a=1.7, tone=None):
-    """A hill line: everything below it is filled with lum (plus an optional texture)."""
-    h = H * base + amp * line(seed, a)
+def peaks(seed, a=2.4):
+    """Sharp mountain tops: ridged noise, pointing up."""
+    p = 1 - np.abs(line(seed, a))
+    return -(p - p.mean()) / p.std()
+
+
+def mesas(seed, a=2.8):
+    """Flat-topped buttes with steep sides."""
+    return -np.clip(line(seed, a) * 2.5 - .8, -1, 1)
+
+
+def ridge(img, seed, base, amp, lum, a=1.7, tone=None, prof=None):
+    """A land line: everything below it is filled with lum (plus an optional texture).
+    Low a gives a jagged treeline; a near 3 gives smooth rolling hills; prof overrides the shape."""
+    h = H * base + amp * (line(seed, a) if prof is None else prof)
     m = np.clip((Y - h[None, :]) / 1.5, 0, 1)
     fill = lum if tone is None else lum + tone
     return img * (1 - m) + fill * m
@@ -86,9 +98,9 @@ def sea(img, hz, seed, dim=.55):
 
 def glint(img, cx, hz, lum, seed):
     """The moon's broken light path on the water."""
-    rip = fnoise(seed, 1.4, (544, 30))
+    rip = fnoise(seed, 1.0, (900, 48))
     depth = np.clip(y - hz, 0, None)
-    path = np.exp(-((X - cx) / (30 + 900 * depth)) ** 2) * (rip > .55) * (depth > 0)
+    path = np.exp(-((X - cx) / (18 + 420 * depth)) ** 2) * np.clip((rip - .5) / .15, 0, 1) * (depth > 0)
     return img + path * lum * (1 - depth)
 
 
@@ -102,15 +114,16 @@ def scene(i):
         img = sky(.10, .32, .75) + stars(1, 1400, .6)
         img = moon(img, W * .68, H * .27, 68, 11)
         for k, (b, a, l) in enumerate([(.6, 35, .24), (.7, 55, .15), (.83, 50, .05)]):
-            img = ridge(img, 20 + k, b, a, l)
+            img = ridge(img, 20 + k, b, a, l, 3.0)  # soft rolling hills
             img = fog(img, b + .05, .035, .3 - k * .07, 30 + k)
     elif i == 2:  # milky way over a dark ridge
         img = sky(.04, .15, .9)
         dist = (Y - (H * .95 - X * .38)) / (H * .16)
         band = np.exp(-dist ** 2) * (.4 + .6 * fnoise(2, 1.4))
-        img += band * .32 - np.clip(fnoise(3, 1.6) - .55, 0, 1) * band * .6
+        img += band * .24 - np.clip(fnoise(3, 1.6) - .55, 0, 1) * band * .6
         img += stars(4, 2200) + stars(5, 5000, where=band)
-        img = ridge(img, 6, .84, 40, .02, 1.5)
+        img = ridge(img, 6, .8, 55, .06, prof=peaks(6))  # far mountains
+        img = ridge(img, 34, .88, 40, .02, prof=peaks(34, 2.2))
     elif i == 3:  # crescent moon over a still sea
         img = sky(.05, .27, .62) + stars(7, 1600, .55)
         img = moon(img, W * .3, H * .24, 54, 12, .9, cut=.55)
@@ -128,7 +141,7 @@ def scene(i):
         rng = np.random.default_rng(20)
         for _ in range(14):
             img = orb(img, rng.uniform(.08, .92) * W, rng.uniform(.18, .52) * H, rng.uniform(4, 13), rng.uniform(.5, 1))
-        img = ridge(img, 21, .565, 22, .07, 1.9)
+        img = ridge(img, 21, .575, 18, .07, 2.8)
         img = sea(img, .6, 22, .6)
     elif i == 6:  # moon ring through thin cloud
         img = sky(.08, .22) + stars(23, 1000, .7)
@@ -138,18 +151,20 @@ def scene(i):
         img = moon(img, cx, cy, r, 24)
         c = np.clip((fnoise(25, 1.7) - .45) / .35, 0, 1) * .85
         img = img * (1 - c) + c * (.1 + .55 * np.exp(-d / 520))
-        img = ridge(img, 26, .88, 30, .03, 1.4)
-    elif i == 7:  # light beams under a cloud bank at dusk
-        img = sky(.07, .5, .72)
-        sx, sy = W * .62, H * .36
+        img = ridge(img, 26, .84, 45, .04, prof=mesas(26))  # desert buttes
+        img = ridge(img, 35, .93, 8, .02, 3.0)
+    elif i == 7:  # rays fanning up from a sun just set behind the hills
+        img = sky(.05, .45, .78)
+        sx, sy = W * .45, H * .84
         ang = np.arctan2(Y - sy, X - sx)
-        rays = np.interp(ang, np.linspace(-np.pi, np.pi, W), np.clip(line(27, 1.1), 0, None))
-        img += (rays / rays.max()) ** 2 * .45 * np.exp(-np.hypot(X - sx, Y - sy) / 1300) * (Y > sy)
-        c = np.clip((fnoise(28, 1.8) - .4) / .3, 0, 1) * np.exp(-((y - .25) / .14) ** 2)
-        img = img * (1 - c) + c * (.06 + .3 * np.exp(-np.abs(Y - sy - 30) / 60))
-        img = fog(img, .74, .04, .35, 29, .7)
-        img = ridge(img, 30, .78, 40, .05)
-    else:  # a ringed planet rising over rocks
+        rays = np.interp(ang, np.linspace(-np.pi, np.pi, W), np.clip(line(27, 1.5), 0, None))
+        img += (rays / rays.max()) ** 1.5 * .28 * np.exp(-np.hypot(X - sx, Y - sy) / 1100) * (Y < sy)
+        img += .25 * np.exp(-np.hypot((X - sx) / 3, Y - sy) / 160)  # glow where the sun went down
+        c = np.clip((fnoise(28, 1.8) - .45) / .3, 0, 1) * np.exp(-((y - .22) / .12) ** 2) * .8
+        img = img * (1 - c) + c * .08
+        img = ridge(img, 30, .76, 30, .05, 3.0)
+        img = ridge(img, 36, .86, 25, .02, 3.2)
+    else:  # a ringed planet over the curve of a small moon
         img = sky(.02, .09) + stars(31, 4500)
         cx, cy, r = W * .6, H * 1.02, 560
         dx, dy = (X - cx) / r, (Y - cy) / r
@@ -160,7 +175,8 @@ def scene(i):
         disc = np.clip((1 - np.sqrt(d2)) * r + 1, 0, 1)
         rim = .5 * np.exp(-((np.sqrt(d2) - 1) * r / 10) ** 2) * np.clip(-dx - dy + .2, 0, 1)
         img = img * (1 - disc) + disc * (.03 + .8 * lit * bands) + rim
-        img = ridge(img, 33, .86, 70, .01, 1.2)
+        arc = ((X[0] - W * .4) / W) ** 2 * H * .45 + 4 * line(33, 2.6)  # a curved horizon
+        img = ridge(img, 33, .86, 1, .015, prof=arc)
     rng = np.random.default_rng(100 + i)
     img = img + rng.normal(0, .006, img.shape)  # a little grain so the gradients don't band
     g = (np.clip(img, 0, 1) * 255).astype(np.uint8)

@@ -1,0 +1,46 @@
+# Chrome Web Store listing
+
+## Name
+Genkan
+
+## Short description (manifest, 132 characters max)
+A calm new tab: slow night scenes, a search box and your bookmarks. No accounts, no ads, nothing tracked.
+
+## Category
+Workflow & Planning (or Fun, if that suits better)
+
+## Detailed description
+
+Genkan swaps your new tab for a quiet night scene. The moon glows a bit, the stars twinkle, fog drifts past, and you've got a search box and your bookmarks ready to go.
+
+That's about it. No news feed, no to-do list, nothing yelling at you.
+
+What you get:
+• Eight night scenes with gentle motion (glow, twinkle, haze, fireflies, the odd meteor)
+• Add your own pictures too
+• Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi
+• Bookmarks as tidy icons. Press 1 to 9 to open one, or b to search them
+• Seven colour tints and a dim, warmer look at night
+• Four layouts and a pile of Japanese and Latin fonts
+• Every effect has its own slider. Turn the lot down if you like it still
+• Respects your "reduce motion" setting
+• Back up your settings to a file and load them on another computer
+
+Keys: , opens settings, Space jumps to search, l changes the layout, f changes the font.
+
+Privacy: no accounts, ads or analytics. Your settings stay in your browser. The privacy policy lists the few things that do go out (like search suggestions and site icons).
+
+The night scenes are original, made for Genkan.
+
+## Privacy policy URL
+https://REPLACE-WITH-YOUR-SITE/genkan/privacy
+
+## Single purpose (for the review form)
+Replaces the new tab page with a calm wallpaper, a search box and bookmarks.
+
+## Permission reasons (for the review form)
+- chrome_url_overrides (newtab): Genkan is a new tab page.
+- host permission suggestqueries.google.com: to show search suggestions while you type in the search box.
+
+## Data use (for the review form)
+Genkan doesn't collect or send any user data to the developer. Tick "does not collect" for every category.
