@@ -79,6 +79,9 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 @keyframes grain{0%{transform:translate3d(0,0,0)}10%{transform:translate3d(-37px,61px,0)}20%{transform:translate3d(83px,-19px,0)}30%{transform:translate3d(-71px,-88px,0)}40%{transform:translate3d(19px,103px,0)}50%{transform:translate3d(-112px,7px,0)}60%{transform:translate3d(56px,47px,0)}70%{transform:translate3d(-9px,-121px,0)}80%{transform:translate3d(97px,88px,0)}90%{transform:translate3d(-64px,33px,0)}}
 /* Edge shade: each layout darkens only the edge its words sit on. */
 #shade { position: fixed; inset: 0; pointer-events: none; transition: opacity .8s; }
+/* After dark: a warm brown laid over the picture (multiply), so it's about a third darker and less blue. The words stay on top. */
+#night { position: fixed; inset: 0; pointer-events: none; background: #8a5a2e; mix-blend-mode: multiply; opacity: 0; transition: opacity 2s; }
+.night #night { opacity: .6; }
 
 /* ---------- Words, search and bookmarks (shared) ---------- */
 main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #0009; }

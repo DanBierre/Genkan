@@ -1,32 +1,32 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>新しいタブ</title>
+  <title>New Tab</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=21">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
   <script src="config.js"></script>
-  <script src="app.js?v=2" defer></script>
-  <script src="menu.js?v=2" defer></script>
+  <script src="app.js?v=21" defer></script>
+  <script src="menu.js?v=21" defer></script>
 </head>
 <body>
   <div id="stage">
     <div id="par"><div id="scene"><div id="wall"></div><div id="glow"></div><div class="tw"></div><div class="tw"></div><div class="tw"></div></div></div>
     <div id="shadow"></div>
-    <div id="rays"><i></i><i></i></div>
     <div id="sky"><i></i><i></i><i></i></div>
     <div id="haze"><i></i><i></i></div>
     <div id="dust"></div>
     <div id="fly"></div>
     <div id="shade"></div>
+    <div id="night"></div>
     <div id="grain"></div>
     <main>
       <div id="clock"><b></b><small></small></div>
       <div id="more">
-        <h1 id="message"></h1>
+        <h1 id="message" dir="auto"></h1>
         <div id="search">
-          <input id="q" autocomplete="off" spellcheck="false" aria-label="Search">
+          <input id="q" dir="auto" autocomplete="off" spellcheck="false" aria-label="Search">
           <button id="clear" aria-label="Clear" hidden>×</button>
           <ul id="suggest" hidden></ul>
         </div>
@@ -36,6 +36,6 @@
   </div>
   <div id="menu" role="dialog" aria-label="Settings" lang="en" inert></div>
   <input type="file" id="pickwall" accept="image/*" hidden>
-  <div id="fontname" aria-live="polite"></div>
+  <button id="gear" aria-label="Settings" title="Settings  ,"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
 </body>
 </html>
