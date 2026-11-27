@@ -297,16 +297,22 @@ setLoad(localStorage.load || CONFIG.load);
 const ICONS = stored("icons", {});
 const autoIcon = (url) => `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
 const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
-const tiles = CONFIG.bookmarks.map((b, i) => {
-  const a = document.createElement("a");
-  a.href = b.url;
-  a.style.setProperty("--i", i);
-  a.innerHTML = `<img alt=""><span></span>`;
-  a.querySelector("img").src = pic(b);
-  a.querySelector("span").textContent = b.name;
-  return a;
-});
-$("#bookmarks").append(...tiles);
+// The list edited in the menu is saved in this browser and replaces the one in config.js.
+CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks)  .filter((b) => b && typeof b.name === "string" && /^https?:\/\//.test(b.url)).map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
+let tiles;
+function drawTiles() {
+  tiles = CONFIG.bookmarks.map((b, i) => {
+    const a = document.createElement("a");
+    a.href = b.url;
+    a.style.setProperty("--i", i);
+    a.innerHTML = `<img alt=""><span></span>`;
+    a.querySelector("img").src = pic(b);
+    a.querySelector("span").textContent = b.name;
+    return a;
+  });
+  $("#bookmarks").replaceChildren(...tiles);
+}
+drawTiles();
 
 // --- Search ---
 let mode = "web"; // or "bookmarks"
