@@ -147,7 +147,7 @@ async function showWall(i = wallNow) {
   wallNow = i;
   if (!(await srcOf(w))) return i ? showWall(0) : undefined;
   const urls = [w.src, ...(w.base ? ["-glow", "-tw0", "-tw1", "-tw2"].map((x) => `${w.base}${x}.jpg`) : [])];
-  const out = await Promise.all(urls.map((u) => bake(u, tint)));
+  const out = await Promise.all(urls.map((u, k) => bake(u, tint, 0, k > 0)));
   if (id !== showing) return;
   fadeFrom(LAYERS[0].style.backgroundImage);
   LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
