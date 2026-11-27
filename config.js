@@ -20,13 +20,16 @@ const CONFIG = {
   // None | Amber | Moon | Sakura | Matcha | Dusk | Ink: one colour grade for every wallpaper.
   tint: "None",
 
+
   // Keys (when not typing): , settings, Space search, b search bookmarks, 1-9 open that bookmark, l next layout, f next font, x close tab.
 
   // wake | corner | rail | horizon. Press "l" on the page to cycle; that choice sticks until you press it again.
   layout: "corner",
-  // Any of: drift glow twinkle haze dust parallax film grain meteors fly rays shadow. Remove one to turn it off.
+  // Any of: drift glow twinkle haze dust parallax film grain meteors fly shadow. Remove one to turn it off.
   // "film" runs everything at 30fps, "fly" is fireflies, "shadow" is cloud shadows.
-  motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "rays", "shadow"],
+  motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "shadow"],
+  // gentle | haze: how the picture comes up when a tab opens. "haze" is Soft focus.
+  load: "gentle",
 
   searchPlaceholder: "検索",
   bookmarkPlaceholder: "ブックマーク検索",
