@@ -14,7 +14,7 @@ const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
   ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
-const M = { tab: "Look", fine: false, msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false };
+const M = { tab: "Look", fine: false, msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null };
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -125,6 +125,8 @@ function toggle(open = !body.classList.contains("menu")) {
   if (open) {
     q.blur();
     M.msg = M.fontMsg = "";
+    // Fetch the search engine icons now, so the Search tab doesn't wait on Google for them.
+    toggle.warm ||= Object.values(ENGINES).map((u) => Object.assign(new Image(), { src: autoIcon(u) }));
     render(`[data-tab="${M.tab}"]`);
   } else $("#gear").focus(); // back where you came from, so Tab carries on from the gear
   wake();
@@ -141,8 +143,18 @@ menu.addEventListener("click", (e) => {
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
   if (d.reset) {
-    ["font", "layout", "tint", "motion", "change", "load", "words", "icons"].forEach((k) => localStorage.removeItem(k));
+    ["font", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night"].forEach((k) => localStorage.removeItem(k));
     return location.reload();
+  }
+  if (d.backup) return saveBackup();
+  if (d.restore) return loadBackup.click();
+  if (d.night) {
+    if (d.night === "off") localStorage.night = "off"; else localStorage.removeItem("night");
+    // Show the night look for a few seconds, so it can be seen in the day.
+    clearTimeout(peekTimer);
+    body.classList.add("peek");
+    body.classList.toggle("night", d.night === "on");
+    peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
   }
   if (d.tab) M.tab = d.tab;
   else if (d.change) { localStorage.change = d.change; say(d.change === "tab" ? "A new one every time you open a tab." : `A new one each ${d.change}.`); }
@@ -154,9 +166,25 @@ menu.addEventListener("click", (e) => {
   else if (d.load) setLoad(d.load, true);
   else if (d.m) saveMotion(motion.includes(d.m) ? motion.filter((m) => m !== d.m) : [...motion, d.m]);
   else if (d.font) setFont(FONTS[d.font].name);
-  else if (d.bm) {
-    M.bm = +d.bm === M.bm ? -1 : +d.bm;
-    if (M.bm >= 0) return findIcons(host(CONFIG.bookmarks[M.bm].url).replace(/^(www|app)\./, "").split(".")[0], `[data-bm="${d.bm}"]`);
+  else if (d.bm) { M.bmMsg = ""; if (+d.bm !== M.bm) return pickBm(+d.bm); M.bm = -1; }
+  else if (d.bmadd) { M.bmMsg = ""; M.bm = M.bm === -2 ? -1 : -2; if (M.bm === -2) return render('[name="link"]'); }
+  else if (d.move) {
+    const BM = CONFIG.bookmarks, j = M.bm + +d.move;
+    if (j < 0 || j >= BM.length) return;
+    [BM[M.bm], BM[j]] = [BM[j], BM[M.bm]];
+    M.bm = j;
+    saveBookmarks();
+  } else if (d.remove) {
+    M.undo = { b: CONFIG.bookmarks.splice(M.bm, 1)[0], i: M.bm };
+    M.bm = -1;
+    saveBookmarks();
+    return render("[data-undo]");
+  } else if (d.undo) {
+    CONFIG.bookmarks.splice(M.undo.i, 0, M.undo.b);
+    saveBookmarks();
+    const i = M.undo.i;
+    M.undo = null;
+    return pickBm(i);
   } else if (d.icon) {
     const b = CONFIG.bookmarks[M.bm];
     if (d.icon === (b.icon || autoIcon(b.url))) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
@@ -165,6 +193,88 @@ menu.addEventListener("click", (e) => {
   } else if (d.engine) setWord("searchUrl", ENGINES[d.engine]);
   render(`[data-${key}="${d[key]}"]`);
 });
+let peekTimer;
+// --- Backup: every setting in one .json file. Pictures live in IndexedDB and are left out, so their list and place stay as they are here.
+const NOT_IN_BACKUP = ["addedWalls", "wallIndex"];
+function saveBackup() {
+  const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ tobira: 1, saved: new Date().toISOString(), settings }, null, 2)], { type: "application/json" }));
+  a.download = `tobira-settings-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  say("Saved. It's in your downloads.");
+}
+const loadBackup = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
+loadBackup.addEventListener("change", async () => {
+  const file = loadBackup.files[0];
+  loadBackup.value = "";
+  if (!file) return;
+  let s;
+  try { const j = JSON.parse(await file.text()); s = j.tobira && j.settings; } catch {}
+  if (!s || typeof s !== "object" || Object.values(s).some((v) => typeof v !== "string")) return say("That file isn't a Tobira settings file.", true);
+  // Swap all settings for the file's, but keep this browser's pictures.
+  Object.keys(localStorage).filter((k) => !NOT_IN_BACKUP.includes(k)).forEach((k) => localStorage.removeItem(k));
+  Object.entries(s).filter(([k]) => !NOT_IN_BACKUP.includes(k)).forEach(([k, v]) => localStorage.setItem(k, v));
+  location.reload();
+});
+
+// --- Bookmark editor: the whole list is saved in this browser and replaces config.js's (Reset everything goes back) ---
+function saveBookmarks() {
+  const s = JSON.stringify(CONFIG.bookmarks);
+  if (s === JSON.stringify(DEFAULTS.bookmarks)) localStorage.removeItem("bookmarks"); else localStorage.bookmarks = s;
+  drawTiles();
+}
+function pickBm(i) {
+  M.bm = i;
+  return findIcons(host(CONFIG.bookmarks[i].url).replace(/^(www|app)\./, "").split(".")[0], `[data-bm="${i}"]`);
+}
+// "jisho.org" or a full https:// link → a clean link, or "" when it isn't one.
+const toUrl = (v) => {
+  if (!isUrl(v)) return "";
+  try { return new URL(/^https?:\/\//i.test(v) ? v : "https://" + v).href; } catch { return ""; }
+};
+const BAD_LINK = "That doesn't look like a link. Try something like jisho.org";
+function editBm(k, v) {
+  const b = CONFIG.bookmarks[M.bm], line = menu.querySelector(".bmline");
+  if (k === "name") b.name = v || host(b.url);
+  else {
+    const url = toUrl(v);
+    line.textContent = url ? "" : BAD_LINK;
+    line.classList.toggle("bad", !url);
+    if (!url) return;
+    if (ICONS[b.url]) { ICONS[url] = ICONS[b.url]; delete ICONS[b.url]; localStorage.icons = JSON.stringify(ICONS); }
+    b.url = url;
+  }
+  saveBookmarks();
+  const row = menu.querySelector(`[data-bm="${M.bm}"]`);
+  row.querySelector("span").textContent = b.name;
+  row.querySelector("img").src = pic(b);
+}
+// Drag a bookmark onto another one to put it there.
+let dragFrom = -1;
+menu.addEventListener("dragstart", (e) => {
+  const t = e.target.closest?.("[data-bm]");
+  if (!t) return;
+  dragFrom = +t.dataset.bm;
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");
+  t.classList.add("dragging");
+});
+menu.addEventListener("dragover", (e) => { if (dragFrom >= 0 && e.target.closest?.("[data-bm]")) e.preventDefault(); });
+menu.addEventListener("dragend", () => { dragFrom = -1; menu.querySelector(".dragging")?.classList.remove("dragging"); });
+menu.addEventListener("drop", (e) => {
+  const t = e.target.closest?.("[data-bm]"), BM = CONFIG.bookmarks;
+  if (!t || dragFrom < 0) return;
+  e.preventDefault();
+  const to = +t.dataset.bm, sel = BM[M.bm];
+  BM.splice(to, 0, BM.splice(dragFrom, 1)[0]);
+  if (sel) M.bm = BM.indexOf(sel);
+  dragFrom = -1;
+  saveBookmarks();
+  render(`[data-bm="${to}"]`);
+});
+
 // Words and Search: saved as you type. An empty box or the config.js value drops the override.
 function setWord(k, v) {
   v = v.trim();
@@ -179,6 +289,7 @@ function setWord(k, v) {
 }
 menu.addEventListener("input", (e) => {
   const k = e.target.dataset.k, v = e.target.value.trim();
+  if (e.target.dataset.bk) return editBm(e.target.dataset.bk, v);
   if (!k) return;
   if (k !== "searchUrl") return setWord(k, v);
   const bad = v && !/^https?:\/\/\S+$/.test(v), line = e.target.closest("section").querySelector(".msgline");
@@ -228,6 +339,14 @@ function fontFound(name) {
 }
 menu.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (e.target.classList.contains("addbm")) {
+    const f = e.target.elements, url = toUrl(f.link.value.trim());
+    if (!url) { Object.assign(M, { bmMsg: BAD_LINK, bmBad: true }); return render('[name="link"]'); }
+    CONFIG.bookmarks.push({ name: f.bname.value.trim() || cap(host(url).replace(/^(www|app)\./, "").split(".")[0]), url });
+    Object.assign(M, { bmMsg: "Added. Change its name or icon here.", bmBad: false });
+    saveBookmarks();
+    return pickBm(CONFIG.bookmarks.length - 1);
+  }
   if (e.target.classList.contains("iconsearch")) {
     const t = e.target.s.value.trim();
     return t && findIcons(t, ".iconsearch input");
