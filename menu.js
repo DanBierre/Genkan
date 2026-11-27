@@ -174,8 +174,11 @@ function draw() {
 async function findIcons(text, focus) {
   Object.assign(M, { iq: text, found: [], iconMsg: "Looking…", iconBad: false });
   render(focus);
-  if (/^https?:\/\//.test(text)) Object.assign(M, { found: [text], iconMsg: "Your own picture. Click it to use it." });
-  else try {
+  if (/^https?:\/\//i.test(text)) {
+    // Only a link that loads as a picture can be an icon.
+    const ok = await new Promise((r) => Object.assign(new Image(), { onload: () => r(true), onerror: () => r(false), src: text }));
+    Object.assign(M, ok ? { found: [text], iconMsg: "Your own picture. Click it to use it." } : { iconMsg: "That link isn't a picture. Try one that ends in .png, .jpg or .svg.", iconBad: true });
+  } else try {
     const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120`)).json();
     // One request per icon set, not per icon: 120 single .svg loads at once get "429 too many requests" and show as broken pictures.
     const sets = {};
