@@ -3,6 +3,8 @@ const q = $("#q"), suggest = $("#suggest"), clear = $("#clear");
 
 // --- Look ---
 // What you pick in the settings menu (press ,) is saved in this browser and wins over config.js.
+const DEFAULTS = { ...CONFIG };
+Object.assign(CONFIG, JSON.parse(localStorage.words || "{}")); // Words and Search tabs: title, message, hints, search engine
 document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
 // Fonts: a file in /fonts, or a Google Font. The browser only downloads a font once it's shown.
@@ -43,14 +45,15 @@ function setLayout(l) {
 
 // --- Living wallpaper: changes each tab, hour or day. Glow and twinkle files share its name. ---
 // Pictures added in the menu live in this browser (IndexedDB). They have no glow or twinkle layers.
-const idb = (mode, fn) => new Promise((ok, no) => {
-  const r = indexedDB.open("tobira", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("walls", { autoIncrement: true });
+const idb = (mode, fn, store = "walls") => new Promise((ok, no) => {
+  const r = indexedDB.open("tobira", 2);
+  r.onupgradeneeded = () => ["walls", "tints"].forEach((s) => r.result.objectStoreNames.contains(s) || r.result.createObjectStore(s, { autoIncrement: s === "walls" }));
   r.onerror = () => no(r.error);
+  r.onblocked = () => no(new Error("An older Tobira tab still has the database open")); // reload old tabs once
   r.onsuccess = () => {
-    const t = r.result.transaction("walls", mode), req = fn(t.objectStore("walls"));
-    t.oncomplete = () => ok(req.result);
-    t.onerror = () => no(t.error);
+    const db = r.result, t = db.transaction(store, mode), req = fn(t.objectStore(store));
+    t.oncomplete = () => { db.close(); ok(req.result); };
+    t.onerror = () => { db.close(); no(t.error); };
   };
 });
 const WALLS = [
@@ -90,6 +93,11 @@ function bake(url, name, width) {
   const stops = TINTS[name][1], key = `${url}|${name}|${width || 0}`;
   if (!stops && !width) return Promise.resolve(url);
   if (!baked.has(key)) baked.set(key, (async () => {
+    // Tinting a full picture takes about a second, so the result is kept between page loads.
+    // Added pictures get a new blob: address each load, so they're not kept. the store never trims, fine for a few tints.
+    const keep = !url.startsWith("blob:"), at = `${key}|${stops}`;
+    const hit = keep && (await idb("readonly", (s) => s.get(at), "tints").catch(() => null));
+    if (hit) return URL.createObjectURL(hit);
     const img = new Image();
     await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
     const w = width || img.naturalWidth, h = Math.round(img.naturalHeight * w / img.naturalWidth);
@@ -103,7 +111,9 @@ function bake(url, name, width) {
       }
       g.putImageData(d, 0, 0);
     }
-    return URL.createObjectURL(await new Promise((ok) => c.toBlob(ok, "image/jpeg", .9)));
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .9));
+    if (keep) idb("readwrite", (s) => s.put(blob, at), "tints").catch(() => {});
+    return URL.createObjectURL(blob);
   })().catch(() => url)); // a picture the canvas can't read just shows untinted
   return baked.get(key);
 }
@@ -124,7 +134,25 @@ async function showWall(i = wallNow) {
   if (!(await srcOf(w))) return i ? showWall(0) : undefined;
   const urls = [w.src, ...(w.base ? ["-glow", "-tw0", "-tw1", "-tw2"].map((x) => `${w.base}${x}.jpg`) : [])];
   const out = await Promise.all(urls.map((u) => bake(u, tint)));
-  if (id === showing) LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
+  if (id !== showing) return;
+  fadeFrom(LAYERS[0].style.backgroundImage);
+  LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
+  const scene = $("#scene");
+  if (!scene.classList.contains("lit")) {
+    const img = new Image();
+    img.src = out[0];
+    await img.decode().catch(() => {}); // wait until it can paint, so the fade starts on the picture, not on black
+    scene.classList.add("lit");
+  }
+}
+// A new tint or picture fades in: a copy of the old picture sits on top and fades away.
+function fadeFrom(old) {
+  if (!old || old === "none" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ghost = Object.assign(document.createElement("div"), { className: "ghost" });
+  ghost.style.backgroundImage = old;
+  LAYERS[0].after(ghost);
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, easing: "ease-in-out", fill: "forwards" });
+  setTimeout(() => ghost.remove(), 1300); // a timer, since film mode pauses animations and they never "finish"
 }
 function setTint(name) {
   tint = localStorage.tint = name;
@@ -166,17 +194,35 @@ for (let i = 0, r = Math.random; i < 16; i++) {
   f.innerHTML = `<b style="--p:${2.5 + r() * 4}s;animation-delay:${-r() * 10}s,${-r() * 6}s"></b>`;
   $("#fly").append(f);
 }
-// Rays: each fan gets random gaps, widths and strengths, so it reads as light, not stripes.
-const fan = (r = Math.random) => {
-  let a = 105, g = "conic-gradient(from 0deg at 30% 0,transparent 0deg";
-  while ((a += 2 + r() * 10) < 245) {
-    const w = .8 + r() * 5;
-    g += `,transparent ${a}deg,rgba(255,215,168,${.04 + r() * .17}) ${a + w / 2}deg,transparent ${a + w}deg`;
+// Rays: four styles (pick one in the menu). Each layer gets random gaps, widths and strengths,
+// so it reads as light, not stripes. The CSS for each style sets how it moves.
+const warm = (a) => `rgba(255,215,168,${a.toFixed(3)})`;
+const beams = (head, from, to, gap, width, r = Math.random) => {
+  let a = from, g = `${head},transparent 0`;
+  while ((a += gap * (.2 + r())) < to) {
+    const w = width * (.15 + r());
+    g += `,transparent ${a}%,${warm(.04 + r() * .17)} ${a + w / 2}%,transparent ${a + w}%`;
     a += w;
   }
-  return g + ",transparent 360deg)";
+  return g + ",transparent 100%)";
 };
-document.querySelectorAll("#rays i").forEach((i) => i.style.setProperty("--fan", fan()));
+const RAYS = {
+  fan: ["扇", () => beams("conic-gradient(from 0deg at 30% 0", 29, 68, 3, 1.6)], // beams from one point, swaying
+  shafts: ["斜光", () => beams("linear-gradient(100deg", 0, 100, 6, 3.5)], // slanted shafts drifting sideways
+  dapple: ["木漏れ日", (r = Math.random) => Array.from({ length: 18 }, () => // light through leaves
+    `radial-gradient(${(2 + r() * 6).toFixed(1)}vmax ${(1.5 + r() * 4).toFixed(1)}vmax at ${(r() * 100).toFixed(1)}% ${(r() * 75).toFixed(1)}%,${warm(.06 + r() * .16)},transparent)`).join(",")],
+  sweep: ["灯台", (r = Math.random) => { // one soft beam swinging like a lighthouse
+    const c = 40 + r() * 6, w = 2 + r() * 3;
+    return `conic-gradient(from 0deg at 30% 0,transparent ${c - w * 2}%,${warm(.07)} ${c - w}%,${warm(.24)} ${c}%,${warm(.07)} ${c + w}%,transparent ${c + w * 2}%)`;
+  }],
+};
+function setRays(name) {
+  if (!RAYS[name]) name = "shafts";
+  localStorage.rays = name;
+  body.dataset.rays = name;
+  document.querySelectorAll("#rays i").forEach((i) => i.style.setProperty("--fan", RAYS[name][1]()));
+}
+setRays(localStorage.rays || CONFIG.rays);
 // Grain: random noise drawn once on a small canvas, then tiled.
 const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), g = c.getContext("2d"), px = g.createImageData(256, 256);
 for (let i = 0; i < px.data.length; i += 4) px.data[i] = px.data[i + 1] = px.data[i + 2] = Math.random() * 255, px.data[i + 3] = 255;
@@ -201,6 +247,7 @@ setInterval(() => {
   if (!body.classList.contains("film")) return;
   const now = performance.now();
   document.getAnimations().forEach((a) => {
+    if (a instanceof CSSTransition) return; // UI moves (settings zoom, fades) stay smooth; stepping a zoom makes Chrome redraw in boxes
     if (a._s == null) { a._s = now - (a.currentTime || 0); a.pause(); }
     a.currentTime = now - a._s;
   });
@@ -227,11 +274,15 @@ addEventListener("keydown", wake);
 setLayout(LAYOUTS.includes(localStorage.layout) ? localStorage.layout : CONFIG.layout);
 
 // --- Bookmarks ---
+// Icons picked in the menu are saved per bookmark URL; the rest use the site's own favicon.
+const ICONS = JSON.parse(localStorage.icons || "{}");
+const autoIcon = (url) => `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
 const tiles = CONFIG.bookmarks.map((b, i) => {
   const a = document.createElement("a");
   a.href = b.url;
   a.style.setProperty("--i", i);
-  a.innerHTML = `<img alt="" src="https://www.google.com/s2/favicons?sz=64&domain=${new URL(b.url).hostname}"><span></span>`;
+  a.innerHTML = `<img alt=""><span></span>`;
+  a.querySelector("img").src = ICONS[b.url] || autoIcon(b.url);
   a.querySelector("span").textContent = b.name;
   return a;
 });
