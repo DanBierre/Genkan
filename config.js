@@ -2,8 +2,8 @@
 // The settings menu (press , on the page) saves its picks in this browser, and those win over this file.
 // "Reset to config.js" at the bottom of the menu goes back to what's here.
 const CONFIG = {
-  title: "新しいタブ",
-  message: "今日は何をしますか？",
+  title: "New Tab",
+  message: "What are you up to today?",
   // Press "f" on the page to cycle; that choice sticks. ":300" sets the weight (thinner or bolder).
   // Add your own font in any of these ways:
   //   a Google Font name:            "Yuji Syuku"
@@ -28,11 +28,11 @@ const CONFIG = {
   // Any of: drift glow twinkle haze dust parallax film grain meteors fly shadow. Remove one to turn it off.
   // "film" runs everything at 30fps, "fly" is fireflies, "shadow" is cloud shadows.
   motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "shadow"],
-  // gentle | haze: how the picture comes up when a tab opens. "haze" is Soft focus.
+  // gentle | haze | dream | dawn | breath: how the picture comes up when a tab opens. "haze" is Soft focus.
   load: "gentle",
 
-  searchPlaceholder: "検索",
-  bookmarkPlaceholder: "ブックマーク検索",
+  searchPlaceholder: "Search",
+  bookmarkPlaceholder: "Search bookmarks",
   searchUrl: "https://www.google.com/search?q=",
 
   // Sites shown as icons. Leave "icon" out and Genkan finds the site's own icon.
