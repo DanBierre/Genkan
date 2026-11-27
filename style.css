@@ -8,8 +8,15 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 /* ---------- Living wallpaper. Transform and opacity only, so the GPU does the work. ---------- */
 #par, #haze, #dust { position: fixed; transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
 #par { inset: -40px; }
-#scene { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease-out; }
-#scene.lit { opacity: 1; } /* the first picture fades up from black once it's ready */
+/* Opening: the first picture comes up from black once it's ready (body data-load, picked in the menu).
+   Animations, not transitions, so film mode steps them at 30fps. Reduced motion skips straight to .lit. */
+#scene { position: absolute; inset: 0; opacity: 0; }
+#scene.lit { opacity: 1; animation: var(--in) both; }
+.drift #scene.lit { animation: var(--in) both, drift 46s ease-in-out infinite alternate; }
+[data-load=gentle] { --in: in-gentle 4s cubic-bezier(.25,.6,.3,1); }
+[data-load=haze] { --in: in-haze 3s cubic-bezier(.2,.8,.2,1); }
+@keyframes in-gentle { from { opacity: 0; scale: 1.035; } 40% { opacity: 1; } to { opacity: 1; scale: 1; } }
+@keyframes in-haze { from { opacity: 0; scale: 1.08; filter: blur(18px); } 40% { opacity: 1; } to { opacity: 1; scale: 1; filter: none; } }
 #wall, #glow, .tw { position: absolute; inset: 0; background: center / cover no-repeat; }
 #glow, .tw { mix-blend-mode: screen; opacity: 0; }
 .glow #glow { animation: breathe 7s ease-in-out infinite alternate; }
