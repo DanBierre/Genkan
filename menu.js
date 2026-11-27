@@ -66,6 +66,7 @@ function draw() {
 // Bookmark icons: the site's own favicons, plus a search over Iconify's free sets (brand logos and 200k+ icons).
 // Pasting a picture URL into the search works too.
 const host = (url) => new URL(url).hostname;
+const ICON_NAMES = {}; // search result picture → "set:name", for the hover title
 const siteIcons = (url) => [autoIcon(url), `https://icons.duckduckgo.com/ip3/${host(url)}.ico`, `https://${host(url)}/apple-touch-icon.png`, `https://${host(url)}/favicon.ico`];
 function drawIcons() {
   const list = `<section><h3>Icons</h3><div class="bms">${CONFIG.bookmarks.map((b, i) =>
@@ -73,7 +74,7 @@ function drawIcons() {
     ${M.bm < 0 ? `<p class="desc soft">Pick a bookmark to change its icon.</p>` : ""}</section>`;
   if (M.bm < 0) return list;
   const b = CONFIG.bookmarks[M.bm], now = ICONS[b.url] || autoIcon(b.url);
-  const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`;
+  const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`;
   return `${list}<section><h3>From ${esc(host(b.url))}</h3>${grid(siteIcons(b.url))}</section>
     <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
     <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`;
@@ -84,7 +85,18 @@ async function findIcons(text, focus) {
   if (/^https?:\/\//.test(text)) Object.assign(M, { found: [text], iconMsg: "Your own picture. Click it to use it." });
   else try {
     const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120`)).json();
-    M.found = r.icons.map((id) => `https://api.iconify.design/${id.replace(":", "/")}.svg?color=%23efece4`);
+    // One request per icon set, not per icon: 120 single .svg loads at once get "429 too many requests" and show as broken pictures.
+    const sets = {};
+    r.icons.forEach((id) => { const [p, n] = id.split(":"); (sets[p] ||= []).push(n); });
+    const svgs = {};
+    await Promise.all(Object.entries(sets).map(async ([p, names]) => {
+      const d = await (await fetch(`https://api.iconify.design/${p}.json?icons=${names.join(",")}`)).json();
+      for (const [n, i] of Object.entries(d.icons || {})) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`;
+        svgs[`${p}:${n}`] = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      }
+    }));
+    M.found = r.icons.filter((id) => svgs[id]).map((id) => { ICON_NAMES[svgs[id]] = id; return svgs[id]; });
     M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}". Try a shorter word.`;
   } catch { Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
   render(focus);
