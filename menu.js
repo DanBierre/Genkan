@@ -211,19 +211,19 @@ function paintStrip() {
 // from the old tab to the new one, and the section's parts rise in one after another (see #menu.swap in style.css).
 function render(focus) {
   const side = menu.querySelector(".side"), sc = side?.scrollTop, strip = menu.querySelector(".strip")?.scrollLeft;
-  const was = menu.querySelector(".tabs .ind"), from = was && [was.offsetLeft, was.offsetWidth], swap = render.tab !== M.tab;
+  const was = menu.querySelector(".tabs .on"), from = was && [was.offsetLeft, was.offsetWidth], swap = render.tab !== M.tab;
   render.tab = M.tab;
   menu.innerHTML = draw();
   menu.classList.toggle("swap", swap);
   if (sc && !swap) menu.querySelector(".side").scrollTop = sc; // a new section starts at the top
   const newStrip = menu.querySelector(".strip");
   if (strip && newStrip) newStrip.scrollLeft = strip; // only Background has the strip
-  const nav = menu.querySelector(".tabs"), cur = nav.querySelector(".on"), ind = document.createElement("span");
+  // The highlight lives in the picked tab, so it stays the tab's size when a new font changes the widths.
+  const cur = menu.querySelector(".tabs .on"), ind = document.createElement("span");
   ind.className = "ind";
-  Object.assign(ind.style, { left: cur.offsetLeft + "px", width: cur.offsetWidth + "px" });
-  nav.prepend(ind);
+  cur.prepend(ind);
   if (from && swap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    ind.animate([{ left: from[0] + "px", width: from[1] + "px" }, { left: ind.style.left, width: ind.style.width }], { duration: 380, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    ind.animate([{ left: from[0] - cur.offsetLeft + "px", width: from[1] + "px" }, { left: "0px", width: cur.offsetWidth + "px" }], { duration: 380, easing: "cubic-bezier(.16, 1, .3, 1)" });
   paintStrip();
   if (focus) menu.querySelector(focus)?.focus();
 }
@@ -231,7 +231,9 @@ function render(focus) {
 function toggle(open = !body.classList.contains("menu")) {
   body.classList.toggle("menu", open);
   menu.inert = !open;
-  stage.inert = open;
+  // Everything in the small page goes inert except the bookmarks, so their hover still works.
+  for (let n = $("#bookmarks"); n !== stage; n = n.parentElement)
+    for (const s of n.parentElement.children) if (s !== n) s.inert = open;
   if (open) {
     q.blur();
     M.msg = M.fontMsg = "";
@@ -468,6 +470,10 @@ function saveMotion(list) {
 
 // Clicking the small page closes the menu.
 stage.addEventListener("click", () => body.classList.contains("menu") && toggle(false));
+// The bookmarks in the small page stay live for hover, so you can try "On hover", but a click doesn't leave.
+$("#bookmarks").addEventListener("click", (e) => { if (body.classList.contains("menu")) { e.preventDefault(); e.stopPropagation(); } });
+// The bookmarks in the small page stay live for hover, so you can try "On hover", but a click doesn't leave.
+$("#bookmarks").addEventListener("click", (e) => { if (body.classList.contains("menu")) { e.preventDefault(); e.stopPropagation(); } });
 
 pick.addEventListener("change", async () => {
   const f = pick.files[0];
