@@ -157,7 +157,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=rail] #clock, [data-layout=rail] #more { width: 24rem; }
 [data-layout=rail] #clock { display: flex; gap: .8rem; align-items: baseline; font-size: .95rem; }
 [data-layout=rail] #clock b { font-size: 1.15rem; }
-[data-layout=rail] #message { font-size: 1.9rem; line-height: 1.35; margin-top: 1.6rem; white-space: nowrap; }
+[data-layout=rail] #message { font-size: 1.9rem; line-height: 1.35; margin-top: 1.6rem; max-width: 32rem; }
 [data-layout=rail] #search { margin: 1.4rem 0 2.2rem; }
 [data-layout=rail] #bookmarks { display: flex; flex-direction: column; }
 [data-layout=rail] #bookmarks a { display: flex; align-items: center; gap: .9rem; padding: .55rem 0; font-size: 1rem; }
@@ -169,7 +169,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=horizon] #clock { position: fixed; right: 4.5vw; top: 5vh; text-align: right; font-size: .9rem; }
 [data-layout=horizon] #clock b { font-size: 1.6rem; }
 [data-layout=horizon] #more { position: fixed; left: 4.5vw; right: 4.5vw; bottom: 6vh; display: flex; align-items: center; gap: 3rem; }
-[data-layout=horizon] #message { font-size: 1.35rem; white-space: nowrap; }
+[data-layout=horizon] #message { font-size: 1.35rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line: a long message trims with … */
 [data-layout=horizon] #search { flex: 0 1 26rem; transition: flex-basis .4s cubic-bezier(.2,.8,.2,1); }
 [data-layout=horizon] #search:focus-within { flex-basis: 36rem; }
 [data-layout=horizon] #q { font-size: 1.05rem; }

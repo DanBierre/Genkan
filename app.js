@@ -4,7 +4,12 @@ const q = $("#q"), suggest = $("#suggest"), clear = $("#clear");
 // --- Look ---
 // What you pick in the settings menu (press ,) is saved in this browser and wins over config.js.
 const DEFAULTS = { ...CONFIG };
-Object.assign(CONFIG, JSON.parse(localStorage.words || "{}")); // Words and Search tabs: title, message, hints, search engine
+// A saved value that won't read back (hand-edited, half-written) falls back to the default instead of breaking the page.
+const stored = (k, d) => {
+  try { const v = JSON.parse(localStorage[k]); return v && typeof v === "object" && Array.isArray(v) === Array.isArray(d) ? v : d; }
+  catch { return d; }
+};
+Object.assign(CONFIG, stored("words", {})); // Words and Search tabs: title, message, hints, search engine
 document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
 // Fonts: a file in /fonts, or a Google Font. The browser only downloads a font once it's shown.
@@ -23,7 +28,7 @@ function loadFont(f) {
   document.head.append(link);
   return { name: src, weight, link };
 }
-const FONTS = [...CONFIG.fonts, ...JSON.parse(localStorage.fonts || "[]")].map(loadFont);
+const FONTS = [...CONFIG.fonts, ...stored("fonts", [])].map(loadFont);
 function setFont(name) {
   const f = FONTS.find((f) => f.name === name) || FONTS[0];
   localStorage.font = f.name;
@@ -58,7 +63,7 @@ const idb = (mode, fn, store = "walls") => new Promise((ok, no) => {
 });
 const WALLS = [
   ...CONFIG.wallpapers.map((f) => ({ src: `wallpapers/${f}`, base: `wallpapers/${f.replace(/\.\w+$/, "")}` })),
-  ...JSON.parse(localStorage.addedWalls || "[]").map((id) => ({ id })),
+  ...stored("addedWalls", []).map((id) => ({ id })),
 ];
 const every = localStorage.change || CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
 const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : +localStorage.wallIndex || 0) % WALLS.length;
@@ -160,7 +165,7 @@ function setTint(name) {
 }
 async function addWall(file) {
   const id = await idb("readwrite", (s) => s.add(file));
-  localStorage.addedWalls = JSON.stringify([...JSON.parse(localStorage.addedWalls || "[]"), id]);
+  localStorage.addedWalls = JSON.stringify([...stored("addedWalls", []), id]);
   WALLS.push({ id, src: URL.createObjectURL(file) });
   return showWall(WALLS.length - 1);
 }
@@ -289,7 +294,7 @@ setLoad(localStorage.load || CONFIG.load);
 
 // --- Bookmarks ---
 // Icons picked in the menu are saved per bookmark URL; then the config's icon; then the site's own favicon.
-const ICONS = JSON.parse(localStorage.icons || "{}");
+const ICONS = stored("icons", {});
 const autoIcon = (url) => `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
 const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
 const tiles = CONFIG.bookmarks.map((b, i) => {
@@ -314,7 +319,7 @@ function setMode(m) {
   update();
 }
 
-const isUrl = (s) => /^(https?:\/\/|localhost(:\d+)?)/i.test(s) || /^[^\s.]+(\.[^\s.]+)+(\/\S*)?$/.test(s);
+const isUrl = (s) => /^(https?:\/\/|localhost(:\d+)?)/i.test(s) || /^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s); // needs a real ending like .com, so "3.5" is a search
 const go = (url) => (location.href = url);
 
 function submit(text) {
@@ -370,6 +375,7 @@ q.addEventListener("input", update);
 q.addEventListener("blur", () => (suggest.hidden = true));
 q.addEventListener("focus", () => (suggest.hidden = !items.length));
 q.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.keyCode === 229) return; // still picking kanji in the IME: Enter confirms the word, it doesn't search
   if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
   else if (e.key === "Enter") {
@@ -391,8 +397,11 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "l") { localStorage.layout = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; setLayout(localStorage.layout); }
   else if (e.key === "f") setFont(FONTS[(FONTS.findIndex((f) => f.name === localStorage.font) + 1) % FONTS.length].name);
   else if (e.key === "x") {
+    // Two presses within a second, so a stray x doesn't lose the tab.
+    if (Date.now() - lastX > 1000) return (lastX = Date.now());
     globalThis.chrome?.tabs ? chrome.tabs.getCurrent((t) => chrome.tabs.remove(t.id)) : window.close();
   }
 });
+let lastX = 0;
 
 setMode("web");
