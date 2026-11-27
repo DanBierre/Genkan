@@ -6,10 +6,10 @@ const PRESETS = {
   Still: { on: [], desc: "Just the picture. Nothing moves." },
   Calm: { on: ["drift", "glow", "grain"], desc: "A slow zoom, soft light and a bit of grain." },
   Alive: { on: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "grain"], desc: "The picture breathes. Fog, embers and stars." },
-  Everything: { on: MOTIONS, desc: "All twelve layers on. Uses a bit more power." },
+  Everything: { on: MOTIONS, desc: "All eleven layers on. Uses a bit more power." },
 };
 const SAYS = { drift: "Slow zoom", glow: "Lights breathe", twinkle: "Stars", haze: "Fog drifts", dust: "Embers rise", parallax: "Follows the mouse",
-  film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Fireflies", rays: "Light beams", shadow: "Cloud shadows" };
+  film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Fireflies", shadow: "Cloud shadows" };
 const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
@@ -50,13 +50,12 @@ function draw() {
     <section><h3>Layout</h3><div class="seg">${LAYOUTS.map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${cap(l)}</button>`).join("")}</div></section>
     <section><h3>Motion</h3><div class="seg">${[...Object.keys(PRESETS), ...(p === "Custom" ? ["Custom"] : [])]
       .map((k) => `<button data-preset="${k}"${on(k === p)}>${k}</button>`).join("")}</div>
-      <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of 12 on.` : PRESETS[p].desc}</p>
+      <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of ${MOTIONS.length} on.` : PRESETS[p].desc}</p>
       <div class="seg" style="margin-top:.5rem"><button data-fine="1" aria-expanded="${M.fine}">${M.fine ? "Hide fine-tune" : "Fine-tune"}</button></div>
       ${M.fine ? `<div class="fine">${MOTIONS.map((m) => `<button class="sw" role="switch" aria-checked="${motion.includes(m)}" data-m="${m}" title="${SAYS[m]}"><span class="track"></span>${cap(m)}</button>`).join("")}</div>` : ""}</section>
-    <section><h3>Rays</h3><div class="tints">${Object.entries(RAYS)
-      .map(([n, [ja]]) => `<button data-rays="${n}"${on(n === body.dataset.rays)}>${cap(n)} <i lang="ja">${ja}</i></button>`).join("")}</div>
-      ${motion.includes("rays") ? "" : `<p class="desc soft">Rays are off. Picking one turns them on.</p>`}</section>
-    <section><h3>Font</h3><div class="fonts">${FONTS.map((f, i) => `<button data-font="${i}"${on(f.name === localStorage.font)}><span lang="ja" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(CONFIG.message)}</span><small>${esc(f.name)}</small></button>`).join("")}</div>
+    <section><h3>Opening</h3><div class="seg">${Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${n}</button>`).join("")}</div>
+      <p class="desc soft">How the picture comes up when you open a tab. Click one to see it.</p></section>
+    <section><h3>Font</h3><div class="fonts">${FONTS.map((f, i) => `<button data-font="${i}"${on(f.name === localStorage.font)}><span style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(CONFIG.message)}</span><small>${esc(f.name)}</small></button>`).join("")}</div>
       <form class="addfont"><input name="f" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form>
       <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p></section>
     ${reset}
@@ -75,7 +74,7 @@ function drawIcons() {
   if (M.bm < 0) return list;
   const b = CONFIG.bookmarks[M.bm], now = ICONS[b.url] || autoIcon(b.url);
   const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`;
-  return `${list}<section><h3>From ${esc(host(b.url))}</h3>${grid(siteIcons(b.url))}</section>
+  return `${list}<section><h3>From ${esc(host(b.url))}</h3>${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}</section>
     <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
     <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`;
 }
@@ -142,7 +141,7 @@ menu.addEventListener("click", (e) => {
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
   if (d.reset) {
-    ["font", "layout", "tint", "motion", "change", "rays", "words"].forEach((k) => localStorage.removeItem(k));
+    ["font", "layout", "tint", "motion", "change", "load", "words"].forEach((k) => localStorage.removeItem(k));
     return location.reload();
   }
   if (d.tab) M.tab = d.tab;
@@ -152,6 +151,7 @@ menu.addEventListener("click", (e) => {
   else if (d.layout) { localStorage.layout = d.layout; setLayout(d.layout); }
   else if (d.preset && d.preset !== "Custom") saveMotion(PRESETS[d.preset].on);
   else if (d.fine) M.fine = !M.fine;
+  else if (d.load) setLoad(d.load, true);
   else if (d.m) saveMotion(motion.includes(d.m) ? motion.filter((m) => m !== d.m) : [...motion, d.m]);
   else if (d.font) setFont(FONTS[d.font].name);
   else if (d.bm) {
@@ -159,11 +159,10 @@ menu.addEventListener("click", (e) => {
     if (M.bm >= 0) return findIcons(host(CONFIG.bookmarks[M.bm].url).replace(/^(www|app)\./, "").split(".")[0], `[data-bm="${d.bm}"]`);
   } else if (d.icon) {
     const b = CONFIG.bookmarks[M.bm];
-    if (d.icon === autoIcon(b.url)) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
+    if (d.icon === (b.icon || autoIcon(b.url))) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
     localStorage.icons = JSON.stringify(ICONS);
     tiles[M.bm].querySelector("img").src = d.icon;
   } else if (d.engine) setWord("searchUrl", ENGINES[d.engine]);
-  else if (d.rays) { setRays(d.rays); if (!motion.includes("rays")) saveMotion([...motion, "rays"]); }
   render(`[data-${key}="${d[key]}"]`);
 });
 // Words and Search: saved as you type. An empty box or the config.js value drops the override.
@@ -175,6 +174,7 @@ function setWord(k, v) {
   CONFIG[k] = v || DEFAULTS[k];
   document.title = CONFIG.title;
   $("#message").textContent = CONFIG.message;
+  menu.querySelectorAll(".fontrow span").forEach((s) => (s.textContent = sample()));
   q.placeholder = mode === "web" ? CONFIG.searchPlaceholder : CONFIG.bookmarkPlaceholder;
 }
 menu.addEventListener("input", (e) => {

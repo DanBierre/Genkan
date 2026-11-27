@@ -288,15 +288,16 @@ function setLoad(name, replay) {
 setLoad(localStorage.load || CONFIG.load);
 
 // --- Bookmarks ---
-// Icons picked in the menu are saved per bookmark URL; the rest use the site's own favicon.
+// Icons picked in the menu are saved per bookmark URL; then the config's icon; then the site's own favicon.
 const ICONS = JSON.parse(localStorage.icons || "{}");
 const autoIcon = (url) => `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
+const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
 const tiles = CONFIG.bookmarks.map((b, i) => {
   const a = document.createElement("a");
   a.href = b.url;
   a.style.setProperty("--i", i);
   a.innerHTML = `<img alt=""><span></span>`;
-  a.querySelector("img").src = ICONS[b.url] || autoIcon(b.url);
+  a.querySelector("img").src = pic(b);
   a.querySelector("span").textContent = b.name;
   return a;
 });
