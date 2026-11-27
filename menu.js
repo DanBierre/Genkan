@@ -1,5 +1,5 @@
 // Settings menu: press , to open or close. The page steps back into a frame so you see each change live.
-// Every pick is saved in this browser (localStorage) and wins over config.js. Only Look is built so far.
+// Every pick is saved in this browser (localStorage) and wins over config.js.
 // Uses what app.js sets up: TINTS, WALLS, FONTS, LAYOUTS, MOTIONS and the set… functions.
 const menu = $("#menu"), stage = $("#stage"), pick = $("#pickwall");
 const PRESETS = {
@@ -10,7 +10,11 @@ const PRESETS = {
 };
 const SAYS = { drift: "Slow zoom", glow: "Lights breathe", twinkle: "Stars", haze: "Fog drifts", dust: "Embers rise", parallax: "Follows the mouse",
   film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Fireflies", rays: "Light beams", shadow: "Cloud shadows" };
-const M = { tab: "Look", fine: false, msg: "", bad: false, fontMsg: "", fontBad: false };
+const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
+  Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
+const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
+  ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
+const M = { tab: "Look", fine: false, msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false };
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -24,7 +28,17 @@ function draw() {
   const p = preset(), every = localStorage.change || CONFIG.wallpaperChange;
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${["Look", "Words", "Search", "Bookmarks", "Keys"]
     .map((t) => `<button data-tab="${t}"${on(t === M.tab)}>${t}</button>`).join("")}</nav><button class="x" data-close="1">Done · Esc</button></div>`;
-  if (M.tab !== "Look") return `${top}<div class="side"><p class="empty">Nothing here yet. ${M.tab} comes after Look.</p></div>`;
+  const reset = `<section class="reset"><button data-reset="1">Reset to config.js</button>Pictures and fonts you added stay.</section>`;
+  const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" autocomplete="off" spellcheck="false"></label>`;
+  const typed = `<p class="desc soft">Changes show as you type. Leave one empty to go back to config.js.</p>`;
+  if (M.tab === "Bookmarks") return `${top}<div class="side">${drawIcons()}</div>`;
+  if (M.tab === "Words") return `${top}<div class="side"><section><h3>Words</h3>${field("title", "Tab title")}${field("message", "Message")}${typed}</section>${reset}</div>`;
+  if (M.tab === "Search") return `${top}<div class="side">
+    <section><h3>Search with</h3><div class="tints">${Object.entries(ENGINES).map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}>${n}</button>`).join("")}</div>
+      ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>
+    <section><h3>Hints in the search box</h3>${field("searchPlaceholder", "Search")}${field("bookmarkPlaceholder", "Bookmark search (press b)")}${typed}</section>${reset}</div>`;
+  if (M.tab === "Keys") return `${top}<div class="side"><section><h3>Keys</h3><dl class="keys">${KEYS.map(([k, s]) => `<dt><kbd>${k}</kbd></dt><dd>${s}</dd>`).join("")}</dl>
+    <p class="desc soft">They work when you're not typing in the search box.</p></section></div>`;
   return `${top}
   <div class="under"><div class="head"><div class="seg"><span class="soft">Next wallpaper shows</span>${["tab", "hour", "day"]
     .map((c) => `<button data-change="${c}"${on(c === every)}>each ${c}</button>`).join("")}</div>
@@ -39,11 +53,41 @@ function draw() {
       <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of 12 on.` : PRESETS[p].desc}</p>
       <div class="seg" style="margin-top:.5rem"><button data-fine="1" aria-expanded="${M.fine}">${M.fine ? "Hide fine-tune" : "Fine-tune"}</button></div>
       ${M.fine ? `<div class="fine">${MOTIONS.map((m) => `<button class="sw" role="switch" aria-checked="${motion.includes(m)}" data-m="${m}" title="${SAYS[m]}"><span class="track"></span>${cap(m)}</button>`).join("")}</div>` : ""}</section>
+    <section><h3>Rays</h3><div class="tints">${Object.entries(RAYS)
+      .map(([n, [ja]]) => `<button data-rays="${n}"${on(n === body.dataset.rays)}>${cap(n)} <i lang="ja">${ja}</i></button>`).join("")}</div>
+      ${motion.includes("rays") ? "" : `<p class="desc soft">Rays are off. Picking one turns them on.</p>`}</section>
     <section><h3>Font</h3><div class="fonts">${FONTS.map((f, i) => `<button data-font="${i}"${on(f.name === localStorage.font)}><span lang="ja" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(CONFIG.message)}</span><small>${esc(f.name)}</small></button>`).join("")}</div>
       <form class="addfont"><input name="f" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form>
       <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p></section>
-    <section class="reset"><button data-reset="1">Reset to config.js</button>Pictures and fonts you added stay.</section>
+    ${reset}
   </div>`;
+}
+
+// Bookmark icons: the site's own favicons, plus a search over Iconify's free sets (brand logos and 200k+ icons).
+// Pasting a picture URL into the search works too.
+const host = (url) => new URL(url).hostname;
+const siteIcons = (url) => [autoIcon(url), `https://icons.duckduckgo.com/ip3/${host(url)}.ico`, `https://${host(url)}/apple-touch-icon.png`, `https://${host(url)}/favicon.ico`];
+function drawIcons() {
+  const list = `<section><h3>Icons</h3><div class="bms">${CONFIG.bookmarks.map((b, i) =>
+    `<button data-bm="${i}"${on(i === M.bm)}><img alt="" src="${esc(ICONS[b.url] || autoIcon(b.url))}">${esc(b.name)}</button>`).join("")}</div>
+    ${M.bm < 0 ? `<p class="desc soft">Pick a bookmark to change its icon.</p>` : ""}</section>`;
+  if (M.bm < 0) return list;
+  const b = CONFIG.bookmarks[M.bm], now = ICONS[b.url] || autoIcon(b.url);
+  const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`;
+  return `${list}<section><h3>From ${esc(host(b.url))}</h3>${grid(siteIcons(b.url))}</section>
+    <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
+    <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`;
+}
+async function findIcons(text, focus) {
+  Object.assign(M, { iq: text, found: [], iconMsg: "Looking…", iconBad: false });
+  render(focus);
+  if (/^https?:\/\//.test(text)) Object.assign(M, { found: [text], iconMsg: "Your own picture. Click it to use it." });
+  else try {
+    const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120`)).json();
+    M.found = r.icons.map((id) => `https://api.iconify.design/${id.replace(":", "/")}.svg?color=%23efece4`);
+    M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}". Try a shorter word.`;
+  } catch { Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
+  render(focus);
 }
 
 // Thumbnails get the tint baked in too, so the strip matches the page.
@@ -86,7 +130,7 @@ menu.addEventListener("click", (e) => {
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
   if (d.reset) {
-    ["font", "layout", "tint", "motion", "change"].forEach((k) => localStorage.removeItem(k));
+    ["font", "layout", "tint", "motion", "change", "rays", "words"].forEach((k) => localStorage.removeItem(k));
     return location.reload();
   }
   if (d.tab) M.tab = d.tab;
@@ -98,7 +142,43 @@ menu.addEventListener("click", (e) => {
   else if (d.fine) M.fine = !M.fine;
   else if (d.m) saveMotion(motion.includes(d.m) ? motion.filter((m) => m !== d.m) : [...motion, d.m]);
   else if (d.font) setFont(FONTS[d.font].name);
+  else if (d.bm) {
+    M.bm = +d.bm === M.bm ? -1 : +d.bm;
+    if (M.bm >= 0) return findIcons(host(CONFIG.bookmarks[M.bm].url).replace(/^(www|app)\./, "").split(".")[0], `[data-bm="${d.bm}"]`);
+  } else if (d.icon) {
+    const b = CONFIG.bookmarks[M.bm];
+    if (d.icon === autoIcon(b.url)) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
+    localStorage.icons = JSON.stringify(ICONS);
+    tiles[M.bm].querySelector("img").src = d.icon;
+  } else if (d.engine) setWord("searchUrl", ENGINES[d.engine]);
+  else if (d.rays) { setRays(d.rays); if (!motion.includes("rays")) saveMotion([...motion, "rays"]); }
   render(`[data-${key}="${d[key]}"]`);
+});
+// Words and Search: saved as you type. An empty box or the config.js value drops the override.
+function setWord(k, v) {
+  v = v.trim();
+  const saved = JSON.parse(localStorage.words || "{}");
+  if (v && v !== DEFAULTS[k]) saved[k] = v; else delete saved[k];
+  localStorage.words = JSON.stringify(saved);
+  CONFIG[k] = v || DEFAULTS[k];
+  document.title = CONFIG.title;
+  $("#message").textContent = CONFIG.message;
+  q.placeholder = mode === "web" ? CONFIG.searchPlaceholder : CONFIG.bookmarkPlaceholder;
+}
+menu.addEventListener("input", (e) => {
+  const k = e.target.dataset.k, v = e.target.value.trim();
+  if (!k) return;
+  if (k !== "searchUrl") return setWord(k, v);
+  const bad = v && !/^https?:\/\/\S+$/.test(v), line = e.target.closest("section").querySelector(".msgline");
+  line.textContent = bad ? "That needs to be a link starting with https://" : "";
+  line.classList.toggle("bad", !!bad);
+  if (bad) return;
+  setWord(k, v);
+  menu.querySelectorAll("[data-engine]").forEach((b) => {
+    const now = ENGINES[b.dataset.engine] === CONFIG.searchUrl;
+    b.classList.toggle("on", now);
+    b.setAttribute("aria-pressed", now);
+  });
 });
 function saveMotion(list) {
   localStorage.motion = list.join(" ");
@@ -136,6 +216,10 @@ function fontFound(name) {
 }
 menu.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (e.target.classList.contains("iconsearch")) {
+    const t = e.target.s.value.trim();
+    return t && findIcons(t, ".iconsearch input");
+  }
   const text = e.target.f.value.trim();
   if (!text) return;
   const f = loadFont(text);
@@ -168,3 +252,5 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && open) { e.preventDefault(); toggle(false); }
   else if (e.key === "," && !e.target.matches?.("input")) { e.preventDefault(); toggle(); }
 });
+
+$("#gear").addEventListener("click", () => toggle(true));

@@ -8,7 +8,8 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 /* ---------- Living wallpaper. Transform and opacity only, so the GPU does the work. ---------- */
 #par, #haze, #dust { position: fixed; transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
 #par { inset: -40px; }
-#scene { position: absolute; inset: 0; }
+#scene { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease-out; }
+#scene.lit { opacity: 1; } /* the first picture fades up from black once it's ready */
 #wall, #glow, .tw { position: absolute; inset: 0; background: center / cover no-repeat; }
 #glow, .tw { mix-blend-mode: screen; opacity: 0; }
 .glow #glow { animation: breathe 7s ease-in-out infinite alternate; }
