@@ -1,7 +1,16 @@
 // Settings menu: press , to open or close. The page steps back into a frame so you see each change live.
 // Every pick is saved in this browser (localStorage) and wins over config.js.
-// Uses what app.js sets up: TINTS, WALLS, FONTS, LAYOUTS, MOTIONS and the set… functions.
+// Uses what app.js sets up: TINTS, WALLS, FONTS, LAYOUTS, MOTIONS, LOADS and the set… functions.
 const menu = $("#menu"), stage = $("#stage"), pick = $("#pickwall");
+const TABS = {
+  Background: "The picture behind everything. Pick one, add your own, and give it a colour.",
+  Motion: "What moves on the page. Pick a preset, or switch each layer on and off.",
+  Layout: "Where the clock, words and search sit on the page.",
+  Text: "What the words say and what font they use.",
+  Search: "Which search engine to use, and the hint in the search box.",
+  Bookmarks: "Add, rename, move or remove bookmarks, and give each one its own icon.",
+  Shortcuts: "Keys you can press on the page when you're not typing.",
+};
 const PRESETS = {
   Still: { on: [], desc: "Just the picture. Nothing moves." },
   Calm: { on: ["drift", "glow", "grain"], desc: "A slow zoom, soft light and a bit of grain." },
@@ -10,74 +19,158 @@ const PRESETS = {
 };
 const SAYS = { drift: "Slow zoom", glow: "Lights breathe", twinkle: "Stars", haze: "Fog drifts", dust: "Embers rise", parallax: "Follows the mouse",
   film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Fireflies", shadow: "Cloud shadows" };
+const LAYOUT_SAYS = { wake: "The words show when you move the mouse.", corner: "Tucked in the bottom left, with a big clock.",
+  rail: "Running down the left side.", horizon: "Along the bottom, with the clock just above on the right." };
 const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
   ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
-const M = { tab: "Look", fine: false, msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null };
+const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["l", "f"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
+const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null, fileMsg: "", fileBad: false, favMsg: "", favBad: false };
+
+// Small line icons. ic() wraps the paths in an <svg>.
+const ic = (paths, box = "0 0 16 16") => `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths || ""}</svg>`;
+const dot = (x, y, r = 1.2, o = 1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none" opacity="${o}"/>`;
+const TAB_ICONS = {
+  Background: `<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2.5 11.5l3.5-3.5 3 3 2-2 2.5 2.5"/>${dot(10.5, 6, 1)}`,
+  Motion: `<path d="M1.5 8c2-4.5 4.5-4.5 6.5 0s4.5 4.5 6.5 0"/>`,
+  Layout: `<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M4.5 10.5h4" stroke-width="1.8"/><path d="M4.5 6h2.5" opacity=".55"/>`,
+  Text: `<path d="M3 4h10M8 4v9M6 13h4"/>`,
+  Search: `<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3.5 3.5"/>`,
+  Bookmarks: `<path d="M4.5 2.5h7v11L8 10.8l-3.5 2.7z"/>`,
+  Shortcuts: `<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5.5 10h5"/>`,
+};
+const PRESET_ICONS = {
+  Still: `<path d="M2 8h12"/>`,
+  Calm: `<path d="M2 8c2-2.5 4-2.5 6 0s4 2.5 6 0"/>`,
+  Alive: `<path d="M2 8c1.3-3.5 2.7-3.5 4 0s2.7 3.5 4 0 2.7-3.5 4 0"/>`,
+  Everything: `<path d="M2 8c1-4 2-4 3 0s2 4 3 0 2-4 3 0 2 4 3 0"/><path d="M2 12.5h12" opacity=".4"/><path d="M2 3.5h12" opacity=".4"/>`,
+  Custom: `<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.5" fill="#141416"/><circle cx="10.5" cy="11" r="1.5" fill="#141416"/>`,
+};
+const LAYER_ICONS = {
+  drift: `<rect x="5" y="5" width="6" height="6" rx="1"/><path d="M2 2l2.3 2.3M14 2l-2.3 2.3M2 14l2.3-2.3M14 14l-2.3-2.3" opacity=".6"/>`,
+  glow: `<circle cx="8" cy="8" r="3" fill="currentColor" stroke="none" style="filter:blur(1.1px)"/><circle cx="8" cy="8" r="5.8" opacity=".3"/>`,
+  twinkle: `<path d="M8 2.5c.4 3 1.5 4.1 4.5 4.5-3 .4-4.1 1.5-4.5 4.5-.4-3-1.5-4.1-4.5-4.5 3-.4 4.1-1.5 4.5-4.5z"/>`,
+  haze: `<path d="M2 5.5h9M4.5 8.5h9.5M2 11.5h8" opacity=".85"/>`,
+  dust: `${dot(5, 12.5)}${dot(8.5, 9.5, 1)}${dot(11.5, 11.5, .9)}${dot(6.5, 5.5, .9, .7)}${dot(10.5, 3.5, .8, .5)}`,
+  parallax: `<rect x="2.5" y="5" width="8" height="7" rx="1" opacity=".45"/><rect x="5.5" y="3" width="8" height="7" rx="1"/>`,
+  film: `<rect x="3" y="2" width="10" height="12" rx="1"/><path d="M3 5.5h10M3 10.5h10"/>`,
+  grain: [[4, 4], [8, 5], [12, 4], [5.5, 8], [10, 8.5], [4, 12], [8, 11.5], [12, 12]].map(([x, y]) => dot(x, y, .8)).join(""),
+  meteors: `<path d="M3 3l7.5 7.5" opacity=".5"/>${dot(11.5, 11.5, 1.4)}`,
+  fly: `${dot(5, 10.5)}${dot(11, 5.5)}<circle cx="5" cy="10.5" r="3" opacity=".3"/><circle cx="11" cy="5.5" r="3" opacity=".3"/>`,
+  shadow: `<path d="M4.5 11.5h7a2.5 2.5 0 0 0 .3-5 3.5 3.5 0 0 0-6.8-.6 2.6 2.6 0 0 0-.5 5.6z"/>`,
+};
+// Where the words sit, drawn in a 32x20 frame. The thick bar is the clock.
+const LAYOUT_ICONS = {
+  wake: `<path d="M11 9h10M13 12h6" stroke-dasharray="1.5 1.5"/><path d="M22 14l2.5 3 .6-1.6 1.6-.6z" fill="currentColor" stroke="none"/>`,
+  corner: `<path d="M4 12.5h9" stroke-width="2.6"/><path d="M4 16h6"/>`,
+  rail: `<path d="M4 4.5h7" stroke-width="2.2"/><path d="M4 8h5M4 10.5h6M4 13h4.5M4 15.5h5"/>`,
+  horizon: `<path d="M4 16h24"/><path d="M22 12h6" stroke-width="2.2"/>`,
+};
+// A tiny picture of each opening. Hover one and it plays that opening in miniature.
+const LOAD_ICONS = {
+  gentle: `<rect x="4.5" y="5" width="7" height="6" rx="1"/><path d="M2 5V3h2.5M14 5V3h-2.5M2 11v2h2.5M14 11v2h-2.5" opacity=".55"/>`,
+  haze: `<circle cx="8" cy="8" r="3.2" fill="currentColor" stroke="none" style="filter:blur(.9px)"/><circle cx="8" cy="8" r="6" opacity=".35"/>`,
+  dream: `<circle cx="6.2" cy="8.5" r="3" fill="currentColor" stroke="none" opacity=".55" style="filter:blur(1px)"/><circle cx="10" cy="7" r="3" fill="currentColor" stroke="none" opacity=".8" style="filter:blur(1px)"/>`,
+  dawn: `<path d="M1.5 11.5h13M4.5 11.5a3.5 3.5 0 0 1 7 0"/><path d="M8 3.5v2M3.6 5.6l1.3 1.3M12.4 5.6l-1.3 1.3" opacity=".55"/>`,
+  breath: `<circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="4.5" opacity=".5"/><circle cx="8" cy="8" r="6.8" opacity=".22"/>`,
+};
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const on = (b) => (b ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"');
 const preset = () => Object.keys(PRESETS).find((p) => PRESETS[p].on.length === motion.length && PRESETS[p].on.every((m) => motion.includes(m))) || "Custom";
-const chips = (stops) => stops
-  ? `<span class="chips">${stops.slice(1).map(([r, g, b]) => `<i style="background:rgb(${r},${g},${b})"></i>`).join("")}</span>`
-  : `<span class="chips none"><i></i><i></i><i></i><i></i></span>`;
+const tileRow = (n, html, cls = "") => `<div class="tiles${cls}" style="--n:${n}">${html}</div>`;
+// The first word of the message, so each font shows the user's own words in their own script.
+const sample = () => [...(CONFIG.message.trim().split(/\s+/)[0] || "Aa")].slice(0, 6).join("");
 
-function draw() {
-  const p = preset(), every = localStorage.change || CONFIG.wallpaperChange;
-  const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${["Look", "Words", "Search", "Bookmarks", "Keys"]
-    .map((t) => `<button data-tab="${t}"${on(t === M.tab)}>${t}</button>`).join("")}</nav><button class="x" data-close="1">Done · Esc</button></div>`;
-  const reset = `<section class="reset"><button data-reset="1">Reset to config.js</button>Pictures and fonts you added stay.</section>`;
-  const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" autocomplete="off" spellcheck="false"></label>`;
-  const typed = `<p class="desc soft">Changes show as you type. Leave one empty to go back to config.js.</p>`;
-  if (M.tab === "Bookmarks") return `${top}<div class="side">${drawIcons()}</div>`;
-  if (M.tab === "Words") return `${top}<div class="side"><section><h3>Words</h3>${field("title", "Tab title")}${field("message", "Message")}${typed}</section>${reset}</div>`;
-  if (M.tab === "Search") return `${top}<div class="side">
-    <section><h3>Search with</h3><div class="tints">${Object.entries(ENGINES).map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}>${n}</button>`).join("")}</div>
-      ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>
-    <section><h3>Hints in the search box</h3>${field("searchPlaceholder", "Search")}${field("bookmarkPlaceholder", "Bookmark search (press b)")}${typed}</section>${reset}</div>`;
-  if (M.tab === "Keys") return `${top}<div class="side"><section><h3>Keys</h3><dl class="keys">${KEYS.map(([k, s]) => `<dt><kbd>${k}</kbd></dt><dd>${s}</dd>`).join("")}</dl>
-    <p class="desc soft">They work when you're not typing in the search box.</p></section></div>`;
-  return `${top}
-  <div class="under"><div class="head"><div class="seg"><span class="soft">Next wallpaper shows</span>${["tab", "hour", "day"]
-    .map((c) => `<button data-change="${c}"${on(c === every)}>each ${c}</button>`).join("")}</div>
-    <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p></div>
-    <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Wallpaper ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add your own</button></div></div>
-  <div class="side">
-    <section><h3>Tint</h3><div class="tints">${Object.entries(TINTS)
-      .map(([n, [ja, stops]]) => `<button data-tint="${n}"${on(n === tint)}>${chips(stops)}${n}${ja ? ` <i lang="ja">${ja}</i>` : ""}</button>`).join("")}</div></section>
-    <section><h3>Layout</h3><div class="seg">${LAYOUTS.map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${cap(l)}</button>`).join("")}</div></section>
-    <section><h3>Motion</h3><div class="seg">${[...Object.keys(PRESETS), ...(p === "Custom" ? ["Custom"] : [])]
-      .map((k) => `<button data-preset="${k}"${on(k === p)}>${k}</button>`).join("")}</div>
-      <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of ${MOTIONS.length} on.` : PRESETS[p].desc}</p>
-      <div class="seg" style="margin-top:.5rem"><button data-fine="1" aria-expanded="${M.fine}">${M.fine ? "Hide fine-tune" : "Fine-tune"}</button></div>
-      ${M.fine ? `<div class="fine">${MOTIONS.map((m) => `<button class="sw" role="switch" aria-checked="${motion.includes(m)}" data-m="${m}" title="${SAYS[m]}"><span class="track"></span>${cap(m)}</button>`).join("")}</div>` : ""}</section>
-    <section><h3>Opening</h3><div class="seg">${Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${n}</button>`).join("")}</div>
-      <p class="desc soft">How the picture comes up when you open a tab. Click one to see it.</p></section>
-    <section><h3>Font</h3><div class="fonts">${FONTS.map((f, i) => `<button data-font="${i}"${on(f.name === localStorage.font)}><span style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(CONFIG.message)}</span><small>${esc(f.name)}</small></button>`).join("")}</div>
-      <form class="addfont"><input name="f" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form>
-      <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p></section>
-    ${reset}
-  </div>`;
-}
-
-// Bookmark icons: the site's own favicons, plus a search over Iconify's free sets (brand logos and 200k+ icons).
-// Pasting a picture URL into the search works too.
 const host = (url) => new URL(url).hostname;
 const ICON_NAMES = {}; // search result picture → "set:name", for the hover title
 const siteIcons = (url) => [autoIcon(url), `https://icons.duckduckgo.com/ip3/${host(url)}.ico`, `https://${host(url)}/apple-touch-icon.png`, `https://${host(url)}/favicon.ico`];
-function drawIcons() {
-  const list = `<section><h3>Icons</h3><div class="bms">${CONFIG.bookmarks.map((b, i) =>
-    `<button data-bm="${i}"${on(i === M.bm)}><img alt="" src="${esc(ICONS[b.url] || autoIcon(b.url))}">${esc(b.name)}</button>`).join("")}</div>
-    ${M.bm < 0 ? `<p class="desc soft">Pick a bookmark to change its icon.</p>` : ""}</section>`;
-  if (M.bm < 0) return list;
-  const b = CONFIG.bookmarks[M.bm], now = ICONS[b.url] || autoIcon(b.url);
-  const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
-  return `${list}<section><h3>From ${esc(host(b.url))}</h3>${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}</section>
-    <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
-    <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`;
+
+function draw() {
+  const p = preset(), every = localStorage.change || CONFIG.wallpaperChange, t = M.tab;
+  const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
+    .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
+  const reset = `<section class="reset"><div class="btns"><button data-reset="1">Reset everything</button></div><p>Back to what's in config.js, bookmarks too. Pictures and fonts you added stay.</p>
+    <div class="btns"><button data-backup="1">Save to a file</button><button data-restore="1">Load a file</button></div><p>Keep your settings and added pictures, or move them to another browser.</p>
+    <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p></section>`;
+  // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
+  const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
+  const typed = `<p class="desc soft">Any language works. Changes show as you type. Leave one empty to go back to config.js.</p>`;
+  const side = (html) => `${top}<div class="side"><header class="intro"><h2>${t}</h2><p>${TABS[t]}</p></header>${html}</div>`;
+  const under = (html) => `<div class="under">${html}</div>`;
+
+  if (t === "Motion") {
+    const ks = [...Object.keys(PRESETS), ...(p === "Custom" ? ["Custom"] : [])];
+    return side(`<section><h3>How much moves</h3>${tileRow(ks.length, ks.map((k) => `<button data-preset="${k}"${on(k === p)}>${ic(PRESET_ICONS[k])}${k}</button>`).join(""))}
+      <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of ${MOTIONS.length} layers on.` : PRESETS[p].desc}</p></section>
+      <section><h3>How strong</h3>${["all", ...motion.filter((m) => m !== "film")].map((m) => {
+        const v = pct(levels[m]);
+        return `<label class="lvl${m === "all" ? " all" : ""}"><span>${m === "all" ? "All effects" : cap(m)}</span><input type="range" min="0" max="100" step="5" value="${v}" data-lv="${m}"><output>${v}%</output></label>`;
+      }).join("")}<p class="desc soft">${motion.length ? "Turn one layer down, or all of them at once. Film has no strength, it's on or off." : "Switch a layer on below to set how strong it is."}</p></section>${reset}`)
+    + under(`<div class="head"><span class="soft">Layers. Click one to switch it on or off.</span><span class="soft">${motion.length} of ${MOTIONS.length} on</span></div>
+      ${tileRow(MOTIONS.length, MOTIONS.map((m) => `<button role="switch" aria-checked="${motion.includes(m)}" data-m="${m}">${ic(LAYER_ICONS[m])}<b>${cap(m)}</b><small>${SAYS[m]}</small></button>`).join(""), " layers")}`);
+  }
+  if (t === "Layout") return side(`<section><h3>Where the words sit</h3>${tileRow(LAYOUTS.length, LAYOUTS
+      .map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${ic(`<rect x=".6" y=".6" width="30.8" height="18.8" rx="2" opacity=".45"/>${LAYOUT_ICONS[l]}`, "0 0 32 20")}${cap(l)}</button>`).join(""))}
+      <p class="desc soft">${LAYOUT_SAYS[body.dataset.layout] || ""} Press <kbd>l</kbd> on the page to flick through them.</p></section>${reset}`);
+  if (t === "Text") return side(`<section><h3>What they say</h3>${field("message", "Message")}${field("title", "Tab title (the name on the browser tab)")}${typed}</section>
+      <section><h3>Tab icon</h3><div class="favrow"><img alt="" src="${esc(favicon())}"><button data-fav="pick">Use your own</button>${localStorage.favicon ? `<button data-fav="reset">Back to Genkan's</button>` : ""}</div>
+      <p class="msgline${M.favBad ? " bad" : ""}" aria-live="polite">${esc(M.favMsg)}</p><p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>${reset}`)
+    + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
+      <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p>
+      <div class="fontrow">${FONTS.map((f, i) => `<button data-font="${i}"${on(f.name === localStorage.font)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
+  if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(3, Object.entries(ENGINES)
+      .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="${autoIcon(u)}">${n}</button>`).join(""))}
+      ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
+    + under(`<div class="head"><span class="soft">The hint in the search box</span></div><div class="pair">${field("searchPlaceholder", "When you search the web")}${field("bookmarkPlaceholder", "When you search bookmarks (press b)")}</div>${typed}`);
+  if (t === "Bookmarks") {
+    const BM = CONFIG.bookmarks, b = BM[M.bm], now = b && look(b);
+    const seg = (label, key, opts, cur) => `<div class="seg bmseg"><span class="soft">${label}</span>${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
+    const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
+    const bmLine = `<p class="msgline bmline${M.bmBad ? " bad" : ""}" aria-live="polite">${esc(M.bmMsg)}</p>`;
+    const input = (k, label, v, ph = "") => `<label class="field"><span>${label}</span><input ${k} value="${esc(v)}" placeholder="${ph}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
+    const panel = b ? `<section><h3>Name and link</h3>${input('data-bk="name"', "Name", b.name)}${input('data-bk="url"', "Link", b.url)}${bmLine}
+        <div class="bmacts"><button data-move="-1">← Earlier</button><button data-move="1">Later →</button><button data-hide="1">${b.hidden ? "Show on the page" : "Hide"}</button><button class="rm" data-remove="1">Remove</button></div>
+        ${b.hidden ? `<p class="soft">Hidden from the page. It stays here, so you can bring it back.</p>` : ""}</section>
+      <section><h3>Icon from ${esc(host(b.url))}</h3>${seg("Colour", "bmcol", [["all", "Same as the rest"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}</section>
+      <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
+      <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`
+      : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
+        ${bmLine}<button>Add it</button></form></section>`
+      : `<p class="empty">Pick a bookmark under the preview to rename, move, hide or remove it, or change its icon.</p>
+        <section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || "mono")}
+        ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "On hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
+        ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"]], localStorage.bmSize || "m")}</section>
+        ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
+    return side(panel)
+      + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
+        `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button></div>`);
+  }
+  if (t === "Shortcuts") {
+    const says = Object.fromEntries(KEYS);
+    return side(KEY_GROUPS.map(([g, ks]) => `<section><h3>${g}</h3><dl class="keys">${ks.map((k) => `<dt><kbd>${k}</kbd></dt><dd>${says[k]}</dd>`).join("")}</dl></section>`).join("")
+      + `<p class="desc soft">They work when you're not typing in the search box.</p>`);
+  }
+  // Background: colours and openings in the panel, the pictures in a row under the preview.
+  const changeSeg = `<div class="seg"><span class="soft">A new picture</span>${[["tab", "every new tab"], ["hour", "every hour"], ["day", "every day"]]
+    .map(([c, s]) => `<button data-change="${c}"${on(c === every)}>${s}</button>`).join("")}</div>`;
+  return `${side(`
+    <section><h3>Colour</h3><div class="swatch">${Object.keys(TINTS)
+      .map((n) => `<button data-tint="${n}" data-tile="${n}"${on(n === tint)}><span class="pic"></span><span class="nm">${n}</span></button>`).join("")}</div>
+      <p class="desc soft">This is your picture in each colour. The one you pick goes over every picture.</p></section>
+    <section><h3>Opening</h3>${tileRow(Object.keys(LOADS).length, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
+      <p class="desc soft">How the picture comes up when you open a tab. Click one to watch it.</p></section>
+    <section><h3>After dark</h3><div class="seg">${[["on", "Dim and warm"], ["off", "Leave it"]]
+      .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
+      <p class="desc soft">From 9pm to 6am the picture gets darker and warmer, easier on the eyes. Click "Dim and warm" to see it now.</p></section>
+    ${reset}`)}
+  <div class="under"><div class="head">${changeSeg}<span class="soft">Click a picture to show it now</span></div>
+    <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p>
+    <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Picture ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add your own</button></div></div>`;
 }
+
 async function findIcons(text, focus) {
   Object.assign(M, { iq: text, found: [], iconMsg: "Looking…", iconBad: false });
   render(focus);
@@ -89,7 +182,7 @@ async function findIcons(text, focus) {
     r.icons.forEach((id) => { const [p, n] = id.split(":"); (sets[p] ||= []).push(n); });
     const svgs = {};
     await Promise.all(Object.entries(sets).map(async ([p, names]) => {
-      const d = await (await fetch(`https://api.iconify.design/${p}.json?icons=${names.join(",")}`)).json();
+      const d = await (await fetch(`https://api.iconify.design/${encodeURIComponent(p)}.json?icons=${names.map(encodeURIComponent).join(",")}`)).json();
       for (const [n, i] of Object.entries(d.icons || {})) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`;
         svgs[`${p}:${n}`] = `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -107,13 +200,30 @@ function paintStrip() {
     const src = await srcOf(WALLS[b.dataset.wall]);
     if (src) b.style.backgroundImage = `url("${await bake(src, tint, 256)}")`;
   });
+  // Colour swatches: the current picture in each colour.
+  menu.querySelectorAll("[data-tile]").forEach(async (b) => {
+    const src = await srcOf(WALLS[wallNow]);
+    if (src) b.querySelector(".pic").style.backgroundImage = `url("${await bake(src, b.dataset.tile, 320)}")`;
+  });
 }
 
+// The menu is redrawn on every click, so a new section gets its own entrance: the tab highlight slides
+// from the old tab to the new one, and the section's parts rise in one after another (see #menu.swap in style.css).
 function render(focus) {
   const side = menu.querySelector(".side"), sc = side?.scrollTop, strip = menu.querySelector(".strip")?.scrollLeft;
+  const was = menu.querySelector(".tabs .ind"), from = was && [was.offsetLeft, was.offsetWidth], swap = render.tab !== M.tab;
+  render.tab = M.tab;
   menu.innerHTML = draw();
-  if (sc) menu.querySelector(".side").scrollTop = sc;
-  if (strip) menu.querySelector(".strip").scrollLeft = strip;
+  menu.classList.toggle("swap", swap);
+  if (sc && !swap) menu.querySelector(".side").scrollTop = sc; // a new section starts at the top
+  const newStrip = menu.querySelector(".strip");
+  if (strip && newStrip) newStrip.scrollLeft = strip; // only Background has the strip
+  const nav = menu.querySelector(".tabs"), cur = nav.querySelector(".on"), ind = document.createElement("span");
+  ind.className = "ind";
+  Object.assign(ind.style, { left: cur.offsetLeft + "px", width: cur.offsetWidth + "px" });
+  nav.prepend(ind);
+  if (from && swap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ind.animate([{ left: from[0] + "px", width: from[1] + "px" }, { left: ind.style.left, width: ind.style.width }], { duration: 380, easing: "cubic-bezier(.16, 1, .3, 1)" });
   paintStrip();
   if (focus) menu.querySelector(focus)?.focus();
 }
@@ -139,13 +249,16 @@ menu.addEventListener("click", (e) => {
   if (!b || b.form) return;
   const d = b.dataset, key = Object.keys(d)[0];
   say("");
-  M.fontMsg = "";
+  M.fontMsg = M.fileMsg = "";
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
   if (d.reset) {
-    ["font", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night"].forEach((k) => localStorage.removeItem(k));
+    ["font", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon"].forEach((k) => localStorage.removeItem(k));
     return location.reload();
   }
+  if (d.fav === "pick") return pickFav.click();
+  if (d.fav === "reset") { localStorage.removeItem("favicon"); setFavicon(); Object.assign(M, { favMsg: "Back to Genkan's icon.", favBad: false }); return render('[data-fav="pick"]'); }
+  M.favMsg = "";
   if (d.backup) return saveBackup();
   if (d.restore) return loadBackup.click();
   if (d.night) {
@@ -162,7 +275,6 @@ menu.addEventListener("click", (e) => {
   else if (d.tint) { setTint(d.tint).then(paintStrip); }
   else if (d.layout) { localStorage.layout = d.layout; setLayout(d.layout); }
   else if (d.preset && d.preset !== "Custom") saveMotion(PRESETS[d.preset].on);
-  else if (d.fine) M.fine = !M.fine;
   else if (d.load) setLoad(d.load, true);
   else if (d.m) saveMotion(motion.includes(d.m) ? motion.filter((m) => m !== d.m) : [...motion, d.m]);
   else if (d.font) setFont(FONTS[d.font].name);
@@ -189,33 +301,62 @@ menu.addEventListener("click", (e) => {
     const b = CONFIG.bookmarks[M.bm];
     if (d.icon === (b.icon || autoIcon(b.url))) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
     localStorage.icons = JSON.stringify(ICONS);
-    tiles[M.bm].querySelector("img").src = d.icon;
-  } else if (d.engine) setWord("searchUrl", ENGINES[d.engine]);
+    drawTiles();
+  } else if (d.hide || d.bmcol) {
+    const b = CONFIG.bookmarks[M.bm];
+    if (d.hide) b.hidden ? delete b.hidden : (b.hidden = true);
+    else if (d.bmcol === "all") delete b.colour; else b.colour = d.bmcol;
+    saveBookmarks();
+  } else if (d.bmcolour) { localStorage.bmColour = d.bmcolour; drawTiles(); }
+  else if (d.bmnames || d.bmsize) { localStorage[d.bmnames ? "bmNames" : "bmSize"] = d[key]; bmLook(); }
+  else if (d.engine) setWord("searchUrl", ENGINES[d.engine]);
   render(`[data-${key}="${d[key]}"]`);
 });
 let peekTimer;
-// --- Backup: every setting in one .json file. Pictures live in IndexedDB and are left out, so their list and place stay as they are here.
+// --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
 const NOT_IN_BACKUP = ["addedWalls", "wallIndex"];
-function saveBackup() {
+const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+async function saveBackup() {
   const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
+  const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
+  const walls = await Promise.all(blobs.filter(Boolean).map(asDataUrl));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ tobira: 1, saved: new Date().toISOString(), settings }, null, 2)], { type: "application/json" }));
-  a.download = `tobira-settings-${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings, walls }, null, 2)], { type: "application/json" }));
+  a.download = `genkan-settings-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  say("Saved. It's in your downloads.");
+  Object.assign(M, { fileMsg: "Saved. It's in your downloads.", fileBad: false });
+  render("[data-backup]");
 }
 const loadBackup = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
 loadBackup.addEventListener("change", async () => {
   const file = loadBackup.files[0];
   loadBackup.value = "";
   if (!file) return;
-  let s;
-  try { const j = JSON.parse(await file.text()); s = j.tobira && j.settings; } catch {}
-  if (!s || typeof s !== "object" || Object.values(s).some((v) => typeof v !== "string")) return say("That file isn't a Tobira settings file.", true);
-  // Swap all settings for the file's, but keep this browser's pictures.
-  Object.keys(localStorage).filter((k) => !NOT_IN_BACKUP.includes(k)).forEach((k) => localStorage.removeItem(k));
-  Object.entries(s).filter(([k]) => !NOT_IN_BACKUP.includes(k)).forEach(([k, v]) => localStorage.setItem(k, v));
+  let s, walls;
+  try { const j = JSON.parse(await file.text()); s = (j.genkan || j.tobira) && j.settings; walls = j.walls; } catch {}
+  if (!s || typeof s !== "object" || Array.isArray(s) || Object.values(s).some((v) => typeof v !== "string")) { Object.assign(M, { fileMsg: "That file isn't a Genkan settings file.", fileBad: true }); return render("[data-restore]"); }
+  // Pictures: a file that has them adds any this browser doesn't have yet. Older files have none, so this browser's stay as they are.
+  // Each one is saved as soon as it's in, so a picture that fails part way doesn't lose the ones before it.
+  if (Array.isArray(walls) && walls.every((w) => typeof w === "string" && w.startsWith("data:image/"))) {
+    const have = new Set(await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (st) => st.get(id)).then((b) => b && asDataUrl(b)).catch(() => null))));
+    const ids = stored("addedWalls", []);
+    try {
+      for (const w of walls.filter((w) => !have.has(w))) { const blob = await (await fetch(w)).blob(); ids.push(await idb("readwrite", (st) => st.add(blob))); }
+    } catch { /* out of room: keep what made it */ }
+    localStorage.addedWalls = JSON.stringify(ids);
+  }
+  // Swap all settings for the file's, but keep this browser's pictures. If the browser runs out of room part way, put everything back.
+  const before = Object.entries(localStorage);
+  try {
+    Object.keys(localStorage).filter((k) => !NOT_IN_BACKUP.includes(k)).forEach((k) => localStorage.removeItem(k));
+    Object.entries(s).filter(([k]) => !NOT_IN_BACKUP.includes(k)).forEach(([k, v]) => localStorage.setItem(k, v));
+  } catch {
+    localStorage.clear();
+    before.forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.assign(M, { fileMsg: "Couldn't load that file, the browser is out of room. Nothing changed.", fileBad: true });
+    return render("[data-restore]");
+  }
   location.reload();
 });
 
@@ -234,6 +375,14 @@ const toUrl = (v) => {
   if (!isUrl(v)) return "";
   try { return new URL(/^https?:\/\//i.test(v) ? v : "https://" + v).href; } catch { return ""; }
 };
+const siteName = (url) => cap(host(url).replace(/^(www|app)\./, "").split(".")[0]);
+// Paste or type a link in Add: the name and icon fill in by themselves, until you type a name of your own.
+function autoFill(f, url) {
+  if (!f.bname.dataset.own) f.bname.value = url ? siteName(url) : "";
+  const peek = f.querySelector(".bmpeek");
+  peek.hidden = !url;
+  if (url) peek.src = autoIcon(url);
+}
 const BAD_LINK = "That doesn't look like a link. Try something like jisho.org";
 function editBm(k, v) {
   const b = CONFIG.bookmarks[M.bm], line = menu.querySelector(".bmline");
@@ -249,7 +398,7 @@ function editBm(k, v) {
   saveBookmarks();
   const row = menu.querySelector(`[data-bm="${M.bm}"]`);
   row.querySelector("span").textContent = b.name;
-  row.querySelector("img").src = pic(b);
+  row.querySelector("img").src = look(b);
 }
 // Drag a bookmark onto another one to put it there.
 let dragFrom = -1;
@@ -290,6 +439,9 @@ function setWord(k, v) {
 menu.addEventListener("input", (e) => {
   const k = e.target.dataset.k, v = e.target.value.trim();
   if (e.target.dataset.bk) return editBm(e.target.dataset.bk, v);
+  if (e.target.dataset.lv) return setLevel(e.target);
+  if (e.target.name === "link") return autoFill(e.target.form, toUrl(v));
+  if (e.target.name === "bname") return void (e.target.dataset.own = v ? "1" : "");
   if (!k) return;
   if (k !== "searchUrl") return setWord(k, v);
   const bad = v && !/^https?:\/\/\S+$/.test(v), line = e.target.closest("section").querySelector(".msgline");
@@ -303,6 +455,12 @@ menu.addEventListener("input", (e) => {
     b.setAttribute("aria-pressed", now);
   });
 });
+function setLevel(r) {
+  levels[r.dataset.lv] = +r.value;
+  r.nextElementSibling.textContent = r.value + "%";
+  localStorage.levels = JSON.stringify(levels);
+  setLevels();
+}
 function saveMotion(list) {
   localStorage.motion = list.join(" ");
   setMotion(list);
@@ -327,9 +485,33 @@ pick.addEventListener("change", async () => {
   menu.querySelector(".strip").scrollLeft = 1e6;
 });
 
+// Your own tab icon: shrunk to 64px on a canvas, so a big photo doesn't fill up the browser's storage.
+const favicon = () => ((localStorage.favicon || "").startsWith("data:image/png") ? localStorage.favicon : "icon.svg");
+function setFavicon() { document.querySelector('link[rel="icon"]').href = favicon(); }
+setFavicon();
+const pickFav = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+pickFav.addEventListener("change", async () => {
+  const f = pickFav.files[0];
+  pickFav.value = "";
+  if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  try {
+    if (!f.type.startsWith("image/")) throw 0;
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), k = 64 / Math.max(img.naturalWidth || 64, img.naturalHeight || 64);
+    const w = (img.naturalWidth || 64) * k, h = (img.naturalHeight || 64) * k;
+    c.getContext("2d").drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h);
+    localStorage.favicon = c.toDataURL("image/png");
+    setFavicon();
+    Object.assign(M, { favMsg: "Done. That's your tab icon now.", favBad: false });
+  } catch { Object.assign(M, { favMsg: "That file isn't a picture. Try a PNG, JPG or SVG.", favBad: true }); }
+  URL.revokeObjectURL(url);
+  render('[data-fav="pick"]');
+});
+
 // A font counts as found when text in it measures differently from the fallback fonts.
 function fontFound(name) {
-  const g = document.createElement("canvas").getContext("2d"), t = "今日は何をしますか Aa Bb 0123";
+  const g = document.createElement("canvas").getContext("2d"), t = CONFIG.message + " Aa Bb 0123";
   return ["monospace", "serif"].some((fb) => {
     g.font = `20px ${fb}`;
     const w = g.measureText(t).width;
@@ -342,7 +524,7 @@ menu.addEventListener("submit", async (e) => {
   if (e.target.classList.contains("addbm")) {
     const f = e.target.elements, url = toUrl(f.link.value.trim());
     if (!url) { Object.assign(M, { bmMsg: BAD_LINK, bmBad: true }); return render('[name="link"]'); }
-    CONFIG.bookmarks.push({ name: f.bname.value.trim() || cap(host(url).replace(/^(www|app)\./, "").split(".")[0]), url });
+    CONFIG.bookmarks.push({ name: f.bname.value.trim() || siteName(url), url });
     Object.assign(M, { bmMsg: "Added. Change its name or icon here.", bmBad: false });
     saveBookmarks();
     return pickBm(CONFIG.bookmarks.length - 1);
@@ -351,7 +533,7 @@ menu.addEventListener("submit", async (e) => {
     const t = e.target.s.value.trim();
     return t && findIcons(t, ".iconsearch input");
   }
-  const text = e.target.f.value.trim();
+  const text = e.target.f.value.replace(/["'\\;{}<>]/g, "").trim(); // a font name never needs these, and they could break out of the CSS
   if (!text) return;
   const f = loadFont(text);
   if (FONTS.some((x) => x.name === f.name)) {
@@ -361,7 +543,7 @@ menu.addEventListener("submit", async (e) => {
     M.fontMsg = "Looking for it…"; M.fontBad = false;
     render(".addfont input");
     if (f.link) await new Promise((ok) => { f.link.onload = f.link.onerror = ok; });
-    await document.fonts.load(`20px "${f.name}"`, "今日はAa").catch(() => {});
+    await document.fonts.load(`20px "${f.name}"`, CONFIG.message + "Aa").catch(() => {});
     if (!fontFound(f.name)) {
       f.link?.remove();
       if (f.face) document.fonts.delete(f.face);

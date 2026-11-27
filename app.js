@@ -9,7 +9,11 @@ const stored = (k, d) => {
   try { const v = JSON.parse(localStorage[k]); return v && typeof v === "object" && Array.isArray(v) === Array.isArray(d) ? v : d; }
   catch { return d; }
 };
-Object.assign(CONFIG, stored("words", {})); // Words and Search tabs: title, message, hints, search engine
+// Words and Search tabs: title, message, hints, search engine. Only known keys, only text, and the search address must be a web one.
+const WORDS = ["title", "message", "searchPlaceholder", "bookmarkPlaceholder", "searchUrl"];
+Object.entries(stored("words", {})).forEach(([k, v]) => {
+  if (WORDS.includes(k) && typeof v === "string" && (k !== "searchUrl" || /^https?:\/\//i.test(v))) CONFIG[k] = v;
+});
 document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
 // Fonts: a file in /fonts, or a Google Font. The browser only downloads a font once it's shown.
@@ -28,9 +32,10 @@ function loadFont(f) {
   document.head.append(link);
   return { name: src, weight, link };
 }
-const FONTS = [...CONFIG.fonts, ...stored("fonts", [])].map(loadFont);
+const FONTS = [...CONFIG.fonts, ...stored("fonts", []).filter((f) => typeof f === "string")].map((f) => f.replace(/["'\\;{}<>]/g, "")).filter(Boolean).map(loadFont);
 function setFont(name) {
   const f = FONTS.find((f) => f.name === name) || FONTS[0];
+  if (!f) return;
   localStorage.font = f.name;
   document.documentElement.style.setProperty("--font", `"${f.name}"`);
   document.documentElement.style.setProperty("--weight", f.weight);
@@ -56,9 +61,12 @@ const idb = (mode, fn, store = "walls") => new Promise((ok, no) => {
   r.onerror = () => no(r.error);
   r.onblocked = () => no(new Error("An older Tobira tab still has the database open")); // reload old tabs once
   r.onsuccess = () => {
-    const db = r.result, t = db.transaction(store, mode), req = fn(t.objectStore(store));
-    t.oncomplete = () => { db.close(); ok(req.result); };
-    t.onerror = () => { db.close(); no(t.error); };
+    const db = r.result;
+    try {
+      const t = db.transaction(store, mode), req = fn(t.objectStore(store));
+      t.oncomplete = () => { db.close(); ok(req.result); };
+      t.onerror = t.onabort = () => { db.close(); no(t.error || new Error("Saving was stopped")); };
+    } catch (e) { db.close(); no(e); } // a full disk or a bad value throws here instead of in a callback
   };
 });
 const WALLS = [
@@ -135,6 +143,7 @@ async function srcOf(w) {
 }
 async function showWall(i = wallNow) {
   const w = WALLS[i], id = ++showing;
+  if (!w) return;
   wallNow = i;
   if (!(await srcOf(w))) return i ? showWall(0) : undefined;
   const urls = [w.src, ...(w.base ? ["-glow", "-tw0", "-tw1", "-tw2"].map((x) => `${w.base}${x}.jpg`) : [])];
@@ -298,7 +307,8 @@ const ICONS = stored("icons", {});
 const autoIcon = (url) => `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
 const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
 // The list edited in the menu is saved in this browser and replaces the one in config.js.
-CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks)  .filter((b) => b && typeof b.name === "string" && /^https?:\/\//.test(b.url)).map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
+const webUrl = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
+CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks).filter((b) => b && typeof b.name === "string" && webUrl(b.url)).map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
 let tiles;
 function drawTiles() {
   tiles = CONFIG.bookmarks.map((b, i) => {
@@ -401,7 +411,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && CONFIG.bookmarks[e.key - 1]) go(CONFIG.bookmarks[e.key - 1].url);
   else if (e.key === "l") { localStorage.layout = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; setLayout(localStorage.layout); }
-  else if (e.key === "f") setFont(FONTS[(FONTS.findIndex((f) => f.name === localStorage.font) + 1) % FONTS.length].name);
+  else if (e.key === "f" && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === localStorage.font) + 1) % FONTS.length].name);
   else if (e.key === "x") {
     // Two presses within a second, so a stray x doesn't lose the tab.
     if (Date.now() - lastX > 1000) return (lastX = Date.now());
