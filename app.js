@@ -16,30 +16,55 @@ Object.entries(stored("words", {})).forEach(([k, v]) => {
 });
 document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
-// Fonts: a file in /fonts, or a Google Font. The browser only downloads a font once it's shown.
-// Each Google Font gets its own link, so a name Google doesn't know only fails by itself,
-// and then the font installed on this PC with that name is used instead.
+// Saves a setting (null removes it). When the browser's storage is full the change still shows,
+// it just isn't kept, and the settings menu says so (save.full).
+function save(k, v) {
+  try { v == null ? localStorage.removeItem(k) : (localStorage[k] = v); }
+  catch { save.full = true; }
+}
+// Fonts: a file in /fonts, or a Google Font. Each Google Font gets its own link, so a name Google
+// doesn't know only fails by itself, and then the font installed on this PC with that name is used instead.
+// Nothing is fetched until use(): the page needs one font, the Text tab needs the rest.
 function loadFont(f) {
-  const [src, weight = 400] = f.split(":");
+  const [src, w] = f.split(":"), weight = /^[1-9]00$/.test(w) ? w : 400;
   if (/\.(woff2?|ttf|otf)$/i.test(src)) {
-    const name = src.replace(/\.\w+$/, ""), face = new FontFace(name, `url("fonts/${encodeURI(src)}")`);
-    document.fonts.add(face);
-    face.load().catch(() => console.warn(`Font file not found: fonts/${src}`));
-    return { name, weight, face };
+    const name = src.replace(/\.\w+$/, "");
+    return { name, weight, src, face: new FontFace(name, `url("fonts/${encodeURI(src)}")`) };
   }
   const link = Object.assign(document.createElement("link"), { rel: "stylesheet" });
   link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(src)}:wght@${weight}&display=swap`;
-  document.head.append(link);
   return { name: src, weight, link };
 }
-const FONTS = [...CONFIG.fonts, ...stored("fonts", []).filter((f) => typeof f === "string")].map((f) => f.replace(/["'\\;{}<>]/g, "")).filter(Boolean).map(loadFont);
+function use(f) {
+  if (f.link && !f.link.isConnected) document.head.append(f.link);
+  if (f.face && f.face.status === "unloaded") {
+    document.fonts.add(f.face);
+    f.face.load().catch(() => console.warn(`Font file not found: fonts/${f.src}`));
+  }
+  return f;
+}
+// The same name twice (say a new weight added in the menu): the later one wins.
+const FONTS = [];
+[...CONFIG.fonts, ...stored("fonts", []).filter((f) => typeof f === "string")].map((f) => f.replace(/["'\\;{}<>]/g, "")).filter(Boolean).map(loadFont)
+  .forEach((f) => { const i = FONTS.findIndex((x) => x.name === f.name); i < 0 ? FONTS.push(f) : (FONTS[i] = f); });
+// The menu's own font, for when there's no font at all. Added here, not in index.html, so it never holds up the page.
+if (!FONTS.length) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" }));
 function setFont(name) {
   const f = FONTS.find((f) => f.name === name) || FONTS[0];
   if (!f) return;
-  localStorage.font = f.name;
-  document.documentElement.style.setProperty("--font", `"${f.name}"`);
-  document.documentElement.style.setProperty("--weight", f.weight);
-  $("#fontname").textContent = f.name;
+  use(f);
+  save("font", f.name);
+  const apply = () => {
+    document.documentElement.style.setProperty("--font", `"${f.name}"`);
+    document.documentElement.style.setProperty("--weight", f.weight);
+  };
+  const m = document.getElementById("menu");
+  if (!m || !document.body.classList.contains("menu") || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  // The menu uses the font too: it fades down, the font swaps at the dip, then it fades back.
+  m.classList.remove("fontswap"); void m.offsetWidth; m.classList.add("fontswap");
+  clearTimeout(setFont.a); clearTimeout(setFont.b);
+  setFont.a = setTimeout(apply, 160);
+  setFont.b = setTimeout(() => m.classList.remove("fontswap"), 520);
 }
 setFont(localStorage.font);
 
@@ -49,17 +74,17 @@ const body = document.body;
 function setLayout(l) {
   body.dataset.layout = l;
   body.classList.toggle("wakes", l === "wake" || l === "corner");
-  body.classList.toggle("icons", l === "corner" || l === "horizon");
+  bmLook();
   wake();
 }
 
 // --- Living wallpaper: changes each tab, hour or day. Glow and twinkle files share its name. ---
 // Pictures added in the menu live in this browser (IndexedDB). They have no glow or twinkle layers.
 const idb = (mode, fn, store = "walls") => new Promise((ok, no) => {
-  const r = indexedDB.open("tobira", 2);
+  const r = indexedDB.open("tobira", 2); // old name kept so saved wallpapers survive the rename
   r.onupgradeneeded = () => ["walls", "tints"].forEach((s) => r.result.objectStoreNames.contains(s) || r.result.createObjectStore(s, { autoIncrement: s === "walls" }));
   r.onerror = () => no(r.error);
-  r.onblocked = () => no(new Error("An older Tobira tab still has the database open")); // reload old tabs once
+  r.onblocked = () => no(new Error("An older Genkan tab still has the database open")); // reload old tabs once
   r.onsuccess = () => {
     const db = r.result;
     try {
@@ -75,21 +100,21 @@ const WALLS = [
 ];
 const every = localStorage.change || CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
 const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : +localStorage.wallIndex || 0) % WALLS.length;
-localStorage.wallIndex = n + 1;
+save("wallIndex", n + 1);
 
 // Tint: one colour grade for every wallpaper. Five colour stops from dark to light,
 // baked into the pictures with a canvas once, so the moving layers stay cheap.
 const TINTS = {
-  None: ["", null],
-  Amber: ["琥珀", [[16, 16, 18], [42, 40, 38], [138, 127, 114], [232, 130, 95], [239, 236, 228]]],
-  Moon: ["月", [[12, 14, 20], [34, 40, 52], [112, 124, 140], [150, 180, 215], [236, 240, 246]]],
-  Sakura: ["桜", [[18, 14, 18], [46, 36, 44], [140, 118, 124], [232, 150, 170], [246, 236, 238]]],
-  Matcha: ["抹茶", [[14, 16, 14], [36, 42, 36], [118, 128, 108], [176, 196, 120], [238, 240, 224]]],
-  Dusk: ["夕焼け", [[16, 12, 26], [44, 32, 60], [130, 100, 130], [240, 120, 80], [250, 226, 200]]],
-  Ink: ["墨", [[14, 14, 14], [40, 40, 40], [128, 128, 128], [180, 180, 180], [240, 240, 240]]],
+  None: null,
+  Amber: [[16, 16, 18], [42, 40, 38], [138, 127, 114], [232, 130, 95], [239, 236, 228]],
+  Moon: [[12, 14, 20], [34, 40, 52], [112, 124, 140], [150, 180, 215], [236, 240, 246]],
+  Sakura: [[18, 14, 18], [46, 36, 44], [140, 118, 124], [232, 150, 170], [246, 236, 238]],
+  Matcha: [[14, 16, 14], [36, 42, 36], [118, 128, 108], [176, 196, 120], [238, 240, 224]],
+  Dusk: [[16, 12, 26], [44, 32, 60], [130, 100, 130], [240, 120, 80], [250, 226, 200]],
+  Ink: [[14, 14, 14], [40, 40, 40], [128, 128, 128], [180, 180, 180], [240, 240, 240]],
 };
 const AT = [0, .4, .7, .88, 1]; // where each stop sits, from black (0) to white (1)
-let tint = [localStorage.tint, CONFIG.tint].find((t) => TINTS[t]) || "None";
+let tint = [localStorage.tint, CONFIG.tint].find((t) => Object.hasOwn(TINTS, t || "")) || "None";
 function lutOf(stops) {
   const t = new Uint8ClampedArray(768);
   for (let v = 0; v < 256; v++) {
@@ -101,14 +126,30 @@ function lutOf(stops) {
   return t;
 }
 const baked = new Map();
+// Kept tints are tied to this version, so a new release with new pictures never shows an old tinted copy.
+// Each load clears other versions' copies and full-size copies in tints you've moved off. Small thumbnails stay.
+const V = globalThis.chrome?.runtime?.getManifest?.().version || "dev";
+idb("readwrite", (s) => {
+  const r = s.openCursor();
+  r.onsuccess = () => {
+    const c = r.result;
+    if (!c) return;
+    const [v, , name, width] = String(c.key).split("|");
+    if (v !== V || (width === "0" && name !== tint)) c.delete();
+    c.continue();
+  };
+  return r;
+}, "tints").catch(() => {});
 // A tinted copy of a picture. Give a width for a small thumbnail.
-function bake(url, name, width) {
-  const stops = TINTS[name][1], key = `${url}|${name}|${width || 0}`;
+// Glow and twinkle layers are screened on top, so their black must stay black:
+// a tinted black there is a full-screen sheet that pulses with the animation (the old flicker).
+function bake(url, name, width, onTop) {
+  const stops = TINTS[name] && onTop ? [[0, 0, 0], ...TINTS[name].slice(1)] : TINTS[name], key = `${url}|${name}|${width || 0}`;
   if (!stops && !width) return Promise.resolve(url);
   if (!baked.has(key)) baked.set(key, (async () => {
     // Tinting a full picture takes about a second, so the result is kept between page loads.
-    // Added pictures get a new blob: address each load, so they're not kept. the store never trims, fine for a few tints.
-    const keep = !url.startsWith("blob:"), at = `${key}|${stops}`;
+    // Added pictures get a new blob: address each load, so they're not kept.
+    const keep = !url.startsWith("blob:"), at = `${V}|${key}|${stops}`;
     const hit = keep && (await idb("readonly", (s) => s.get(at), "tints").catch(() => null));
     if (hit) return URL.createObjectURL(hit);
     const img = new Image();
@@ -146,8 +187,10 @@ async function showWall(i = wallNow) {
   if (!w) return;
   wallNow = i;
   if (!(await srcOf(w))) return i ? showWall(0) : undefined;
-  const urls = [w.src, ...(w.base ? ["-glow", "-tw0", "-tw1", "-tw2"].map((x) => `${w.base}${x}.jpg`) : [])];
-  const out = await Promise.all(urls.map((u, k) => bake(u, tint, 0, k > 0)));
+  // Glow and twinkle pictures only load when those layers are on.
+  const want = (m, x) => w.base && motion.includes(m) && `${w.base}${x}.jpg`;
+  const urls = [w.src, want("glow", "-glow"), ...["-tw0", "-tw1", "-tw2"].map((x) => want("twinkle", x))];
+  const out = await Promise.all(urls.map((u, k) => u && bake(u, tint, 0, k > 0)));
   if (id !== showing) return;
   fadeFrom(LAYERS[0].style.backgroundImage);
   LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
@@ -169,28 +212,37 @@ function fadeFrom(old) {
   setTimeout(() => ghost.remove(), 1300); // a timer, since film mode pauses animations and they never "finish"
 }
 function setTint(name) {
-  tint = localStorage.tint = name;
+  tint = name;
+  save("tint", name);
   return showWall();
 }
 async function addWall(file) {
   const id = await idb("readwrite", (s) => s.add(file));
-  localStorage.addedWalls = JSON.stringify([...stored("addedWalls", []), id]);
+  save("addedWalls", JSON.stringify([...stored("addedWalls", []), id]));
   WALLS.push({ id, src: URL.createObjectURL(file) });
   return showWall(WALLS.length - 1);
 }
 showWall();
 
 // Motion: which living layers are on.
-const MOTIONS = ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "rays", "shadow"];
-let motion = localStorage.motion != null ? localStorage.motion.split(" ").filter(Boolean) : CONFIG.motion;
+const MOTIONS = ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "shadow"];
+let motion = (localStorage.motion != null ? localStorage.motion.split(" ").filter(Boolean) : CONFIG.motion).filter((m) => MOTIONS.includes(m)); // drops layers that no longer exist, like the old rays
 function setMotion(list) {
+  const was = motion;
   motion = list;
+  if (["glow", "twinkle"].some((m) => list.includes(m) && !was.includes(m))) showWall(); // fetch the layer pictures now they're needed
   [...new Set([...MOTIONS, ...list])].forEach((m) => body.classList.toggle(m, list.includes(m)));
   // Film pauses every animation and steps it by hand, so turning it off has to let them run again.
   if (!list.includes("film")) document.getAnimations().forEach((a) => { if (a._s != null) { a._s = null; a.play(); } });
   if (!list.includes("parallax")) ["#par", "#haze", "#dust", "#fly"].forEach((id) => ($(id).style.transform = ""));
 }
 setMotion(motion);
+// Strength of each layer, 0–100, and "all" turns every one down at once. Each becomes a --lv-<layer> number from 0 to 1.
+const levels = stored("levels", {});
+const pct = (v) => (v == null ? 100 : Math.min(100, Math.max(0, +v || 0))); // a hand-edited level can't go past 0–100
+const lv = (m) => (pct(levels[m]) * pct(levels.all)) / 1e4;
+function setLevels() { MOTIONS.forEach((m) => body.style.setProperty("--lv-" + m, lv(m))); }
+setLevels();
 
 for (let i = 0, r = Math.random; i < 60; i++) {
   const s = document.createElement("i"), big = r() < .15;
@@ -208,35 +260,6 @@ for (let i = 0, r = Math.random; i < 16; i++) {
   f.innerHTML = `<b style="--p:${2.5 + r() * 4}s;animation-delay:${-r() * 10}s,${-r() * 6}s"></b>`;
   $("#fly").append(f);
 }
-// Rays: four styles (pick one in the menu). Each layer gets random gaps, widths and strengths,
-// so it reads as light, not stripes. The CSS for each style sets how it moves.
-const warm = (a) => `rgba(255,215,168,${a.toFixed(3)})`;
-const beams = (head, from, to, gap, width, r = Math.random) => {
-  let a = from, g = `${head},transparent 0`;
-  while ((a += gap * (.2 + r())) < to) {
-    const w = width * (.15 + r());
-    g += `,transparent ${a}%,${warm(.04 + r() * .17)} ${a + w / 2}%,transparent ${a + w}%`;
-    a += w;
-  }
-  return g + ",transparent 100%)";
-};
-const RAYS = {
-  fan: ["扇", () => beams("conic-gradient(from 0deg at 30% 0", 29, 68, 3, 1.6)], // beams from one point, swaying
-  shafts: ["斜光", () => beams("linear-gradient(100deg", 0, 100, 6, 3.5)], // slanted shafts drifting sideways
-  dapple: ["木漏れ日", (r = Math.random) => Array.from({ length: 18 }, () => // light through leaves
-    `radial-gradient(${(2 + r() * 6).toFixed(1)}vmax ${(1.5 + r() * 4).toFixed(1)}vmax at ${(r() * 100).toFixed(1)}% ${(r() * 75).toFixed(1)}%,${warm(.06 + r() * .16)},transparent)`).join(",")],
-  sweep: ["灯台", (r = Math.random) => { // one soft beam swinging like a lighthouse
-    const c = 40 + r() * 6, w = 2 + r() * 3;
-    return `conic-gradient(from 0deg at 30% 0,transparent ${c - w * 2}%,${warm(.07)} ${c - w}%,${warm(.24)} ${c}%,${warm(.07)} ${c + w}%,transparent ${c + w * 2}%)`;
-  }],
-};
-function setRays(name) {
-  if (!RAYS[name]) name = "shafts";
-  localStorage.rays = name;
-  body.dataset.rays = name;
-  document.querySelectorAll("#rays i").forEach((i) => i.style.setProperty("--fan", RAYS[name][1]()));
-}
-setRays(localStorage.rays || CONFIG.rays);
 // Grain: random noise drawn once on a small canvas, then tiled.
 const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), g = c.getContext("2d"), px = g.createImageData(256, 256);
 for (let i = 0; i < px.data.length; i += 4) px.data[i] = px.data[i + 1] = px.data[i + 2] = Math.random() * 255, px.data[i + 3] = 255;
@@ -244,21 +267,24 @@ g.putImageData(px, 0, 0);
 body.style.setProperty("--grain", `url(${c.toDataURL()})`);
 
 // Depth: the nearer the layer, the further it moves with the mouse.
-let raf = 0;
+let raf = 0, mx = 0, my = 0;
 addEventListener("pointermove", (e) => {
-  if (raf || !body.classList.contains("parallax")) return;
+  if (!body.classList.contains("parallax")) return;
+  mx = e.clientX; my = e.clientY; // the latest spot, so the frame never draws where the mouse was
+  if (raf) return;
   raf = requestAnimationFrame(() => {
     raf = 0;
-    const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    const x = mx / innerWidth - .5, y = my / innerHeight - .5;
+    const n = lv("parallax");
     [["#par", 28], ["#haze", 55], ["#dust", 90], ["#fly", 75]].forEach(([id, k]) =>
-      ($(id).style.transform = `translate3d(${-x * k}px,${-y * k * .6}px,0)`));
+      ($(id).style.transform = `translate3d(${-x * k * n}px,${-y * k * n * .6}px,0)`));
   });
 });
 
 // Film: hold every animation to 30 frames a second, like a camera would.
 // Animations are paused and stepped by one clock, so easing and timing stay the same.
 setInterval(() => {
-  if (!body.classList.contains("film")) return;
+  if (!body.classList.contains("film") || document.hidden) return; // nothing to step in a tab you can't see
   const now = performance.now();
   document.getAnimations().forEach((a) => {
     if (a instanceof CSSTransition) return; // UI moves (settings zoom, fades) stay smooth; stepping a zoom makes Chrome redraw in boxes
@@ -270,8 +296,11 @@ setInterval(() => {
 // --- Clock ---
 const tick = () => {
   const d = new Date();
-  $("#clock b").textContent = d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-  $("#clock small").textContent = d.toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "long" });
+  $("#clock b").textContent = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  $("#clock small").textContent = d.toLocaleDateString(undefined, { month: "long", day: "numeric", weekday: "long" });
+  // After dark (9pm to 6am) the picture dims and warms up, unless it's switched off in settings.
+  const h = d.getHours();
+  if (!body.classList.contains("peek")) body.classList.toggle("night", localStorage.night !== "off" && (h >= 21 || h < 6));
 };
 tick(); setInterval(tick, 10000);
 
@@ -288,12 +317,12 @@ addEventListener("keydown", wake);
 setLayout(LAYOUTS.includes(localStorage.layout) ? localStorage.layout : CONFIG.layout);
 
 // Opening: how the first picture comes up. The CSS for each one is in style.css (data-load).
-const LOADS = { gentle: "Gentle", haze: "Soft focus" };
+const LOADS = { gentle: "Gentle", haze: "Soft focus", dream: "Dream", dawn: "Dawn", breath: "Breath", iris: "Moonrise", develop: "Develop", stars: "Starlight", none: "None" };
 function setLoad(name, replay) {
   if (!LOADS[name]) name = "gentle";
   body.dataset.load = name;
   if (!replay) return;
-  localStorage.load = name;
+  save("load", name);
   const scene = $("#scene");
   scene.classList.remove("lit");
   scene.offsetWidth; // apply the black start before it plays again
@@ -304,19 +333,35 @@ setLoad(localStorage.load || CONFIG.load);
 // --- Bookmarks ---
 // Icons picked in the menu are saved per bookmark URL; then the config's icon; then the site's own favicon.
 const ICONS = stored("icons", {});
-const autoIcon = (url) => `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
+// In the extension the icon comes from Chrome's own favicon store, so no request leaves the PC.
+// (A site never visited shows Chrome's globe until you visit it once.) The local preview asks Google instead.
+const autoIcon = (url) => globalThis.chrome?.runtime?.id
+  ? chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(url)}&size=64`)
+  : `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
 const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
 // The list edited in the menu is saved in this browser and replaces the one in config.js.
 const webUrl = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
 CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks).filter((b) => b && typeof b.name === "string" && webUrl(b.url)).map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
-let tiles;
+// Colour shows the site's real favicon; mono keeps the black-and-white icons and greys out the rest.
+const inColour = (b) => (b.colour || localStorage.bmColour || CONFIG.bmColour) === "colour";
+const look = (b) => inColour(b) ? ICONS[b.url] || autoIcon(b.url) : pic(b);
+// Names: "auto" lets the layout choose (hover in corner and horizon, shown in wake and rail).
+function bmLook() {
+  const n = localStorage.bmNames || "auto", l = body.dataset.layout;
+  body.dataset.names = n;
+  body.dataset.bmsize = localStorage.bmSize || "m";
+  body.classList.toggle("icons", n === "hover" || (n === "auto" && (l === "corner" || l === "horizon")));
+}
+let tiles, shown; // shown = the bookmarks on the page (not hidden), in the same order as tiles
 function drawTiles() {
-  tiles = CONFIG.bookmarks.map((b, i) => {
+  shown = CONFIG.bookmarks.filter((b) => !b.hidden);
+  tiles = shown.map((b, i) => {
     const a = document.createElement("a");
     a.href = b.url;
     a.style.setProperty("--i", i);
+    a.classList.toggle("mono", !inColour(b));
     a.innerHTML = `<img alt=""><span></span>`;
-    a.querySelector("img").src = pic(b);
+    a.querySelector("img").src = look(b);
     a.querySelector("span").textContent = b.name;
     return a;
   });
@@ -326,7 +371,7 @@ drawTiles();
 
 // --- Search ---
 let mode = "web"; // or "bookmarks"
-let items = [], active = -1, lastFetch = 0;
+let items = [], active = -1, asking;
 
 function setMode(m) {
   mode = m;
@@ -335,7 +380,12 @@ function setMode(m) {
   update();
 }
 
-const isUrl = (s) => /^(https?:\/\/|localhost(:\d+)?)/i.test(s) || /^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s); // needs a real ending like .com, so "3.5" is a search
+// A link: http(s)://…, localhost or an IP address, or a name with a real ending like .com (so "3.5" is a search).
+// A bare file name like node.js or setup.exe is a search too.
+const LOCAL = /^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/\S*)?$/i;
+const isUrl = (s) => /^https?:\/\/\S+$/i.test(s) || LOCAL.test(s)
+  || (/^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s) && !/^[^/]+\.(js|jsx|ts|tsx|py|md|json|txt|exe|css|cpp|csv|log)$/i.test(s));
+const toHref = (s) => (/^https?:\/\//i.test(s) ? s : (LOCAL.test(s) ? "http://" : "https://") + s); // local servers rarely have https
 const go = (url) => (location.href = url);
 
 function submit(text) {
@@ -345,11 +395,11 @@ function submit(text) {
     const hit = matches(text)[0];
     return hit && go(hit.url);
   }
-  if (isUrl(text)) return go(/^https?:\/\//i.test(text) ? text : "https://" + text);
+  if (isUrl(text)) return go(toHref(text));
   go(CONFIG.searchUrl + encodeURIComponent(text));
 }
 
-const matches = (t) => CONFIG.bookmarks.filter((b) => (b.name + b.url).toLowerCase().includes(t.toLowerCase()));
+const matches = (t) => shown.filter((b) => (b.name + b.url).toLowerCase().includes(t.toLowerCase()));
 
 function show(list) {
   items = list.slice(0, 8);
@@ -368,17 +418,22 @@ async function update() {
   clear.hidden = !q.value;
   if (mode === "bookmarks") {
     const hits = matches(t);
-    tiles.forEach((a, i) => a.classList.toggle("dim", !!t && !hits.includes(CONFIG.bookmarks[i])));
+    tiles.forEach((a, i) => a.classList.toggle("dim", !!t && !hits.includes(shown[i])));
     return show(t ? hits.map((b) => ({ label: b.name, url: b.url })) : []);
   }
   tiles.forEach((a) => a.classList.remove("dim"));
+  // One request once you pause typing, and a newer one cancels the last.
+  clearTimeout(update.wait);
+  asking?.abort();
   if (!t || isUrl(t)) return show([]);
-  const id = ++lastFetch;
-  try {
-    const r = await fetch(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(t)}`);
-    const [, list] = await r.json();
-    if (id === lastFetch && q.value.trim() === t) show(list.map((label) => ({ label })));
-  } catch { /* offline or blocked: no suggestions */ }
+  update.wait = setTimeout(async () => {
+    asking = new AbortController();
+    try {
+      const r = await fetch(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(t)}`, { signal: asking.signal });
+      const [, list] = await r.json();
+      if (q.value.trim() === t) show(list.map((label) => ({ label })));
+    } catch { /* offline, blocked or cancelled: no suggestions */ }
+  }, 150);
 }
 
 function move(d) {
@@ -409,8 +464,8 @@ document.addEventListener("keydown", (e) => {
   if (e.target.matches?.("input") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
-  else if (/^[1-9]$/.test(e.key) && CONFIG.bookmarks[e.key - 1]) go(CONFIG.bookmarks[e.key - 1].url);
-  else if (e.key === "l") { localStorage.layout = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; setLayout(localStorage.layout); }
+  else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) go(shown[e.key - 1].url);
+  else if (e.key === "l") { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
   else if (e.key === "f" && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === localStorage.font) + 1) % FONTS.length].name);
   else if (e.key === "x") {
     // Two presses within a second, so a stray x doesn't lose the tab.
