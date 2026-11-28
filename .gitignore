@@ -1,6 +1,3 @@
-HANDOFF.md
-QUEUE.md
-GATES.md
 shots/
 *.zip
 # Pictures stay on your own computer
@@ -9,7 +6,4 @@ wallpapers/*
 store/wallpapers/
 store/src/
 store/sheet.jpg
-# Working notes and mockups
-docs/
-design-brief.md
 /*.png
