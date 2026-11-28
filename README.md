@@ -28,7 +28,7 @@ Each new tab shows the next picture in the set. Six colour tints recolour the lo
 
 At night the page goes a bit dimmer and warmer by itself.
 
-![The same scene cycling through each tint](media/tints.gif)
+![The same scene with no tint, then each tint in turn](media/tints.gif)
 
 ## Layouts
 
