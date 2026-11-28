@@ -1,4 +1,4 @@
-:root { --text: #efece4; --soft: #a8a59d; --accent: #e8825f; --bg: #141416; }
+:root { --text: #efece4; --soft: #a8a59d; --accent: #f6f2e6; --bg: #141416; }
 
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
@@ -17,13 +17,44 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 [data-load=haze] { --in: in-haze 3s cubic-bezier(.2,.8,.2,1); }
 @keyframes in-gentle { from { opacity: 0; scale: 1.035; } 40% { opacity: 1; } to { opacity: 1; scale: 1; } }
 @keyframes in-haze { from { opacity: 0; scale: 1.08; filter: blur(18px); } 40% { opacity: 1; } to { opacity: 1; scale: 1; filter: none; } }
-#wall, #glow, .tw { position: absolute; inset: 0; background: center / cover no-repeat; }
+[data-load=dream] { --in: in-dream 4.5s cubic-bezier(.25,.6,.3,1); }
+[data-load=dawn] { --in: in-dawn 4.2s cubic-bezier(.3,.5,.3,1); }
+[data-load=breath] { --in: in-breath 3.8s ease-out; }
+[data-load=none] { --in: none; }
+@keyframes in-dream { from { opacity: 0; scale: 1.035; filter: blur(12px); } 40% { opacity: 1; } to { opacity: 1; scale: 1; filter: none; } }
+@keyframes in-dawn { from { opacity: 0; scale: 1.03; filter: brightness(.35) saturate(.5); } 40% { opacity: 1; filter: brightness(.6) saturate(.7); } to { opacity: 1; scale: 1; filter: none; } }
+@keyframes in-breath { from { opacity: 0; scale: 1.06; } 40% { opacity: 1; } 55% { scale: .992; } 75% { scale: 1.004; } to { opacity: 1; scale: 1; } }
+/* The shaped openings animate a mask size. Each one's resting value is "fully open", so reduced motion shows the whole picture.
+   "#menu [data-load=x] svg" gives the menu's hover preview the same mask (body has data-load too, but it's not inside #menu). */
+@property --iris { syntax: "<percentage>"; inherits: false; initial-value: 160%; }
+@property --rise { syntax: "<percentage>"; inherits: false; initial-value: 140%; }
+/* Moonrise: a soft circle of light opens from just above the middle. */
+[data-load=iris] { --in: in-iris 4.2s cubic-bezier(.5,0,.3,1); }
+[data-load=iris] #scene, #menu [data-load=iris] svg { mask: radial-gradient(circle at 50% 42%, #000 calc(var(--iris) - 18%), transparent var(--iris)); }
+@keyframes in-iris { from { --iris: 0%; } to { --iris: 160%; } }
+/* Develop: comes up pale and washed out like a fresh print, then the colour soaks in. */
+[data-load=develop] { --in: in-develop 5.5s cubic-bezier(.3,.4,.2,1); }
+@keyframes in-develop { from { opacity: 0; filter: brightness(1.9) contrast(.35) saturate(0) sepia(.5) blur(3px); } 12% { opacity: 1; } 45% { filter: brightness(1.35) contrast(.65) saturate(.35) sepia(.3) blur(.5px); } to { opacity: 1; filter: none; } }
+/* Starlight: the stars and glow come out first, then the land rises up from below. */
+[data-load=stars] { --in: in-stars 1.4s ease-out; }
+@keyframes in-stars { from { opacity: 0; } to { opacity: 1; } }
+[data-load=stars] #wall { mask: linear-gradient(to top, #000 calc(var(--rise) - 40%), transparent var(--rise)); }
+[data-load=stars] #scene.lit #wall { animation: in-rise 3.6s 1.2s cubic-bezier(.4,0,.2,1) both; }
+#menu [data-load=stars] svg { mask: linear-gradient(to top, #000 calc(var(--rise) - 40%), transparent var(--rise)); }
+#menu .loads [data-load=stars]:hover svg { animation: in-rise 2s cubic-bezier(.4,0,.2,1); }
+@keyframes in-rise { from { --rise: 0%; } to { --rise: 140%; } }
+#wall, #glow, .tw, .ghost { position: absolute; inset: 0; background: center / cover no-repeat; }
 #glow, .tw { mix-blend-mode: screen; opacity: 0; display: none; } /* off layers cost nothing to blend */
 .glow #glow, .twinkle .tw { display: block; }
 .glow #glow { animation: breathe 7s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: .12; } to { opacity: .9; } }
 .drift #scene { animation: drift 46s ease-in-out infinite alternate; }
-@keyframes drift { from { transform: scale(1.03); } to { transform: scale(1.15) translate3d(-2.2%, -1.2%, 0); } }
+@keyframes drift { from { transform: scale(1.03); } to { transform: scale(calc(1.03 + .12 * var(--lv-drift, 1))) translate3d(calc(-2.2% * var(--lv-drift, 1)), calc(-1.2% * var(--lv-drift, 1)), 0); } }
+/* Strength sliders (Settings → Motion) fade each layer without touching its own animation. */
+#glow { filter: opacity(var(--lv-glow, 1)); } .tw { filter: opacity(var(--lv-twinkle, 1)); }
+#haze { filter: opacity(var(--lv-haze, 1)); } #dust { filter: opacity(var(--lv-dust, 1)); }
+#grain { filter: opacity(var(--lv-grain, 1)); } #sky { filter: opacity(var(--lv-meteors, 1)); }
+#fly { filter: opacity(var(--lv-fly, 1)); } #shadow { filter: opacity(var(--lv-shadow, 1)); }
 /* Twinkle: three star layers on different clocks, so they never blink together. */
 .twinkle .tw { animation: twinkle 2.6s ease-in-out infinite alternate; }
 .twinkle .tw + .tw { animation-duration: 3.9s; animation-delay: -1.3s; }
@@ -51,19 +82,11 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
   100% { transform: translate3d(calc(var(--x) * -.4), -48vh, 0); opacity: 0; }
 }
 /* Extra layers: each is hidden unless its name is in CONFIG.motion. */
-#shadow,#rays,#sky,#fly,#grain{position:fixed;pointer-events:none;display:none}
-.shadow #shadow,.rays #rays,.meteors #sky,.fly #fly,.grain #grain{display:block}
+#shadow,#sky,#fly,#grain{position:fixed;pointer-events:none;display:none}
+.shadow #shadow,.meteors #sky,.fly #fly,.grain #grain{display:block}
 /* Shadows: soft cloud shade sliding across the land. */
 #shadow{top:-5vh;left:0;width:360vw;height:110vh;background:url(wallpapers/shadow.jpg) 0 0/120vw auto repeat;mix-blend-mode:multiply;opacity:.55;animation:cloud 120s linear infinite}
 @keyframes cloud{to{transform:translate3d(-120vw,0,0)}}
-/* Rays: two fans of uneven beams (app draws them), swaying on their own clocks, fading with distance. */
-#rays{top:-30vh;left:-20vw;width:140vw;height:160vh;mix-blend-mode:screen;
-  -webkit-mask-image:radial-gradient(ellipse 75% 85% at 30% 0,#000 5%,#0008 35%,transparent 80%);mask-image:radial-gradient(ellipse 75% 85% at 30% 0,#000 5%,#0008 35%,transparent 80%)}
-#rays::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 0,#ffd7a840,#ffd7a810 18%,transparent 40%)}
-#rays i{position:absolute;inset:0;transform-origin:30% 0;background:var(--fan);animation:sway 26s ease-in-out infinite alternate,beam 9s ease-in-out infinite alternate}
-#rays i+i{animation-duration:37s,13s;animation-direction:alternate-reverse}
-@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-@keyframes beam{from{opacity:.3}to{opacity:1}}
 /* Meteors: a rare streak across the sky. Each one is visible for about 4% of its cycle. */
 #sky{inset:0}
 #sky i{position:absolute;width:180px;height:1.5px;border-radius:1px;background:linear-gradient(to right,#fff8ec,#ffd7a800);opacity:0;animation:meteor var(--d) linear infinite;animation-delay:var(--w)}
@@ -89,7 +112,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #clock, #more { pointer-events: auto; }
 #clock b { display: block; font-weight: var(--weight); }
 #clock small { color: var(--soft); font-size: .9rem; }
-#message { font-weight: var(--weight); }
+#message { font-weight: var(--weight); text-align: left; } /* dir="auto" would push right-to-left words to the far side; keep them lined up with the layout */
 #search { position: relative; }
 #q {
   display: block; width: 100%; padding: .45rem 1.6rem .45rem 0;
@@ -123,6 +146,16 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .icons #bookmarks span { position: absolute; left: 50%; transform: translateX(-50%); font-size: .78rem; opacity: 0; transition: opacity .2s; }
 .icons #bookmarks a:hover span, .icons #bookmarks a:focus-visible span { opacity: 1; }
 
+/* Bookmark look, set in Settings → Bookmarks. */
+#bookmarks .mono img { filter: grayscale(1) brightness(1.15); }
+[data-bmsize=s] #bookmarks img { zoom: .8; }
+[data-bmsize=l] #bookmarks img { zoom: 1.3; }
+[data-bmsize=xl] #bookmarks img { zoom: 1.7; }
+[data-names=never] #bookmarks span { display: none; }
+[data-layout=corner] #bookmarks a, [data-layout=horizon] #bookmarks a { display: flex; flex-direction: column; align-items: center; gap: .45rem; font-size: .78rem; }
+[data-layout=rail].icons #bookmarks span { position: static; transform: none; }
+[data-layout=rail].icons #bookmarks a:hover img { transform: none; }
+
 /* Wake: words fade in on mouse or key, out after 12s idle (app.js). */
 .wakes #more { opacity: 0; translate: 0 .8rem; transition: opacity .6s, translate .6s cubic-bezier(.2,.8,.2,1); }
 .wakes.awake #more { opacity: 1; translate: 0 0; }
@@ -133,7 +166,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=wake] #clock { position: fixed; left: 4.5vw; bottom: 6vh; }
 [data-layout=wake] #clock b { font-size: 4rem; letter-spacing: .02em; }
 [data-layout=wake] #more { position: fixed; left: 50%; top: 34vh; width: min(36rem, 86vw); transform: translateX(-50%); text-align: center; }
-[data-layout=wake] #message { font-size: 2.4rem; }
+[data-layout=wake] #message { font-size: 2.4rem; text-align: center; }
 [data-layout=wake] #search { margin: 2rem 0 2.4rem; }
 [data-layout=wake] #q { text-align: center; font-size: 1.25rem; padding-left: 1.6rem; }
 [data-layout=wake] #bookmarks { display: flex; justify-content: center; gap: 1.6rem; }
@@ -170,8 +203,10 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 /* ---------- Layout: horizon (one line along the bottom) ---------- */
 [data-layout=horizon] #shade { background: linear-gradient(to top, #141416eb 0, #14141680 14vh, transparent 32vh); }
-[data-layout=horizon] #clock { position: fixed; right: 4.5vw; top: 5vh; text-align: right; font-size: .9rem; }
-[data-layout=horizon] #clock b { font-size: 1.6rem; }
+/* The clock sits bottom right, above the bookmarks, where the shade keeps it readable on bright pictures. */
+[data-layout=horizon] #clock { position: fixed; right: 4.5vw; bottom: calc(6vh + 3.6rem); text-align: right; text-shadow: 0 1px 12px #000a; }
+[data-layout=horizon] #clock b { font-size: 2.6rem; line-height: 1; }
+[data-layout=horizon] #clock small { display: block; margin-top: .35rem; }
 [data-layout=horizon] #more { position: fixed; left: 4.5vw; right: 4.5vw; bottom: 6vh; display: flex; align-items: center; gap: 3rem; }
 [data-layout=horizon] #message { font-size: 1.35rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line: a long message trims with … */
 [data-layout=horizon] #search { flex: 0 1 26rem; transition: flex-basis .4s cubic-bezier(.2,.8,.2,1); }
@@ -187,5 +222,313 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 }
 @media (max-width: 900px) { [data-layout=horizon] #message { display: none; } }
 
-/* Font name: always shows which font is on. Press "f" to change it. */
-#fontname { position: fixed; left: 50%; bottom: 1.6rem; transform: translateX(-50%); z-index: 10; padding: .35rem .9rem; border-radius: 4px; background: #141416b3; color: var(--soft); font-size: .9rem; white-space: nowrap; pointer-events: none; }
+
+/* ---------- Settings menu (press ,): the page steps back into a frame, settings sit around it ---------- */
+/* #stage holds the whole page. When it shrinks, its fixed layers shrink with it. */
+#stage { position: fixed; inset: 0; overflow: hidden; transform-origin: 0 0; transition: transform .6s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+.menu #stage { transform: translate(4vw, 11vh) scale(.66); border-radius: 6px; box-shadow: 0 0 0 1.6px #efece433; cursor: pointer; }
+.menu #stage > * { pointer-events: none; }
+.menu #bookmarks a { pointer-events: auto; cursor: default; }
+
+#menu {
+  --ui: var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; --ease: cubic-bezier(.2,.8,.2,1); --faint: #efece414;
+  position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0; transition: opacity .4s;
+  font-family: var(--ui); font-weight: 400; color: var(--text);
+}
+.menu #menu { opacity: 1; }
+.menu #menu > * { pointer-events: auto; }
+#menu button, #menu input { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+#menu :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+#menu .on { color: var(--text); box-shadow: inset 0 -2px var(--accent); }
+#menu .soft { color: var(--soft); }
+#menu .seg { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; align-items: baseline; }
+#menu .seg button, #menu .tabs button, #menu .x { color: var(--soft); padding: .15rem 0; transition: color .2s; }
+#menu .seg button:hover, #menu .tabs button:hover, #menu .x:hover { color: var(--text); }
+#menu .seg .on { color: var(--text); }
+
+#menu .top { position: absolute; top: max(.8rem, calc(11vh - 3.3rem)); left: 4vw; right: 4vw; display: flex; align-items: center; gap: 2rem; }
+#menu .tabs { display: flex; gap: 1.3rem; font-size: .85rem; }
+#menu .tabs .on { color: var(--text); }
+#menu .x { margin-left: auto; font-size: .8rem; }
+
+/* Under the frame: wallpaper timing and the strip of pictures */
+#menu .under { position: absolute; left: 4vw; width: 66vw; top: calc(11vh + 66vh + 1rem); }
+#menu .under .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .4rem; }
+#menu .under .head .soft { font-size: .8rem; }
+#menu .msgline { font-size: .78rem; color: var(--soft); min-height: 1.2em; text-align: right; }
+#menu .msgline.bad { color: #f0a58a; }
+#menu .strip { display: flex; gap: .7rem; overflow-x: auto; padding: .4rem .1rem .5rem; scrollbar-width: none; }
+#menu .strip button { flex: none; width: 7rem; aspect-ratio: 16/10; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .6; transition: opacity .2s, transform .3s var(--ease); }
+#menu .strip button:hover { opacity: .9; }
+#menu .strip button[aria-pressed=true] { opacity: 1; transform: translateY(-.35rem); box-shadow: 0 2px 0 0 var(--accent), 0 .55rem 0 -.35rem var(--accent); }
+#menu .strip .add { opacity: 1; background: none; box-shadow: inset 0 0 0 1px #efece430; color: var(--soft); font-size: .8rem; }
+#menu .strip .add:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece470; }
+
+/* Right of the frame: tint, layout, motion, font */
+/* The left padding gives focus rings and the picked swatch room, so the scroll box doesn't cut them off. */
+#menu .side { position: absolute; left: calc(4vw + 66vw + 2.5vw - .5rem); right: 4vw; top: 11vh; bottom: 2.5vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #efece430 transparent; padding: .3rem .4rem .4rem .5rem; }
+#menu .side section + section { margin-top: 1.4rem; }
+#menu .side h3 { font-size: .8rem; font-weight: 400; color: var(--soft); margin-bottom: .6rem; }
+#menu .empty { color: var(--soft); line-height: 1.6; font-size: .85rem; }
+#menu .desc { font-size: .78rem; margin-top: .4rem; }
+#menu .addfont { display: flex; gap: 1rem; align-items: baseline; margin-top: .6rem; }
+#menu .addfont input { flex: 1; min-width: 0; cursor: text; font-size: .8rem; padding: .3rem 0; box-shadow: inset 0 -1px #efece440; }
+#menu .addfont input::placeholder { color: var(--soft); }
+#menu .addfont input:focus { outline: none; box-shadow: inset 0 -2px var(--accent); }
+#menu .addfont button { font-size: .8rem; color: var(--soft); }
+#menu .addfont button:hover { color: var(--text); }
+#menu .side .msgline { text-align: left; margin-top: .3rem; }
+#menu .reset { font-size: .78rem; color: var(--soft); }
+#menu .reset .btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .45rem; }
+#menu .reset p + .btns { margin-top: 1rem; }
+#menu .reset .btns button { white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { #stage, #menu, #menu * { transition: none !important; } }
+
+/* Settings button, bottom right. Fades out with the words when the page sleeps. */
+#gear { position: fixed; right: 1.1rem; bottom: 1rem; z-index: 10; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); opacity: .45; cursor: pointer; filter: drop-shadow(0 1px 2px #0009); transition: opacity .4s; }
+#gear:hover, #gear:focus-visible { opacity: 1; }
+#gear:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+.wakes:not(.awake) #gear, .menu #gear { opacity: 0; pointer-events: none; }
+
+#menu .icongrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr)); gap: .3rem; margin-top: .6rem; }
+#menu .icongrid button { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; transition: background .2s; }
+#menu .icongrid button:hover { background: #efece414; }
+#menu .icongrid .on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+#menu .icongrid button[hidden] { display: none; } /* a picture that fails to load hides its button */
+#menu .icongrid img { width: 1.4rem; height: 1.4rem; object-fit: contain; }
+/* Words and Search: text boxes that save as you type. Keys: the shortcut list. */
+#menu .field { display: block; margin-top: .8rem; }
+#menu .field span { display: block; font-size: .76rem; color: var(--soft); }
+#menu .field input { width: 100%; cursor: text; font-size: .9rem; padding: .3rem 0; box-shadow: inset 0 -1px #efece440; }
+#menu .field input::placeholder { color: var(--soft); }
+#menu .field input:focus { outline: none; box-shadow: inset 0 -2px var(--accent); }
+#menu .keys { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.2rem; align-items: baseline; font-size: .85rem; }
+#menu .keys dt { text-align: right; }
+#menu .keys dd { color: var(--soft); }
+#menu kbd { font: inherit; font-size: .75rem; padding: .05rem .45rem; border-radius: 3px; box-shadow: inset 0 0 0 1px #efece440; }
+
+/* Settings, design C: a pill of tabs on top, the panel right of the frame, a row of tiles under it. */
+#gear { width: auto; height: auto; gap: .45rem; grid-auto-flow: column; padding: .45rem .75rem .45rem .6rem; border-radius: 6px;
+  font: .8rem var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; background: linear-gradient(#26262acc, #1b1b1ecc); box-shadow: inset 0 1px #efece414, inset 0 0 0 1px #efece41c, 0 2px 0 #0a0a0b99; opacity: .8; filter: none; transition: opacity .4s, transform .08s, box-shadow .08s; }
+#gear:active { transform: translateY(2px); box-shadow: inset 0 1px 3px #0008, inset 0 0 0 1px #efece41c; }
+#gear::after { content: "Settings"; }
+.wakes:not(.awake) #gear { opacity: .5; pointer-events: auto; }
+.menu #gear { opacity: 0; pointer-events: none; }
+#menu .tabs { gap: .1rem; padding: .25rem; border-radius: 8px; background: #141416b3; box-shadow: inset 0 0 0 1px #efece414; font-size: .82rem; backdrop-filter: blur(8px); }
+#menu .tabs button { display: flex; align-items: center; gap: .45rem; padding: .42rem .9rem .42rem .7rem; border-radius: 6px; transition: color .2s, background .2s; }
+#menu .tabs button:hover { background: #efece40a; }
+#menu .tabs svg { width: 16px; height: 16px; opacity: .65; transition: opacity .2s; }
+#menu .tabs button:hover svg { opacity: 1; }
+#menu .tabs .on { background: #efece41c; box-shadow: none; }
+#menu .tabs .on svg { color: var(--accent); opacity: 1; }
+#menu .x { display: flex; align-items: center; padding: .45rem .55rem .45rem 1rem; border-radius: 6px; background: #141416b3; box-shadow: inset 0 0 0 1px #efece414; font-size: .82rem; transition: color .2s, box-shadow .2s; }
+#menu .x:hover { box-shadow: inset 0 0 0 1px #efece440; }
+#menu .top kbd { margin-left: .3rem; }
+#menu .intro { margin-bottom: 1.8rem; }
+#menu .intro h2 { font-size: 1.6rem; font-weight: 400; letter-spacing: -.01em; }
+#menu .intro p { font-size: .85rem; color: var(--soft); margin-top: .35rem; line-height: 1.5; }
+#menu .side .reset { margin-top: 1.8rem; padding-top: 1rem; border-top: 1px solid #efece414; }
+/* Colour: the current picture in each colour */
+#menu .swatch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem .45rem; max-width: 30rem; }
+#menu .swatch button { display: grid; gap: .3rem; align-content: start; text-align: left; font-size: .75rem; color: var(--soft); transition: color .2s; }
+#menu .swatch button:hover, #menu .swatch .on { color: var(--text); }
+#menu .swatch .on { box-shadow: none; }
+#menu .swatch .pic { aspect-ratio: 16/10; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .8; transition: opacity .2s; }
+#menu .swatch button:hover .pic { opacity: 1; }
+#menu .swatch .on .pic { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--accent); }
+#menu .swatch + .desc { margin-top: .9rem; }  /* same breathing room under the colours as under the opening tiles */
+/* Tiles: an icon over a word, for presets, layers, layouts, engines and openings */
+#menu .tiles { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: .4rem; }
+#menu .tiles button { display: grid; justify-items: center; gap: .45rem; padding: .7rem .2rem .55rem; border-radius: 4px; color: var(--soft); box-shadow: inset 0 0 0 1px #efece414; white-space: nowrap; font-size: .78rem; transition: color .2s, box-shadow .2s; }
+#menu .tiles button:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece433; }
+#menu .tiles .on, #menu .tiles [aria-checked=true] { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+#menu .tiles svg { width: 22px; height: 22px; opacity: .7; transition: opacity .2s; }
+#menu .tiles svg[viewBox="0 0 32 20"] { width: 40px; height: 25px; }
+#menu .tiles button:hover svg, #menu .tiles .on svg, #menu .tiles [aria-checked=true] svg { opacity: 1; }
+#menu .tiles .on svg, #menu .tiles [aria-checked=true] svg { color: var(--accent); }
+#menu .tiles img { width: 20px; height: 20px; border-radius: 4px; }
+@media (prefers-reduced-motion: no-preference) { #menu .loads button:hover svg { animation: var(--in); } }
+#menu .tiles.layers { gap: .35rem; }
+#menu .layers button { padding: .75rem .3rem .6rem; gap: .3rem; white-space: normal; text-align: center; align-content: start; }
+#menu .layers b { font-weight: 400; font-size: .8rem; }
+#menu .layers small { font-size: .74rem; line-height: 1.3; color: var(--soft); opacity: .85; }
+#menu .layers [aria-checked=false] svg { opacity: .45; }
+#menu .side .seg > .soft, #menu .under .seg > .soft { font-size: .8rem; }
+/* Under the frame: the pictures fill the width */
+#menu .under .head { margin-bottom: .55rem; }
+#menu .under .addfont { margin-top: 0; width: 22rem; }
+#menu .under > .msgline { text-align: left; margin: -.3rem 0 .2rem; }
+#menu .under .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+#menu .under .strip button { width: auto; }
+#menu .under .strip button:not(.add) { opacity: .85; }
+#menu .under .strip button:hover { opacity: 1; }
+#menu .fontrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .4rem; }
+#menu .fontrow button { display: grid; gap: .35rem; padding: .7rem .8rem .6rem; text-align: left; border-radius: 4px; color: var(--soft); box-shadow: inset 0 0 0 1px #efece414; transition: color .2s, box-shadow .2s; }
+#menu .fontrow button:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece433; }
+#menu .fontrow .on { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+#menu .fontrow span { font-size: 1.5rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .fontrow small { font-size: .74rem; color: var(--soft); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* a long name gets two lines, the full name is in the tooltip */
+#menu .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+#menu .pair .field { margin-top: .4rem; }  /* the head above already spaces it, like the other tabs */
+#menu .bmrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .4rem; }
+#menu .bmrow button { display: grid; justify-items: center; gap: .45rem; padding: .8rem .4rem .6rem; border-radius: 4px; color: var(--soft); font-size: .78rem; box-shadow: inset 0 0 0 1px #efece414; transition: color .2s, box-shadow .2s; }
+#menu .bmrow button:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece433; }
+#menu .bmrow .on { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+#menu .bmrow img { width: 1.5rem; height: 1.5rem; border-radius: 4px; object-fit: contain; }
+#menu .bmrow span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .bmrow .add { align-content: center; box-shadow: inset 0 0 0 1px #efece430; }
+#menu .bmrow .add.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+#menu .bmrow .dragging { opacity: .4; }
+#menu .bmrow button { position: relative; }
+#menu .bmrow kbd { position: absolute; top: .35rem; left: .45rem; font-size: .62rem; color: var(--soft); opacity: .8; }
+#menu .bmrow [data-off] img, #menu .bmrow [data-off] span { opacity: .35; }
+#menu .bmrow img.mono { filter: grayscale(1) brightness(1.15); }
+#menu .seg + .seg { margin-top: .6rem; }
+#menu .peekwrap { position: relative; }
+#menu .bmpeek { position: absolute; right: .7rem; bottom: .6rem; width: 1.2rem; height: 1.2rem; border-radius: 3px; }
+#menu .bmacts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+#menu .bmacts button, #menu .addbm > button, #menu .undo button { font-size: .8rem; color: var(--soft); padding: .35rem .7rem; border-radius: 4px; box-shadow: inset 0 0 0 1px #efece430; }
+#menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece470; }
+#menu .bmacts .rm { margin-left: auto; color: #e8a58f; }
+#menu .addbm { display: grid; gap: .7rem; }
+#menu .addbm > button { justify-self: start; }
+#menu .undo { margin-top: .8rem; font-size: .85rem; color: var(--soft); }
+#menu .undo button { margin-left: .5rem; }
+#menu .icongrid { grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr)); }
+
+/* Buttons, design B "Plate" (picked 28/11/2026): Shoji shape (6px corners, thin edge, small capitals) on a small solid plate that presses 1px. Picked = a warmer plate, light edge, solid dot. */
+#menu .reset button, #menu .x, #menu .addfont button, #menu .bmacts button, #menu .addbm > button, #menu .undo button, #menu .seg button, #menu .favrow button, .welcome .wb {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .55rem .95rem; border-radius: 6px;
+  color: #cfccc4; background: #1d1d20; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece41a;
+  font-size: .72rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2;
+  transition: transform .08s, background .2s, box-shadow .2s, color .2s; }
+#menu .reset button:hover, #menu .x:hover, #menu .addfont button:hover, #menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover, #menu .seg button:hover, #menu .favrow button:hover, .welcome .wb:hover { color: var(--text); background: #222225; }
+#menu .reset button:active, #menu .x:active, #menu .addfont button:active, #menu .bmacts button:active, #menu .addbm > button:active, #menu .undo button:active, #menu .seg button:active, #menu .favrow button:active, .welcome .wb:active {
+  transform: translateY(1px); background: #19191b; box-shadow: inset 0 0 0 1px #efece41a; }
+#menu .seg .on, #menu .seg .on:hover, .welcome .wb.on, .welcome .wb.main { background: #27261f; box-shadow: inset 0 1px #efece41a, inset 0 0 0 1px #f6f2e699; }
+#menu .reset button svg { width: 14px; height: 14px; flex: none; }
+#menu .reset .danger:hover { color: #f0a493; }
+#menu .seg { gap: .5rem; align-items: center; }
+#menu .seg .soft { margin-right: .5rem; }
+#menu .seg button::before { content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none; background: #efece420; transition: background .25s; }
+#menu .seg .on { color: var(--text); }
+#menu .seg .on::before { background: var(--accent); }
+#menu .x { padding: .4rem .45rem .4rem .9rem; }
+#menu .x kbd { letter-spacing: .05em; }
+#menu .addfont { align-items: center; }
+#menu .bmacts .rm { color: #e8a58f; }
+#menu .side .bmseg { padding-left: 4.5rem; }
+#menu .side .bmseg > .soft { width: 4rem; margin: 0 0 0 -4.5rem; }  /* wrapped buttons line up under the first one, not under the label */
+#menu .empty + .bmlook { margin-top: 1.8rem; }
+#menu .bmseg + .bmseg { margin-top: .55rem; }
+#menu .bmseg + .icongrid { margin-top: 1rem; }
+#menu .lvl { display: grid; grid-template-columns: 6.5rem 1fr 2.6rem; align-items: center; gap: .8rem; margin-top: .55rem; font-size: .82rem; color: var(--soft); }
+#menu .lvl.all { color: var(--text); padding-bottom: .7rem; margin-bottom: .3rem; border-bottom: 1px solid #efece414; }
+#menu .lvl input { width: 100%; accent-color: var(--accent); }
+#menu .lvl output { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Size: the page's 18px type is right for the clock and words, but too big for a settings panel next to a shrunk preview. */
+/* Wider screens have room, so the words grow back. */
+/* One size on every screen: shrinking more on small laptops made the words too small to read (body text stays about 12px or more). */
+#menu .top > *, #menu .side > *, #menu .under > * { zoom: .88; }
+
+/* Picking a font: the menu fades down, the new font goes in at the dip, then it fades back. */
+@keyframes font-swap { 30% { opacity: .15; } }
+#menu.fontswap > * { animation: font-swap .52s cubic-bezier(.4, 0, .2, 1); }
+
+/* Switching sections: the picked tab's highlight slides across, and the new section rises in. */
+#menu .tabs { position: relative; }
+#menu .tabs button { position: relative; }
+#menu .tabs .on { background: none; }
+#menu .tabs .ind { position: absolute; inset: 0; z-index: -1; border-radius: 6px; background: #efece41c; pointer-events: none; }
+@keyframes swap-in { from { opacity: 0; transform: translateY(.5rem); } }
+#menu.swap .side > *, #menu.swap .under > * { animation: swap-in .45s cubic-bezier(.16, 1, .3, 1) both; }
+#menu.swap .side > :nth-child(2) { animation-delay: .04s; }
+#menu.swap .side > :nth-child(3) { animation-delay: .08s; }
+#menu.swap .side > :nth-child(n+4) { animation-delay: .12s; }
+#menu.swap .under > * { animation-delay: .06s; }
+
+/* Tab icon, in the Text section */
+#menu .favrow { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+#menu .favrow img { width: 32px; height: 32px; padding: 4px; border-radius: 6px; margin-right: .4rem; background: #202124; box-shadow: inset 0 0 0 1px #efece420; }
+@media (prefers-color-scheme: light) { #menu .favrow img { background: #dee1e6; } }
+
+/* Settings look B "Lacquer" (picked 28/11/2026): the settings sit on one dark plate, split by hairlines.
+   Tiles lose their boxes; the picked one gets a short line of light. Tabs are plain words with a light line under the picked one. */
+#menu .side { background: #151517eb; border-radius: 10px; box-shadow: inset 0 0 0 1px #efece412; padding: 1.5rem 1.6rem; backdrop-filter: blur(14px); }
+/* A soft fade at the bottom while there's more below (menu.js sets .more). */
+#menu .side::after { content: ""; position: sticky; bottom: -1.5rem; display: block; height: 2.5rem; margin: -2.5rem -1.6rem -1.5rem; border-radius: 0 0 10px 10px; background: linear-gradient(#15151700, #151517); pointer-events: none; opacity: 0; transition: opacity .2s; }
+#menu .side.more::after { opacity: 1; }
+#menu .side section + section { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid #efece412; }
+#menu .side h3 { font-size: .66rem; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: #8f8c85; margin-bottom: 1rem; }
+#menu .tiles { gap: .15rem; }
+#menu .tiles button, #menu .fontrow button, #menu .bmrow button { position: relative; border-radius: 6px; box-shadow: none; transition: background .2s, color .2s; }
+#menu .tiles button:hover, #menu .fontrow button:hover, #menu .bmrow button:hover { background: #efece40a; box-shadow: none; }
+#menu .tiles .on, #menu .tiles [aria-checked=true], #menu .fontrow .on, #menu .bmrow .on { box-shadow: none; background: #efece407; }
+#menu .tiles button::after, #menu .fontrow button::after, #menu .bmrow button::after { content: ""; position: absolute; left: 50%; bottom: .2rem; width: 0; height: 1px; background: var(--accent); transform: translateX(-50%); transition: width .3s cubic-bezier(.2,.8,.2,1); }
+#menu .tiles .on::after, #menu .tiles [aria-checked=true]::after, #menu .fontrow .on::after, #menu .bmrow .on::after { width: 1.4rem; }
+#menu .tabs { background: none; box-shadow: none; backdrop-filter: none; }
+#menu .tabs .ind { background: none; border-radius: 0; box-shadow: inset 0 -1px var(--accent); }
+#menu .tabs button:hover { background: none; }
+
+/* Welcome (first open): a shaded column on the left over the live wallpaper, so every pick shows behind it. */
+.welcome { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; z-index: 30;
+  background: none; color: var(--text); font-family: var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; font-weight: 400; overflow: hidden; }
+.welcome::backdrop { background: transparent; }
+@media (prefers-reduced-motion: no-preference) { .welcome[open] { animation: w-in .5s ease-out; } }
+@keyframes w-in { from { opacity: 0; } }
+.welcome button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.welcome button:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.w-shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, #141416f2 0, #141416e0 38%, #14141666 70%, #14141610 100%); }
+.w-col { position: relative; width: 460px; max-width: calc(100% - 64px); height: 100%; box-sizing: border-box; padding: 56px 0 40px 64px;
+  display: flex; flex-direction: column; overflow-y: auto; }
+.w-col.wait { opacity: .45; }
+.w-back { align-self: flex-start; margin-bottom: 1.4rem; }
+.welcome h2 { margin: 0 0 .8rem; font-size: 2.1rem; font-weight: 400; line-height: 1.15; }
+.welcome h2.big { font-size: 2.9rem; margin-top: 7rem; }
+.welcome .lede { margin: 0; font-family: "Zen Kaku Gothic New", system-ui, sans-serif; color: var(--soft); font-size: 1rem; line-height: 1.65; max-width: 27em; }
+.welcome .note { margin: 1rem 0 0; font-size: .9rem; color: var(--soft); }
+.welcome .lbl { margin: 1.6rem 0 .7rem; font-size: .68rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+.welcome .opts { list-style: none; margin: 1.6rem 0 0; padding: 0; border-top: 1px solid #efece422; }
+.welcome .opts li { border-bottom: 1px solid #efece422; }
+.welcome .opts .off { opacity: .4; }
+.w-opt { display: flex; gap: 14px; width: 100%; padding: 15px 0 16px !important; text-align: left; }
+.w-opt:disabled { cursor: default; }
+.welcome .tk { flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1px #efece466; display: grid; place-items: center; }
+.w-opt[aria-checked=true] .tk { box-shadow: inset 0 0 0 1px var(--accent); }
+.w-opt[aria-checked=true] .tk::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.welcome .n { display: block; font-size: 1.15rem; }
+.welcome .sub { display: block; margin-top: .2rem; font-size: .84rem; color: var(--soft); }
+.welcome .bm { display: flex; gap: 1rem; margin-top: .8rem; align-items: center; }
+.welcome .bm img { width: 20px; height: 20px; }
+.welcome .bm i { width: 20px; height: 20px; border-radius: 4px; background: #efece414; }
+.welcome .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.welcome .thumb { aspect-ratio: 16 / 9; border-radius: 4px; background-color: #efece414; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.welcome .thumb.on { box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--accent); }
+.welcome .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.welcome .seg .wb::before, .welcome .wb.main::before { content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none; background: #efece420; transition: background .25s; }
+.welcome .seg .on::before, .welcome .wb.main::before { background: var(--accent); }
+.welcome .fonts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 1.6rem; }
+.welcome .font { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 10px 9px !important; border-radius: 6px; text-align: left;
+  background: #1d1d20 !important; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece41a; transition: background .2s, box-shadow .2s; }
+.welcome .font:hover { background: #222225 !important; }
+.welcome .font.on { background: #27261f !important; box-shadow: inset 0 1px #efece41a, inset 0 0 0 1px #f6f2e699; }
+.welcome .font b { font-size: 1.7rem; line-height: 1.1; }
+.welcome .font small { font-size: .68rem; letter-spacing: .02em; color: var(--soft); line-height: 1.35; overflow-wrap: anywhere; }
+.w-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid #efece422; display: flex; align-items: center; gap: .55rem; }
+.w-body + .w-foot { margin-top: auto; }
+.w-body { padding-bottom: 2rem; }
+.welcome .meta { font-size: .78rem; color: var(--soft); }
+.welcome .steps { display: flex; gap: 4px; margin-left: .7rem; }
+.welcome .steps i { width: 18px; height: 2px; background: #efece433; }
+.welcome .steps .on { background: var(--accent); }
+.welcome .gap { flex: 1; }
+/* The page waits behind the welcome: wallpaper only. It comes back as the welcome fades (no longer :modal then). */
+main { transition: opacity .4s; }
+body:has(> .welcome:modal) main, body:has(> .welcome:modal) #gear { opacity: 0; pointer-events: none; }
+/* Step 3: the page sits beside the column, not under it. The transform makes fixed layouts (wake, horizon) place against main. */
+body:has(> .welcome[data-step="3"]:modal) main { opacity: 1; left: min(460px, 50%); transform: translateZ(0); }
+body:has(> .welcome[data-step="3"]:modal) :is(#search, #bookmarks) { visibility: hidden; }
+.w-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

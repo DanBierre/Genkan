@@ -1,0 +1,176 @@
+// First-open welcome: three short steps over the wallpaper (sites, picture, type). Shows once, only for
+// someone with no saved settings. ?welcome shows it anyway for testing, and then never saves "welcomed".
+// Every pick goes through the page's own setters and keys, so the settings menu shows it straight away.
+(() => {
+  const TEST = new URLSearchParams(location.search).has("welcome");
+  if (!FIRST_RUN && !TEST) return;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const raw = (k) => localStorage.getItem(k);
+
+  const d = document.createElement("dialog");
+  d.className = "welcome";
+  d.setAttribute("aria-label", "Welcome to Genkan");
+  d.innerHTML = `<div class="w-shade"></div><div class="w-col"></div><p class="w-live" role="status"></p>`;
+  const col = d.querySelector(".w-col"), live = d.querySelector(".w-live");
+  // sites: which choice is picked. said: "no" or "empty" once Chrome has answered. list: the top sites, once read.
+  const state = { step: 0, sites: canAskTopSites() ? "top" : "starters", said: null, list: null };
+  let closed = false;
+
+  // Skip puts a step back how it was when the welcome first reached it, then moves on.
+  const snap = {};
+  const take = {
+    1: () => ({ keys: { bookmarks: raw("bookmarks") }, list: CONFIG.bookmarks.map((b) => ({ ...b })) }),
+    2: () => ({ keys: { tint: raw("tint"), wallIndex: raw("wallIndex") }, tint, wall: wallNow }),
+    3: () => ({ keys: { font: raw("font"), layout: raw("layout") }, font: raw("font"), layout: body.dataset.layout }),
+  };
+  function undo(n) {
+    const s = snap[n];
+    if (n === 1) { CONFIG.bookmarks = s.list; drawTiles(); }
+    if (n === 2) { showWall(s.wall); setTint(s.tint); }
+    if (n === 3) { setFont(s.font); setLayout(s.layout); }
+    Object.entries(s.keys).forEach(([k, v]) => save(k, v)); // after the setters, since they save too
+  }
+
+  const choice = (site, name, sub, extra = "", off = false) => `
+    <li class="${off ? "off" : ""}"><button class="w-opt" role="radio" aria-checked="${state.sites === site}" data-site="${site}"${off ? " disabled" : ""}>
+      <span class="tk"></span><span><span class="n">${name}</span><span class="sub">${sub}</span>${extra}</span></button></li>`;
+  const foot = (n) => `
+    <div class="w-foot"><span class="meta">Step ${n} of 3</span><span class="steps">${[1, 2, 3].map((k) => `<i class="${k === n ? "on" : ""}"></i>`).join("")}</span>
+      <span class="gap"></span><button class="wb" data-go="skip">Skip</button><button class="wb main" data-go="next">${n === 3 ? "Done" : "Next"}</button></div>`;
+  const pressed = (on) => `${on ? " on" : ""}" aria-pressed="${on}`;
+
+  const STEPS = [
+    () => `<div class="w-body"><h2 class="big">Hey, welcome<br>to Genkan</h2>
+      <p class="lede">Let's make this new tab yours. Pick your sites, a picture and a font, and you're away. Change any of it later in settings.</p></div>
+      <div class="w-foot"><span class="meta">Takes about a minute</span><span class="gap"></span>
+      <button class="wb" data-go="later">Not now</button><button class="wb main" data-go="next">Begin</button></div>`,
+    () => {
+      const icons = state.list ? state.list.map((s) => `<img alt="" title="${esc(s.name)}" src="${esc(autoIcon(s.url))}">`).join("") : "<i></i>".repeat(8);
+      const no = state.said === "no";
+      const note = no ? "No worries. Add sites any time in settings." : state.said === "empty" ? "Chrome doesn't have any top sites yet, so the starters stay." : "";
+      return `<h2>Your sites</h2>
+        <p class="lede">Your go-to sites, one click away under the search box. Bring in the ones you use most, or start with a few basics.</p>
+        <ul class="opts" role="radiogroup" aria-label="Your sites">
+          ${canAskTopSites() ? choice("top", "Use my top sites", no ? "Chrome said no, so these can't come in" : "Your 8 most visited, straight from Chrome", `<span class="bm">${icons}</span>`, no) : ""}
+          ${choice("starters", "Keep the starters", "Google, YouTube, Gmail and a few more")}
+        </ul>${note ? `<p class="note" role="status">${note}</p>` : ""}`;
+    },
+    () => `<h2>Your picture</h2><p class="lede">This one shows first. The rest take turns, one per new tab.</p>
+      <p class="lbl">Picture</p><div class="thumbs">${WALLS.slice(0, 8).map((w, i) => `<button class="thumb${pressed(i === wallNow)}" data-wall="${i}" aria-label="Picture ${i + 1}"></button>`).join("")}</div>
+      <p class="lbl">Colour</p><div class="seg">${Object.keys(TINTS).map((t) => `<button class="wb${pressed(t === tint)}" data-tint="${t}">${t}</button>`).join("")}</div>`,
+    () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and greeting, then choose where they sit on the page.</p>
+      ${FONTS.length ? `<div class="fonts">${FONTS.map((f) => `<button class="font${pressed(f.name === raw("font"))}" data-font="${esc(f.name)}">
+        <b style="font-family:&quot;${esc(f.name)}&quot;;font-weight:${f.weight}">9:41</b><small>${esc(f.name)}</small></button>`).join("")}</div>` : ""}
+      <p class="lbl">Layout</p><div class="seg">${LAYOUTS.map((l) => `<button class="wb${pressed(l === body.dataset.layout)}" data-layout="${l}">${cap(l)}</button>`).join("")}</div>`,
+  ];
+
+  function draw(focusSel) {
+    const n = state.step;
+    if (n) snap[n] ??= take[n]();
+    col.innerHTML = n ? `<button class="wb w-back" data-go="back">Back</button><div class="w-body">${STEPS[n]()}</div>${foot(n)}` : STEPS[0]();
+    d.dataset.step = n; // step 3 shows the clock behind, so a layout pick can be seen
+    // Focus lands on Next, so a screen reader would skip the new heading: say it here instead.
+    if (n) live.textContent = `Step ${n} of 3. ${col.querySelector("h2").textContent}. ${col.querySelector(".lede").textContent}`;
+    if (n === 2) WALLS.slice(0, 8).forEach(async (w, i) => {
+      const src = await srcOf(w), b = col.querySelector(`[data-wall="${i}"]`);
+      if (src && b) b.style.backgroundImage = `url("${src}")`;
+    });
+    if (n === 3) FONTS.forEach(use);
+    (focusSel && col.querySelector(focusSel) || col.querySelector('[data-go="next"]')).focus();
+  }
+  // Picture, colour, font and layout show live: mark the picked button without redrawing, so focus stays put.
+  function mark(b) {
+    b.parentElement.querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+  }
+
+  async function sitesNext() {
+    if (state.sites === "top") {
+      col.classList.add("wait");
+      col.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      const sites = await askTopSites().catch(() => null);
+      if (closed) return;
+      col.classList.remove("wait");
+      if (sites?.length) {
+        state.list = sites;
+        CONFIG.bookmarks = sites;
+        saveBookmarks();
+        state.step = 2;
+        return draw();
+      }
+      Object.assign(state, { said: sites ? "empty" : "no", sites: "starters" });
+      return draw('[data-go="next"]');
+    }
+    CONFIG.bookmarks = DEFAULTS.bookmarks.map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
+    save("bookmarks", null);
+    drawTiles();
+    state.step = 2;
+    draw();
+  }
+  function next() {
+    if (state.step === 3) return close(true);
+    state.step++;
+    draw();
+  }
+
+  col.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    const k = b.dataset;
+    if (k.site) { state.sites = k.site; return draw(`[data-site="${k.site}"]`); }
+    if (k.wall) { mark(b); showWall(+k.wall); return save("wallIndex", +k.wall + 1); } // the next tab shows the one after it
+    if (k.tint) { mark(b); return setTint(k.tint); }
+    if (k.font) { mark(b); return setFont(k.font); }
+    if (k.layout) { mark(b); save("layout", k.layout); return setLayout(k.layout); }
+    if (k.go === "later") return close(false);
+    if (k.go === "back") { state.step--; return draw(); }
+    if (k.go === "skip") { undo(state.step); return next(); }
+    if (k.go === "next") return state.step === 1 ? sitesNext() : next();
+  });
+
+  // On the window, before anything else: the page's shortcuts never see a key while the welcome is up,
+  // even when focus has dropped to the page behind (a click on empty space does that).
+  function keys(e) {
+    e.stopPropagation();
+    if (e.key === "Escape") { e.preventDefault(); return close(false); }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (e.key.length === 1 && e.key !== " ") { // typing to search: the welcome gets out of the way
+      e.preventDefault();
+      close(false);
+      setMode("web");
+      q.value = e.key;
+      q.focus();
+      return update();
+    }
+    const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    const bs = [...col.querySelectorAll("button:not(:disabled)")], i = bs.indexOf(document.activeElement);
+    bs[(i + dir + bs.length) % bs.length]?.focus();
+  }
+  const other = (e) => e.key === "welcomed" && e.newValue && close(false); // finished in another tab
+
+  function close(done) {
+    if (closed) return;
+    closed = true;
+    removeEventListener("keydown", keys, true);
+    removeEventListener("storage", other);
+    if (!TEST && !raw("welcomed")) save("welcomed", "1");
+    if (done) $("#message").textContent = "You're all set.";
+    if (calm()) return d.remove();
+    // Out of the modal first, so the page works straight away (typing lands in search), then fade.
+    d.inert = true;
+    d.close();
+    d.show();
+    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+    setTimeout(() => d.remove(), 320); // a timer, since film mode pauses animations and they never "finish"
+  }
+
+  d.addEventListener("cancel", (e) => { e.preventDefault(); close(false); });
+  addEventListener("keydown", keys, true);
+  addEventListener("storage", other);
+  document.body.append(d);
+  d.showModal();
+  draw();
+})();

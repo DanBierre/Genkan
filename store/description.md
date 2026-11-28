@@ -20,8 +20,8 @@ What you get:
 • Add your own pictures too
 • Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi
 • Bookmarks as tidy icons. Press 1 to 9 to open one, or b to search them
-• Seven colour tints and a dim, warmer look at night
-• Four layouts and a pile of Japanese and Latin fonts
+• Six colour tints and a dim, warmer look at night
+• Four layouts, seven Japanese fonts, and room for your own
 • Every effect has its own slider. Turn the lot down if you like it still
 • Respects your "reduce motion" setting
 • Back up your settings to a file and load them on another computer
@@ -33,7 +33,7 @@ Privacy: no accounts, ads or analytics. Your settings stay in your browser. The 
 The night scenes are original, made for Genkan.
 
 ## Privacy policy URL
-https://REPLACE-WITH-YOUR-SITE/genkan/privacy
+https://danbierre.dev/genkan/privacy
 
 ## Single purpose (for the review form)
 Replaces the new tab page with a calm wallpaper, a search box and bookmarks.
@@ -41,6 +41,7 @@ Replaces the new tab page with a calm wallpaper, a search box and bookmarks.
 ## Permission reasons (for the review form)
 - chrome_url_overrides (newtab): Genkan is a new tab page.
 - host permission suggestqueries.google.com: to show search suggestions while you type in the search box.
+- favicon: to show each bookmark's own site icon, using the icons Chrome has already saved on this computer.
 
 ## Data use (for the review form)
 Genkan doesn't collect or send any user data to the developer. Tick "does not collect" for every category.
