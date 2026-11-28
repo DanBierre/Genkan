@@ -150,7 +150,7 @@ function draw() {
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
     return side(panel)
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
-        `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button></div>`);
+        `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button class="add" data-import="1">Import top sites</button>` : ""}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
   }
   if (t === "Shortcuts") {
     const says = Object.fromEntries(KEYS);
@@ -309,6 +309,7 @@ menu.addEventListener("click", (e) => {
   else if (d.font) setFont(FONTS[d.font].name);
   else if (d.bm) { M.bmMsg = ""; if (+d.bm !== M.bm) return pickBm(+d.bm); M.bm = -1; }
   else if (d.bmadd) { M.bmMsg = ""; M.bm = M.bm === -2 ? -1 : -2; if (M.bm === -2) return render('[name="link"]'); }
+  else if (d.import) return importTop();
   else if (d.move) {
     const BM = CONFIG.bookmarks, j = M.bm + +d.move;
     if (j < 0 || j >= BM.length) return;
@@ -344,13 +345,12 @@ menu.addEventListener("click", (e) => {
 let peekTimer;
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
 const NOT_IN_BACKUP = ["addedWalls", "wallIndex"];
-// The only settings a file can bring in. Anything else in a file is left out.
-const SETTINGS = ["font", "fonts", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon"];
+// SETTINGS (in firstrun.js) is the only settings a file can bring in. Anything else in a file is left out.
 const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
 async function saveBackup() {
   const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
   const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
-  const walls = await Promise.all(blobs.filter(Boolean).map(asDataUrl));
+  const walls = (await Promise.all(blobs.filter(Boolean).map(asDataUrl))).filter(Boolean); // a picture that can't be read is left out
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings, walls }, null, 2)], { type: "application/json" }));
   a.download = `genkan-settings-${new Date().toISOString().slice(0, 10)}.json`;
@@ -406,8 +406,21 @@ loadBackup.addEventListener("change", async () => {
 // --- Bookmark editor: the whole list is saved in this browser and replaces config.js's (Reset everything goes back) ---
 function saveBookmarks() {
   const s = JSON.stringify(CONFIG.bookmarks);
-  if (s === JSON.stringify(DEFAULTS.bookmarks)) localStorage.removeItem("bookmarks"); else localStorage.bookmarks = s;
+  save("bookmarks", s === JSON.stringify(DEFAULTS.bookmarks) ? null : s);
   drawTiles();
+}
+// Chrome shows its own yes/no box (none if already granted). Adds after the user's own, skips hosts already there.
+async function importTop() {
+  const sites = await askTopSites();
+  if (!sites) Object.assign(M, { bmMsg: "Chrome said no, so these can't come in.", bmBad: true });
+  else if (!sites.length) Object.assign(M, { bmMsg: "Chrome doesn't have any top sites yet.", bmBad: false });
+  else {
+    const r = mergeSites(CONFIG.bookmarks, sites);
+    CONFIG.bookmarks = r.list;
+    saveBookmarks();
+    Object.assign(M, { bmMsg: importMsg(r.added, r.skipped), bmBad: false });
+  }
+  render('[data-import="1"]');
 }
 function pickBm(i) {
   M.bm = i;
@@ -435,7 +448,7 @@ function editBm(k, v) {
     line.textContent = url ? "" : BAD_LINK;
     line.classList.toggle("bad", !url);
     if (!url) return;
-    if (ICONS[b.url]) { ICONS[url] = ICONS[b.url]; delete ICONS[b.url]; localStorage.icons = JSON.stringify(ICONS); }
+    if (ICONS[b.url]) { ICONS[url] = ICONS[b.url]; delete ICONS[b.url]; save("icons", JSON.stringify(ICONS)); }
     b.url = url;
   }
   saveBookmarks();
@@ -472,7 +485,7 @@ function setWord(k, v) {
   v = v.trim();
   const saved = stored("words", {});
   if (v && v !== DEFAULTS[k]) saved[k] = v; else delete saved[k];
-  localStorage.words = JSON.stringify(saved);
+  save("words", JSON.stringify(saved));
   CONFIG[k] = v || DEFAULTS[k];
   document.title = CONFIG.title;
   $("#message").textContent = CONFIG.message;
@@ -501,11 +514,11 @@ menu.addEventListener("input", (e) => {
 function setLevel(r) {
   levels[r.dataset.lv] = +r.value;
   r.nextElementSibling.textContent = r.value + "%";
-  localStorage.levels = JSON.stringify(levels);
+  save("levels", JSON.stringify(levels));
   setLevels();
 }
 function saveMotion(list) {
-  localStorage.motion = list.join(" ");
+  save("motion", list.join(" "));
   setMotion(list);
 }
 
@@ -522,7 +535,7 @@ pick.addEventListener("change", async () => {
   else {
     try {
       await addWall(f);
-      localStorage.wallIndex = WALLS.length;
+      save("wallIndex", WALLS.length);
       say("Added. It's saved in this browser, so it'll be here next time.");
     } catch { say("Couldn't save that picture. The browser might be out of room.", true); }
   }

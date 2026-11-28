@@ -4,9 +4,8 @@ Everything for the upload is in this folder, apart from the zip, which is in the
 
 ## Before you start
 
-1. Put the privacy policy (`privacy.md`) on your website, for example at danbierre.dev/genkan/privacy.
-2. Replace `REPLACE-WITH-YOUR-SITE` in `privacy.md` and `description.md` with the real address.
-3. Run `python tools/pack.py` from the project folder if anything changed since the last build. It makes `genkan-0.1.0.zip`.
+1. ✅ Privacy page: https://danbierre.dev/genkan/privacy (source text in `privacy.md`). Deploy the website before you submit.
+2. Run `python tools/pack.py` from the project folder if anything changed since the last build. It makes `genkan-0.1.0.zip`.
 
 ## Upload
 

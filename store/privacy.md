@@ -1,6 +1,6 @@
 # Genkan privacy policy
 
-Last updated: 28 November 2026
+Last updated: 29 November 2026
 
 Genkan is a new tab page for Chrome. It doesn't have accounts, ads or analytics, and I don't collect anything about you. There's no Genkan server, so nothing gets sent to me.
 
@@ -18,18 +18,18 @@ Some features ask other websites for things. These requests come straight from y
 |---|---|---|
 | Search suggestions as you type | Google (suggestqueries.google.com) | The text you type in the search box |
 | Searching | The search engine you picked (Google by default) | Your search |
-| Bookmark icons | Google's favicon service, DuckDuckGo's icon service, and the bookmarked site itself | The address of the bookmarked site |
+| Picking a bookmark icon in the menu | Google's favicon service, DuckDuckGo's icon service, and the bookmarked site itself | The address of the bookmarked site |
 | Icon search in the menu | Iconify (api.iconify.design) | The word you search for |
 | Fonts | Google Fonts (fonts.googleapis.com) | The name of the font being loaded |
 
 Each of these sees your IP address, like any website does. Their own privacy policies cover what they do with it.
 
-Suggestions are only fetched while you type in the search box. To stop Google Fonts requests, use only fonts that are installed on your computer or saved in the fonts folder.
+Bookmark icons on the page come from Chrome's own saved site icons, on your computer, so showing them sends nothing anywhere. Suggestions are only fetched while you type in the search box. To stop Google Fonts requests, use only fonts that are installed on your computer or saved in the fonts folder.
 
 ## Permissions
 
-Genkan replaces your new tab page. It also asks for access to suggestqueries.google.com so it can show search suggestions. It doesn't read your browsing history, your tabs or the pages you visit.
+Genkan replaces your new tab page. It asks for access to suggestqueries.google.com so it can show search suggestions, and for Chrome's saved site icons (the "favicon" permission) so your bookmarks show their own icons. It doesn't read your browsing history, your tabs or the pages you visit.
 
 ## Changes and contact
 
-If this policy changes, the new version will appear here with a new date. Questions? Get in touch through [my website](https://REPLACE-WITH-YOUR-SITE).
+If this policy changes, the new version will appear here with a new date. Questions? Get in touch through [my website](https://danbierre.dev).
