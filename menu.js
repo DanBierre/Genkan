@@ -26,7 +26,7 @@ const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
   ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
 const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["l", "f"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
-const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null, fileMsg: "", fileBad: false, favMsg: "", favBad: false };
+const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null, fileMsg: "", fileBad: false, sure: null, favMsg: "", favBad: false };
 
 // Small line icons. ic() wraps the paths in an <svg>.
 const ic = (paths, box = "0 0 16 16") => `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths || ""}</svg>`;
@@ -75,9 +75,7 @@ const LOAD_ICONS = {
   dawn: `<path d="M1.5 11.5h13M4.5 11.5a3.5 3.5 0 0 1 7 0"/><path d="M8 3.5v2M3.6 5.6l1.3 1.3M12.4 5.6l-1.3 1.3" opacity=".55"/>`,
   breath: `<circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="4.5" opacity=".5"/><circle cx="8" cy="8" r="6.8" opacity=".22"/>`,
   none: `<rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor" stroke="none" opacity=".6"/>`,
-  doors: `<rect x="2" y="3" width="12" height="10" rx="1"/><path d="M8 3v10"/><path d="M6 8H4.5M10 8h1.5" opacity=".55"/>`,
   iris: `<circle cx="8" cy="7" r="3" fill="currentColor" stroke="none"/><path d="M1.5 13h13" opacity=".55"/>`,
-  blinds: `<path d="M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11"/>`,
   develop: `<rect x="3" y="2" width="10" height="12" rx="1"/><rect x="5" y="4" width="6" height="6" fill="currentColor" stroke="none" opacity=".4"/>`,
   stars: `<path d="M1.5 13.5l4-4 3 2.5 3-3.5 3 5z" fill="currentColor" stroke="none" opacity=".6"/><circle cx="4" cy="4" r=".8" fill="currentColor" stroke="none"/><circle cx="9" cy="2.8" r=".8" fill="currentColor" stroke="none"/><circle cx="12.5" cy="5.5" r=".8" fill="currentColor" stroke="none"/>`,
 };
@@ -98,12 +96,12 @@ function draw() {
   const p = preset(), every = localStorage.change || CONFIG.wallpaperChange, t = M.tab;
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
     .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
-  const reset = `<section class="reset"><div class="btns"><button data-reset="1">Reset everything</button></div><p>Back to what's in config.js, bookmarks too. Pictures and fonts you added stay.</p>
-    <div class="btns"><button data-backup="1">Save to a file</button><button data-restore="1">Load a file</button></div><p>Keep your settings and added pictures, or move them to another browser.</p>
-    <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p></section>`;
+  const reset = `<section class="reset"><div class="btns"><button data-reset="1" class="danger">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset everything</button></div><p>Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.</p>
+    <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button></div><p>Keep your settings and added pictures, or move them to another browser.</p>
+    <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p>${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}</section>`;
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
-  const typed = `<p class="desc soft">Any language works. Changes show as you type. Leave one empty to go back to config.js.</p>`;
+  const typed = `<p class="desc soft">Any language works. Changes show as you type. Leave one empty to go back to the default.</p>`;
   const side = (html) => `${top}<div class="side"><header class="intro"><h2>${t}</h2><p>${TABS[t]}</p></header>${html}</div>`;
   const under = (html) => `<div class="under">${html}</div>`;
 
@@ -124,9 +122,9 @@ function draw() {
   if (t === "Text") return side(`<section><h3>What they say</h3>${field("message", "Message")}${field("title", "Tab title (the name on the browser tab)")}${typed}</section>
       <section><h3>Tab icon</h3><div class="favrow"><img alt="" src="${esc(favicon())}"><button data-fav="pick">Use your own</button>${localStorage.favicon ? `<button data-fav="reset">Back to Genkan's</button>` : ""}</div>
       <p class="msgline${M.favBad ? " bad" : ""}" aria-live="polite">${esc(M.favMsg)}</p><p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>${reset}`)
-    + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
+    + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" value="${esc(M.fontQ || "")}" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
       <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p>
-      <div class="fontrow">${FONTS.map((f, i) => `<button data-font="${i}"${on(f.name === localStorage.font)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
+      <div class="fontrow">${FONTS.map(use).map((f, i) => `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === localStorage.font)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
   if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(3, Object.entries(ENGINES)
       .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="${autoIcon(u)}">${n}</button>`).join(""))}
       ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
@@ -146,9 +144,9 @@ function draw() {
       : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
         ${bmLine}<button>Add it</button></form></section>`
       : `<p class="empty">Pick a bookmark under the preview to rename, move, hide or remove it, or change its icon.</p>
-        <section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || "mono")}
+        <section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
         ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "On hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
-        ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"]], localStorage.bmSize || "m")}</section>
+        ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Extra large"]], localStorage.bmSize || "m")}</section>
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
     return side(panel)
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
@@ -166,7 +164,7 @@ function draw() {
     <section><h3>Colour</h3><div class="swatch">${Object.keys(TINTS)
       .map((n) => `<button data-tint="${n}" data-tile="${n}"${on(n === tint)}><span class="pic"></span><span class="nm">${n}</span></button>`).join("")}</div>
       <p class="desc soft">This is your picture in each colour. The one you pick goes over every picture.</p></section>
-    <section><h3>Opening</h3>${tileRow(Object.keys(LOADS).length, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
+    <section><h3>Opening</h3>${tileRow(4, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
       <p class="desc soft">How the picture comes up when you open a tab. Click one to watch it.</p></section>
     <section><h3>After dark</h3><div class="seg">${[["on", "Dim and warm"], ["off", "Leave it"]]
       .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
@@ -174,32 +172,36 @@ function draw() {
     ${reset}`)}
   <div class="under"><div class="head">${changeSeg}<span class="soft">Click a picture to show it now</span></div>
     <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p>
-    <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Picture ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add your own</button></div></div>`;
+    <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Picture ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add</button></div></div>`;
 }
 
 async function findIcons(text, focus) {
+  // Each search gets a number. A slow answer to an older search is dropped, so it can't replace the newer one.
+  const id = findIcons.n = (findIcons.n || 0) + 1, old = () => id !== findIcons.n, wait = { signal: AbortSignal.timeout(8000) };
   Object.assign(M, { iq: text, found: [], iconMsg: "Looking…", iconBad: false });
   render(focus);
   if (/^https?:\/\//i.test(text)) {
     // Only a link that loads as a picture can be an icon.
-    const ok = await new Promise((r) => Object.assign(new Image(), { onload: () => r(true), onerror: () => r(false), src: text }));
+    const ok = await new Promise((r) => { Object.assign(new Image(), { onload: () => r(true), onerror: () => r(false), src: text }); setTimeout(() => r(false), 8000); });
+    if (old()) return;
     Object.assign(M, ok ? { found: [text], iconMsg: "Your own picture. Click it to use it." } : { iconMsg: "That link isn't a picture. Try one that ends in .png, .jpg or .svg.", iconBad: true });
   } else try {
-    const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120`)).json();
+    const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120`, wait)).json();
     // One request per icon set, not per icon: 120 single .svg loads at once get "429 too many requests" and show as broken pictures.
     const sets = {};
     r.icons.forEach((id) => { const [p, n] = id.split(":"); (sets[p] ||= []).push(n); });
     const svgs = {};
     await Promise.all(Object.entries(sets).map(async ([p, names]) => {
-      const d = await (await fetch(`https://api.iconify.design/${encodeURIComponent(p)}.json?icons=${names.map(encodeURIComponent).join(",")}`)).json();
+      const d = await (await fetch(`https://api.iconify.design/${encodeURIComponent(p)}.json?icons=${names.map(encodeURIComponent).join(",")}`, wait)).json();
       for (const [n, i] of Object.entries(d.icons || {})) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`;
         svgs[`${p}:${n}`] = `data:image/svg+xml,${encodeURIComponent(svg)}`;
       }
     }));
+    if (old()) return;
     M.found = r.icons.filter((id) => svgs[id]).map((id) => { ICON_NAMES[svgs[id]] = id; return svgs[id]; });
     M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}". Try a shorter word.`;
-  } catch { Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
+  } catch { if (old()) return; Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
   render(focus);
 }
 
@@ -234,8 +236,17 @@ function render(focus) {
   if (from && swap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     ind.animate([{ left: from[0] - cur.offsetLeft + "px", width: from[1] + "px" }, { left: "0px", width: cur.offsetWidth + "px" }], { duration: 380, easing: "cubic-bezier(.16, 1, .3, 1)" });
   paintStrip();
+  fade(menu.querySelector(".side"));
+  if (save.full) { // a setting didn't stick: say so on the section's own message line
+    save.full = false;
+    const l = menu.querySelector(".side .msgline") || menu.querySelector(".msgline");
+    if (l) { l.textContent = "Couldn't save that. The browser's storage is full."; l.classList.add("bad"); }
+  }
   if (focus) menu.querySelector(focus)?.focus();
 }
+// A soft fade at the bottom of the side panel while there's more to scroll to.
+const fade = (s) => s?.classList.toggle("more", s.scrollTop + s.clientHeight < s.scrollHeight - 4);
+menu.addEventListener("scroll", (e) => e.target.matches?.(".side") && fade(e.target), true);
 
 function toggle(open = !body.classList.contains("menu")) {
   body.classList.toggle("menu", open);
@@ -261,11 +272,18 @@ menu.addEventListener("click", (e) => {
   const d = b.dataset, key = Object.keys(d)[0];
   say("");
   M.fontMsg = M.fileMsg = "";
+  const sure = M.sure;
+  M.sure = null;
+  if (d.sure) return d.sure === "yes" && sure ? sure.go() : render("[data-reset]"); // a double click's second press finds nothing to confirm
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
   if (d.reset) {
-    ["font", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon"].forEach((k) => localStorage.removeItem(k));
-    return location.reload();
+    M.sure = { text: "Sure? Everything goes back to the start, bookmarks too. A backup saves to your downloads first, just in case.", yes: "Yes, reset", go: async () => {
+      await saveBackup();
+      SETTINGS.filter((k) => k !== "fonts").forEach((k) => localStorage.removeItem(k));
+      setTimeout(() => location.reload(), 300); // give the backup download a moment to start
+    } };
+    return render('[data-sure="no"]');
   }
   if (d.fav === "pick") return pickFav.click();
   if (d.fav === "reset") { localStorage.removeItem("favicon"); setFavicon(); Object.assign(M, { favMsg: "Back to Genkan's icon.", favBad: false }); return render('[data-fav="pick"]'); }
@@ -273,7 +291,7 @@ menu.addEventListener("click", (e) => {
   if (d.backup) return saveBackup();
   if (d.restore) return loadBackup.click();
   if (d.night) {
-    if (d.night === "off") localStorage.night = "off"; else localStorage.removeItem("night");
+    save("night", d.night === "off" ? "off" : null);
     // Show the night look for a few seconds, so it can be seen in the day.
     clearTimeout(peekTimer);
     body.classList.add("peek");
@@ -281,10 +299,10 @@ menu.addEventListener("click", (e) => {
     peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
   }
   if (d.tab) M.tab = d.tab;
-  else if (d.change) { localStorage.change = d.change; say(d.change === "tab" ? "A new one every time you open a tab." : `A new one each ${d.change}.`); }
-  else if (d.wall) { localStorage.wallIndex = +d.wall + 1; showWall(+d.wall); }
+  else if (d.change) { save("change", d.change); say(d.change === "tab" ? "A new one every time you open a tab." : `A new one each ${d.change}.`); }
+  else if (d.wall) { save("wallIndex", +d.wall + 1); showWall(+d.wall); }
   else if (d.tint) { setTint(d.tint).then(paintStrip); }
-  else if (d.layout) { localStorage.layout = d.layout; setLayout(d.layout); }
+  else if (d.layout) { save("layout", d.layout); setLayout(d.layout); }
   else if (d.preset && d.preset !== "Custom") saveMotion(PRESETS[d.preset].on);
   else if (d.load) setLoad(d.load, true);
   else if (d.m) saveMotion(motion.includes(d.m) ? motion.filter((m) => m !== d.m) : [...motion, d.m]);
@@ -311,22 +329,24 @@ menu.addEventListener("click", (e) => {
   } else if (d.icon) {
     const b = CONFIG.bookmarks[M.bm];
     if (d.icon === (b.icon || autoIcon(b.url))) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
-    localStorage.icons = JSON.stringify(ICONS);
+    save("icons", JSON.stringify(ICONS));
     drawTiles();
   } else if (d.hide || d.bmcol) {
     const b = CONFIG.bookmarks[M.bm];
     if (d.hide) b.hidden ? delete b.hidden : (b.hidden = true);
     else if (d.bmcol === "all") delete b.colour; else b.colour = d.bmcol;
     saveBookmarks();
-  } else if (d.bmcolour) { localStorage.bmColour = d.bmcolour; drawTiles(); }
-  else if (d.bmnames || d.bmsize) { localStorage[d.bmnames ? "bmNames" : "bmSize"] = d[key]; bmLook(); }
+  } else if (d.bmcolour) { save("bmColour", d.bmcolour); drawTiles(); }
+  else if (d.bmnames || d.bmsize) { save(d.bmnames ? "bmNames" : "bmSize", d[key]); bmLook(); }
   else if (d.engine) setWord("searchUrl", ENGINES[d.engine]);
   render(`[data-${key}="${d[key]}"]`);
 });
 let peekTimer;
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
 const NOT_IN_BACKUP = ["addedWalls", "wallIndex"];
-const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+// The only settings a file can bring in. Anything else in a file is left out.
+const SETTINGS = ["font", "fonts", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon"];
+const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
 async function saveBackup() {
   const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
   const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
@@ -344,31 +364,43 @@ loadBackup.addEventListener("change", async () => {
   const file = loadBackup.files[0];
   loadBackup.value = "";
   if (!file) return;
+  const no = (msg) => { Object.assign(M, { fileMsg: msg, fileBad: true }); render("[data-restore]"); };
+  // No size cap (added pictures can make a real backup big), but a quick look at the start skips reading a wrong file whole.
+  if (!/"(genkan|tobira)"/.test(await file.slice(0, 200).text())) return no("That file isn't a Genkan settings file.");
   let s, walls;
   try { const j = JSON.parse(await file.text()); s = (j.genkan || j.tobira) && j.settings; walls = j.walls; } catch {}
-  if (!s || typeof s !== "object" || Array.isArray(s) || Object.values(s).some((v) => typeof v !== "string")) { Object.assign(M, { fileMsg: "That file isn't a Genkan settings file.", fileBad: true }); return render("[data-restore]"); }
-  // Pictures: a file that has them adds any this browser doesn't have yet. Older files have none, so this browser's stay as they are.
-  // Each one is saved as soon as it's in, so a picture that fails part way doesn't lose the ones before it.
-  if (Array.isArray(walls) && walls.every((w) => typeof w === "string" && w.startsWith("data:image/"))) {
-    const have = new Set(await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (st) => st.get(id)).then((b) => b && asDataUrl(b)).catch(() => null))));
-    const ids = stored("addedWalls", []);
+  if (!s || typeof s !== "object" || Array.isArray(s) || Object.values(s).some((v) => typeof v !== "string")) return no("That file isn't a Genkan settings file.");
+  s = Object.fromEntries(Object.entries(s).filter(([k]) => SETTINGS.includes(k)));
+  if (!(Array.isArray(walls) && walls.every((w) => typeof w === "string" && w.startsWith("data:image/")))) walls = [];
+  const n = SETTINGS.filter((k) => (s[k] ?? null) !== localStorage.getItem(k)).length;
+  if (!n && !walls.length) { Object.assign(M, { fileMsg: "That file matches what you've got. Nothing to load.", fileBad: false }); return render("[data-restore]"); }
+  // Say what changes before anything does. A new search address gets named, so a shared file can't quietly send your searches somewhere else.
+  let to = "";
+  try { const u = JSON.parse(s.words || "{}").searchUrl; if (u && u !== CONFIG.searchUrl) to = ` Your searches will go to ${new URL(u).hostname}.`; } catch {}
+  M.sure = { text: `Load this file? It changes ${n} setting${n === 1 ? "" : "s"}${walls.length ? ", plus any pictures in it you don't have yet" : ""}.${to} Your current settings save to your downloads first.`, yes: "Yes, load it", go: async () => {
+    await saveBackup();
+    // Pictures: add any this browser doesn't have yet. Each one is saved as soon as it's in, so one that fails part way doesn't lose the ones before it.
+    if (walls.length) {
+      const have = new Set(await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (st) => st.get(id)).then((b) => b && asDataUrl(b)).catch(() => null))));
+      const ids = stored("addedWalls", []);
+      try {
+        for (const w of walls.filter((w) => !have.has(w))) { const blob = await (await fetch(w)).blob(); ids.push(await idb("readwrite", (st) => st.add(blob))); }
+      } catch { /* out of room: keep what made it */ }
+      save("addedWalls", JSON.stringify(ids));
+    }
+    // Swap the settings for the file's. If the browser runs out of room part way, put everything back.
+    const before = Object.entries(localStorage);
     try {
-      for (const w of walls.filter((w) => !have.has(w))) { const blob = await (await fetch(w)).blob(); ids.push(await idb("readwrite", (st) => st.add(blob))); }
-    } catch { /* out of room: keep what made it */ }
-    localStorage.addedWalls = JSON.stringify(ids);
-  }
-  // Swap all settings for the file's, but keep this browser's pictures. If the browser runs out of room part way, put everything back.
-  const before = Object.entries(localStorage);
-  try {
-    Object.keys(localStorage).filter((k) => !NOT_IN_BACKUP.includes(k)).forEach((k) => localStorage.removeItem(k));
-    Object.entries(s).filter(([k]) => !NOT_IN_BACKUP.includes(k)).forEach(([k, v]) => localStorage.setItem(k, v));
-  } catch {
-    localStorage.clear();
-    before.forEach(([k, v]) => localStorage.setItem(k, v));
-    Object.assign(M, { fileMsg: "Couldn't load that file, the browser is out of room. Nothing changed.", fileBad: true });
-    return render("[data-restore]");
-  }
-  location.reload();
+      SETTINGS.forEach((k) => localStorage.removeItem(k));
+      Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v));
+    } catch {
+      localStorage.clear();
+      before.forEach(([k, v]) => save(k, v)); // these fitted before, so they fit again
+      return no("Couldn't load that file, the browser is out of room. Nothing changed.");
+    }
+    setTimeout(() => location.reload(), 300);
+  } };
+  render('[data-sure="no"]');
 });
 
 // --- Bookmark editor: the whole list is saved in this browser and replaces config.js's (Reset everything goes back) ---
@@ -384,7 +416,7 @@ function pickBm(i) {
 // "jisho.org" or a full https:// link → a clean link, or "" when it isn't one.
 const toUrl = (v) => {
   if (!isUrl(v)) return "";
-  try { return new URL(/^https?:\/\//i.test(v) ? v : "https://" + v).href; } catch { return ""; }
+  try { return new URL(toHref(v)).href; } catch { return ""; }
 };
 const siteName = (url) => cap(host(url).replace(/^(www|app)\./, "").split(".")[0]);
 // Paste or type a link in Add: the name and icon fill in by themselves, until you type a name of your own.
@@ -481,8 +513,6 @@ function saveMotion(list) {
 stage.addEventListener("click", () => body.classList.contains("menu") && toggle(false));
 // The bookmarks in the small page stay live for hover, so you can try "On hover", but a click doesn't leave.
 $("#bookmarks").addEventListener("click", (e) => { if (body.classList.contains("menu")) { e.preventDefault(); e.stopPropagation(); } });
-// The bookmarks in the small page stay live for hover, so you can try "On hover", but a click doesn't leave.
-$("#bookmarks").addEventListener("click", (e) => { if (body.classList.contains("menu")) { e.preventDefault(); e.stopPropagation(); } });
 
 pick.addEventListener("change", async () => {
   const f = pick.files[0];
@@ -501,7 +531,7 @@ pick.addEventListener("change", async () => {
 });
 
 // Your own tab icon: shrunk to 64px on a canvas, so a big photo doesn't fill up the browser's storage.
-const favicon = () => ((localStorage.favicon || "").startsWith("data:image/png") ? localStorage.favicon : "icon.svg");
+const favicon = () => ((localStorage.favicon || "").startsWith("data:image/png") ? localStorage.favicon : "icon.svg?v=4");
 function setFavicon() { document.querySelector('link[rel="icon"]').href = favicon(); }
 setFavicon();
 const pickFav = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
@@ -516,10 +546,11 @@ pickFav.addEventListener("change", async () => {
     const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), k = 64 / Math.max(img.naturalWidth || 64, img.naturalHeight || 64);
     const w = (img.naturalWidth || 64) * k, h = (img.naturalHeight || 64) * k;
     c.getContext("2d").drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h);
-    localStorage.favicon = c.toDataURL("image/png");
+    try { localStorage.favicon = c.toDataURL("image/png"); }
+    catch { throw "The browser is out of room, so the icon couldn't be saved."; }
     setFavicon();
     Object.assign(M, { favMsg: "Done. That's your tab icon now.", favBad: false });
-  } catch { Object.assign(M, { favMsg: "That file isn't a picture. Try a PNG, JPG or SVG.", favBad: true }); }
+  } catch (err) { Object.assign(M, { favMsg: typeof err === "string" ? err : "That file isn't a picture. Try a PNG, JPG or SVG.", favBad: true }); }
   URL.revokeObjectURL(url);
   render('[data-fav="pick"]');
 });
@@ -550,15 +581,15 @@ menu.addEventListener("submit", async (e) => {
   }
   const text = e.target.f.value.replace(/["'\\;{}<>]/g, "").trim(); // a font name never needs these, and they could break out of the CSS
   if (!text) return;
-  const f = loadFont(text);
-  if (FONTS.some((x) => x.name === f.name)) {
-    f.link?.remove();
-    setFont(f.name);
-  } else {
-    M.fontMsg = "Looking for it…"; M.fontBad = false;
+  const f = loadFont(text), i = FONTS.findIndex((x) => x.name === f.name);
+  if (i >= 0 && FONTS[i].weight === f.weight) setFont(f.name);
+  else { // a new font, or one you have in a new weight ("Inter:700")
+    Object.assign(M, { fontMsg: "Looking for it…", fontBad: false, fontQ: text }); // fontQ keeps what you typed in the box
     render(".addfont input");
-    if (f.link) await new Promise((ok) => { f.link.onload = f.link.onerror = ok; });
-    await document.fonts.load(`20px "${f.name}"`, CONFIG.message + "Aa").catch(() => {});
+    use(f);
+    const looked = (f.link ? new Promise((ok) => { f.link.onload = f.link.onerror = ok; }) : Promise.resolve())
+      .then(() => document.fonts.load(`${f.weight} 20px "${f.name}"`, CONFIG.message + "Aa")).catch(() => {});
+    await Promise.race([looked, new Promise((ok) => setTimeout(ok, 6000))]); // a slow line gives up rather than hang on "Looking…"
     if (!fontFound(f.name)) {
       f.link?.remove();
       if (f.face) document.fonts.delete(f.face);
@@ -566,13 +597,23 @@ menu.addEventListener("submit", async (e) => {
       M.fontBad = true;
       return render(".addfont input");
     }
-    FONTS.push(f);
-    localStorage.fonts = JSON.stringify([...stored("fonts", []), text]);
+    i < 0 ? FONTS.push(f) : (FONTS[i] = f);
+    save("fonts", JSON.stringify([...stored("fonts", []).filter((x) => typeof x === "string" && loadFont(x).name !== f.name), text]));
     setFont(f.name);
+    M.fontQ = "";
   }
   M.fontMsg = `${f.name} is in. Press f on the page to flick through fonts.`; M.fontBad = false;
   render(`[data-font="${FONTS.findIndex((x) => x.name === f.name)}"]`);
 });
+
+// Settings changed in another Genkan tab: reload this one, so it can't later save its old copy over them.
+// A tab you can see waits until you leave it. wallIndex is left out, or every new tab would reload the rest.
+let stale = false;
+addEventListener("storage", (e) => {
+  if (![...SETTINGS, "addedWalls"].includes(e.key)) return;
+  if (document.hidden) location.reload(); else stale = true;
+});
+document.addEventListener("visibilitychange", () => stale && document.hidden && location.reload());
 
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;

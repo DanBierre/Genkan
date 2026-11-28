@@ -28,7 +28,7 @@ const CONFIG = {
   // Any of: drift glow twinkle haze dust parallax film grain meteors fly shadow. Remove one to turn it off.
   // "film" runs everything at 30fps, "fly" is fireflies, "shadow" is cloud shadows.
   motion: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "film", "grain", "meteors", "fly", "shadow"],
-  // gentle | haze | dream | dawn | breath: how the picture comes up when a tab opens. "haze" is Soft focus.
+  // gentle | haze | dream | dawn | breath | iris | develop | stars | none: how the picture comes up when a tab opens. "haze" is Soft focus, "iris" is Moonrise, "stars" is Starlight.
   load: "gentle",
 
   searchPlaceholder: "Search",
