@@ -1,0 +1,112 @@
+# Genkan
+
+A calm new tab for Chrome. A slow night scene, a clock, a search box and your bookmarks. That's about it.
+
+No accounts, no ads, nothing tracked. Plain HTML, CSS and JavaScript, with no build step.
+
+![Genkan's new tab: a night scene with the clock, a greeting and the search box](media/hero.png)
+
+*Genkan (玄関) is the entryway of a Japanese home, where you take your shoes off before heading in. Felt like the right name for the first page you see.*
+
+## Contents
+
+- [Pictures and tints](#pictures-and-tints)
+- [Layouts](#layouts)
+- [Openings and motion](#openings-and-motion)
+- [Search](#search)
+- [Bookmarks](#bookmarks)
+- [Settings](#settings)
+- [Welcome](#welcome)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Install](#install)
+- [Make it yours](#make-it-yours)
+- [Privacy](#privacy)
+
+## Pictures and tints
+
+Each new tab shows the next picture in the set. Six colour tints recolour the lot at once: Amber, Moon, Sakura, Matcha, Dusk and Ink. Or pick None and keep the picture as it is.
+
+At night the page goes a bit dimmer and warmer by itself.
+
+![The same scene cycling through each tint](media/tints.gif)
+
+## Layouts
+
+Four places for the clock and search box to sit: **Wake** (centred), **Corner**, **Rail** and **Horizon**. Press `l` to flick through them.
+
+![The four layouts, one after the other](media/layouts.gif)
+
+## Openings and motion
+
+How the picture comes up when a tab opens: Gentle, Soft focus, Dream, Dawn, Breath, Moonrise, Develop, Starlight, or None if you'd rather it just be there.
+
+Once it's up, a little motion keeps it alive: drift, glow, twinkle, haze, dust, parallax, film grain, the odd meteor, fireflies and passing shadows. Each one has its own slider. The **Still**, **Calm** and **Alive** presets set them all in one go.
+
+If your computer is set to reduce motion, Genkan keeps still.
+
+![A new tab opening with the Dream transition](media/opening.gif)
+
+## Search
+
+Press `Space` and type. Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi, with suggestions as you go.
+
+![Typing a search into the search box](media/search.png)
+
+## Bookmarks
+
+Your go-to sites sit under the search box as tidy icons. Press `1` to `9` to open one, or `b` to search them by name.
+
+![Bookmark search narrowing down to one site](media/bookmark-search.png)
+
+Add, rename, reorder and remove them in settings. No file editing needed. Icons come in by themselves, in colour or mono, with names on or off. **Import top sites** brings in the sites you visit most, if you let Chrome share them.
+
+![The bookmark editor in settings](media/menu-bookmarks.png)
+
+## Settings
+
+Press `,` to open the settings. Every change previews live, so you can see it before you commit. Picks save in your browser and win over `config.js`.
+
+Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. You can also back up your settings to a file and load them on another computer.
+
+![Flicking through each section of the settings](media/menu.gif)
+
+## Welcome
+
+The first time you open a new tab, a short welcome helps you set it up in three steps: your sites, your picture and your type. Skip any step, or the whole thing. It never shows again after that.
+
+![The three-step welcome](media/welcome.gif)
+
+## Keyboard shortcuts
+
+| Key | What it does |
+|---|---|
+| `,` | Open or close settings |
+| `Esc` | Close settings, or clear the search |
+| `Space` | Jump to search |
+| `b` | Search your bookmarks |
+| `1`–`9` | Open a bookmark |
+| `l` | Next layout |
+| `f` | Next font |
+| `x` `x` | Close the tab |
+
+## Install
+
+From the Chrome Web Store (coming soon), or load it yourself:
+
+1. Download or clone this repo.
+2. Put some pictures in `wallpapers/` (see below).
+3. Open `chrome://extensions` and turn on **Developer mode**.
+4. Click **Load unpacked** and pick the Genkan folder.
+5. Open a new tab.
+
+## Make it yours
+
+- **Pictures.** Drop your own into `wallpapers/`, named `1.jpg` to `8.jpg`, or change the list in `config.js`. They stay on your computer and out of git.
+- **Original scenes.** `tools/scenes.py` makes the night scenes the store copy ships with, and `tools/amber.py` gives any set of pictures the same warm grade so they feel like one set.
+- **Fonts.** Pick from the built-in list, add a Google Font or an installed font in settings, or put a font file in `fonts/` and add its name to `config.js`.
+- **Defaults.** `config.js` holds the starting bookmarks, search engine and look. Anything you change in settings wins over it.
+- **Store build.** `python tools/pack.py` makes the Chrome Web Store zip, with the original scenes and starter bookmarks swapped in.
+
+## Privacy
+
+No accounts, ads or analytics. Your settings stay in your browser. A few things do go out, like search suggestions and site icons, and the [privacy policy](store/privacy.md) lists them all.
