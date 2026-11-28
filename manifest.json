@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Genkan",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dan's new tab.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
   "permissions": ["favicon"],
+  "optional_permissions": ["topSites"],
   "host_permissions": [
     "https://suggestqueries.google.com/*"
   ],
