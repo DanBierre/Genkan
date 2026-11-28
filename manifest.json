@@ -1,8 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "Tobira",
+  "name": "Genkan",
   "version": "0.1.0",
   "description": "Dan's new tab.",
-  "chrome_url_overrides": { "newtab": "index.html" },
-  "host_permissions": ["https://suggestqueries.google.com/*"]
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "permissions": ["favicon"],
+  "host_permissions": [
+    "https://suggestqueries.google.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA34+NIRxNTpjEJOB3Qfxs7I6jekYedu1QPQr/SrsR2b4Uzn7awIu2sRPKR8Up5YDH6VTggT1yIMY3+7YBEW6qUwjKyJOY4tqEady/vXvpG3mD8P0WrtcH0kKtUsql11J64PP5wZ9FmDjWwoF73Lx9PBXrbpPNhJgReWPvU+5HF6TbqE/VOZsx4TfRihnooYCD9tr+5yQFjU+y00pP5Z2pVA2zxe26Qv7t/jKKIHBYr4qoUEi5WZ7C6Nl96EbPrqIX5+bGceKRdrMQngbdDpanL6U/gE5aFLc+tSf4mEg5xexY3QJuWR0MJQjPf9SmENNb6KozvJy5PSVStGxUk9+IEQIDAQAB"
 }

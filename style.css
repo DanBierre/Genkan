@@ -18,7 +18,8 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 @keyframes in-gentle { from { opacity: 0; scale: 1.035; } 40% { opacity: 1; } to { opacity: 1; scale: 1; } }
 @keyframes in-haze { from { opacity: 0; scale: 1.08; filter: blur(18px); } 40% { opacity: 1; } to { opacity: 1; scale: 1; filter: none; } }
 #wall, #glow, .tw { position: absolute; inset: 0; background: center / cover no-repeat; }
-#glow, .tw { mix-blend-mode: screen; opacity: 0; }
+#glow, .tw { mix-blend-mode: screen; opacity: 0; display: none; } /* off layers cost nothing to blend */
+.glow #glow, .twinkle .tw { display: block; }
 .glow #glow { animation: breathe 7s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: .12; } to { opacity: .9; } }
 .drift #scene { animation: drift 46s ease-in-out infinite alternate; }
