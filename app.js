@@ -60,6 +60,14 @@ function setFont(name, boot) {
   use(f);
   setFont.now = f.name;
   if (!boot) save("font", f.name);
+  // First paint: the text waits (briefly) for its font, so it doesn't show in a stand-in font and then jump.
+  if (boot) {
+    const root = document.documentElement, done = () => root.classList.remove("fontwait");
+    root.classList.add("fontwait");
+    setTimeout(done, 800);
+    (f.link ? new Promise((ok) => { f.link.onload = f.link.onerror = ok; }) : Promise.resolve())
+      .then(() => document.fonts.load(`${f.weight} 1em "${f.name}"`)).then(done, done);
+  }
   const apply = () => {
     document.documentElement.style.setProperty("--font", `"${f.name}"`);
     document.documentElement.style.setProperty("--weight", f.weight);
@@ -431,6 +439,8 @@ function drawTiles() {
     return a;
   });
   $("#bookmarks").replaceChildren(...tiles);
+  $("#bookmarks").classList.toggle("again", !!drawTiles.ran); // only the first draw plays the entrance
+  drawTiles.ran = true;
 }
 drawTiles();
 
@@ -546,3 +556,5 @@ document.addEventListener("keydown", (e) => {
 let lastX = 0;
 
 setMode("web");
+// Night and other states are set during start-up; they snap in rather than fading on every new tab.
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("boot")));

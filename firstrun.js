@@ -7,6 +7,7 @@ function isNewUser(store) {
   return ![...SETTINGS, "addedWalls", "welcomed"].some((k) => k !== "font" && store[k] != null);
 }
 const FIRST_RUN = typeof document !== "undefined" && isNewUser(localStorage);
+if (typeof document !== "undefined") document.documentElement.classList.add("boot"); // app.js takes it off after the first frames
 if (FIRST_RUN) document.documentElement.classList.add("first"); // keeps the page hidden until the welcome is up (welcome.js)
 
 const hostOf = (url) => new URL(url).hostname.replace(/^www\./, "");

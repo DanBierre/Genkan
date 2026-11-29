@@ -206,16 +206,22 @@ async function findIcons(text, focus) {
 }
 
 // Thumbnails get the tint baked in too, so the strip matches the page.
+// The menu is rebuilt on every click, so thumbnails already made go straight back in (no blank frame while it waits).
+const thumbs = new Map();
 function paintStrip() {
-  menu.querySelectorAll("[data-wall]").forEach(async (b) => {
-    const w = WALLS[b.dataset.wall], src = await picOf(w);
+  const paint = async (el, key, make) => {
+    if (thumbs.has(key)) el.style.backgroundImage = thumbs.get(key);
+    const url = await make();
+    if (url) thumbs.set(key, el.style.backgroundImage = `url("${url}")`);
+  };
+  menu.querySelectorAll("[data-wall]").forEach((b) => {
+    const w = WALLS[b.dataset.wall];
     b.classList.toggle("vid", !!w.video);
-    if (src) b.style.backgroundImage = `url("${await bake(src, tint, 256)}")`;
+    paint(b, `${b.dataset.wall}|${tint}`, async () => { const src = await picOf(w); return src && bake(src, tint, 256); });
   });
   // Colour swatches: the current picture in each colour.
-  menu.querySelectorAll("[data-tile]").forEach(async (b) => {
-    const src = await picOf(WALLS[wallNow]);
-    if (src) b.querySelector(".pic").style.backgroundImage = `url("${await bake(src, b.dataset.tile, 320)}")`;
+  menu.querySelectorAll("[data-tile]").forEach((b) => {
+    paint(b.querySelector(".pic"), `${wallNow}|${b.dataset.tile}|sw`, async () => { const src = await picOf(WALLS[wallNow]); return src && bake(src, b.dataset.tile, 320); });
   });
 }
 

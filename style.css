@@ -108,6 +108,9 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 #shade { position: fixed; inset: 0; pointer-events: none; transition: opacity .8s; }
 /* After dark: a warm brown laid over the picture (multiply), so it's about a third darker and less blue. The words stay on top. */
 #night { position: fixed; inset: 0; pointer-events: none; background: #8a5a2e; mix-blend-mode: multiply; opacity: 0; transition: opacity 2s; }
+.boot #night { transition: none; }
+.fontwait main { visibility: hidden; }
+#bookmarks.again a { animation: none; }
 .night #night { opacity: .6; }
 
 /* ---------- Words, search and bookmarks (shared) ---------- */
@@ -147,7 +150,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 /* Icon-only rows show the name on hover. */
 .icons #bookmarks a:hover img, .icons #bookmarks a:focus-visible img { transform: translateY(-3px); }
-.icons #bookmarks span { position: absolute; left: 50%; transform: translateX(-50%); font-size: .78rem; opacity: 0; transition: opacity .2s; }
+.icons #bookmarks span { position: absolute; top: calc(100% + .45rem); left: 50%; transform: translateX(-50%); font-size: .78rem; opacity: 0; transition: opacity .2s; }
 .icons #bookmarks a:hover span, .icons #bookmarks a:focus-visible span { opacity: 1; }
 
 /* Bookmark look, set in Settings → Bookmarks. */
@@ -191,7 +194,6 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=corner] #suggest, [data-layout=horizon] #suggest { top: auto; bottom: calc(100% + .4rem); }
 [data-layout=corner] #bookmarks { display: flex; gap: 1.3rem; }
 [data-layout=corner] #bookmarks img { width: 1.5rem; height: 1.5rem; }
-[data-layout=corner] #bookmarks span { top: 2.1rem; }
 
 /* ---------- Layout: rail (quiet column down the left) ---------- */
 [data-layout=rail] #shade { background: linear-gradient(to right, #141416f2 0, #141416b3 24rem, transparent 46rem); }
@@ -219,7 +221,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=horizon] #q { font-size: 1.05rem; }
 [data-layout=horizon] #bookmarks { margin-left: auto; min-width: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 1.6rem 1.15rem; }
 [data-layout=horizon] #bookmarks img { width: 1.35rem; height: 1.35rem; }
-[data-layout=horizon] #bookmarks span { bottom: 2rem; }
+[data-layout=horizon] #bookmarks span { top: auto; bottom: calc(100% + .45rem); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
