@@ -154,22 +154,22 @@ function draw() {
     + under(`<div class="head"><span class="soft">The hint in the search box</span></div><div class="pair">${field("searchPlaceholder", "When you search the web")}${field("bookmarkPlaceholder", "When you search bookmarks (press b)")}</div>${typed}`);
   if (t === "Bookmarks") {
     const BM = CONFIG.bookmarks, b = BM[M.bm], now = b && look(b);
-    const seg = (label, key, opts, cur) => `<div class="seg bmseg${label ? "" : " packs"}">${label ? `<span class="soft">${label}</span>` : ""}${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
+    const seg = (label, key, opts, cur) => `<div class="seg bmseg${label ? "" : " packs"}" style="--n:${opts.length}">${label ? `<span class="soft">${label}</span>` : ""}${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
     const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
     const bmLine = `<p class="msgline bmline${M.bmBad ? " bad" : ""}" aria-live="polite">${esc(M.bmMsg)}</p>`;
     const input = (k, label, v, ph = "") => `<label class="field"><span>${label}</span><input ${k} value="${esc(v)}" placeholder="${ph}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
     const panel = b ? `<section><h3>Name and link</h3>${input('data-bk="name"', "Name", b.name)}${input('data-bk="url"', "Link", b.url)}${bmLine}
-        <div class="bmacts"><button data-move="-1">← Earlier</button><button data-move="1">Later →</button><button data-hide="1">${b.hidden ? "Show on the page" : "Hide"}</button><button class="rm" data-remove="1">Remove</button></div>
+        <div class="bmacts"><button data-move="-1" title="Move earlier" aria-label="Move earlier">←</button><button data-move="1" title="Move later" aria-label="Move later">→</button><button data-hide="1">${b.hidden ? "Show" : "Hide"}</button><button class="rm" data-remove="1">Remove</button></div>
         ${b.hidden ? `<p class="soft">Hidden from the page. It stays here, so you can bring it back.</p>` : ""}</section>
-      <section><h3>Icon from ${esc(host(b.url))}</h3>${seg("Colour", "bmcol", [["all", "Same as the rest"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}</section>
-      <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
+      <section><h3>Icon</h3>${seg("Look", "bmcol", [["all", "Default"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}
+      <form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
       <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`
       : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
         ${bmLine}<button>Add it</button></form></section>`
       : `<p class="empty">Pick a bookmark under the preview to rename, move, hide or remove it, or change its icon.</p>
         <section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
-        ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "On hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
-        ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Extra large"]], localStorage.bmSize || "m")}</section>
+        ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
+        ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], localStorage.bmSize || "m")}</section>
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
     return side(panel)
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
