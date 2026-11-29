@@ -319,11 +319,10 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .keys dd { color: var(--soft); }
 #menu kbd { font: inherit; font-size: .75rem; padding: .05rem .45rem; border-radius: 3px; box-shadow: inset 0 0 0 1px #efece440; }
 
-/* Settings, design C: a pill of tabs on top, the panel right of the frame, a row of tiles under it. */
-#gear { width: auto; height: auto; gap: .45rem; grid-auto-flow: column; padding: .45rem .75rem .45rem .6rem; border-radius: 6px;
-  font: .8rem var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; background: linear-gradient(#26262acc, #1b1b1ecc); box-shadow: inset 0 1px #efece414, inset 0 0 0 1px #efece41c, 0 2px 0 #0a0a0b99; opacity: .8; filter: none; transition: opacity .4s, transform .08s, box-shadow .08s; }
-#gear:active { transform: translateY(2px); box-shadow: inset 0 1px 3px #0008, inset 0 0 0 1px #efece41c; }
-#gear::after { content: "Settings"; }
+/* Settings: just the gear. Its name slides in beside it when you point at it or tab to it. */
+#gear::before { content: "Settings"; position: absolute; right: 2.7rem; font: .8rem var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; white-space: nowrap;
+  opacity: 0; transform: translateX(.4rem); transition: opacity .3s, transform .3s; pointer-events: none; }
+#gear:hover::before, #gear:focus-visible::before { opacity: .85; transform: none; }
 .wakes:not(.awake) #gear { opacity: .5; pointer-events: auto; }
 .menu #gear { opacity: 0; pointer-events: none; }
 #menu .tabs { gap: .1rem; padding: .25rem; border-radius: 8px; background: #141416b3; box-shadow: inset 0 0 0 1px #efece414; font-size: .82rem; backdrop-filter: blur(8px); }
