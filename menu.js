@@ -166,10 +166,10 @@ function draw() {
       <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found, " found")}</section>`
       : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
         ${bmLine}<button>Add it</button></form></section>`
-      : `<p class="empty">Pick a bookmark under the preview to rename, move, hide or remove it, or change its icon.</p>
-        <section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
+      : `<section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
         ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
         ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], localStorage.bmSize || "m")}</section>
+        <p class="bmhint">${ic('<path d="M12 4 4 12M4 6.5V12h5.5"/>')}Click a bookmark under the preview to change its icon or name. You can move, hide or remove it there too.</p>
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
     return side(panel, b ? " picking" : "")
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
