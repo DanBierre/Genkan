@@ -308,6 +308,7 @@ function setMotion(list) {
   // Film pauses every animation and steps it by hand, so turning it off has to let them run again.
   if (!list.includes("film")) document.getAnimations().forEach((a) => { if (a._s != null) { a._s = null; a.play(); } });
   if (!list.includes("parallax")) ["#par", "#haze", "#dust", "#fly"].forEach((id) => ($(id).style.transform = ""));
+  requestAnimationFrame(() => dots()); // a frame later: on first run the embers aren't set up yet
 }
 setMotion(motion);
 // Strength of each layer, 0–100, and "all" turns every one down at once. Each becomes a --lv-<layer> number from 0 to 1.
@@ -317,22 +318,83 @@ const lv = (m) => (pct(levels[m]) * pct(levels.all)) / 1e4;
 function setLevels() { MOTIONS.forEach((m) => body.style.setProperty("--lv-" + m, lv(m))); }
 setLevels();
 
-for (let i = 0, r = Math.random; i < 60; i++) {
-  const s = document.createElement("i"), big = r() < .15;
-  s.style.cssText = `left:${r() * 100}%;top:${35 + r() * 75}%;--s:${big ? 2.5 + r() * 1.5 : 1 + r() * 1.6}px;--o:${big ? .9 : .35 + r() * .4};--d:${9 + r() * 14}s;--x:${(r() - .5) * 16}vw;animation-delay:${-r() * 23}s`;
-  $("#dust").append(s);
-}
+// Embers: where each starts (share of the screen), size, brightness, seconds per rise, sway (share of the width), head start.
+const dust = Array.from({ length: 60 }, (_, i, r = Math.random) => {
+  const big = r() < .15;
+  return { l: r(), t: .35 + r() * .75, s: big ? 2.5 + r() * 1.5 : 1 + r() * 1.6, o: big ? .9 : .35 + r() * .4, d: 9 + r() * 14, x: (r() - .5) * .16, w: r() * 23 };
+});
+$("#dust").append(...dust.map((p) => Object.assign(document.createElement("i"), { style: `left:${p.l * 100}%;top:${p.t * 100}%;--s:${p.s}px;--o:${p.o};--d:${p.d}s;--x:${p.x * 100}vw;animation-delay:${-p.w}s` })));
 
 // Meteors: start spots and long, uneven cycles so they never feel regular.
 document.querySelectorAll("#sky i").forEach((m, k, _, r = Math.random) =>
   (m.style.cssText = `left:${55 + r() * 45}%;top:${3 + r() * 30}%;--d:${13 + k * 5 + r() * 6}s;--w:${-r() * 20}s`));
 // Fireflies: low in the frame, each with its own wander and pulse.
-for (let i = 0, r = Math.random; i < 16; i++) {
-  const f = document.createElement("i");
-  f.style.cssText = `left:${r() * 95}%;top:${45 + r() * 50}%;--dx:${(r() - .5) * 18}vw;--dy:${(r() - .5) * 14}vh;--tx:${7 + r() * 8}s;--ty:${5 + r() * 7}s;animation-delay:${-r() * 15}s`;
-  f.innerHTML = `<b style="--p:${2.5 + r() * 4}s;animation-delay:${-r() * 10}s,${-r() * 6}s"></b>`;
-  $("#fly").append(f);
+const fly = Array.from({ length: 16 }, (_, i, r = Math.random) => ({ l: r() * .95, t: .45 + r() * .5, dx: (r() - .5) * .18, dy: (r() - .5) * .14,
+  tx: 7 + r() * 8, ty: 5 + r() * 7, w: r() * 15, p: 2.5 + r() * 4, wy: r() * 10, wp: r() * 6 }));
+$("#fly").append(...fly.map((f) => Object.assign(document.createElement("i"), { style: `left:${f.l * 100}%;top:${f.t * 100}%;--dx:${f.dx * 100}vw;--dy:${f.dy * 100}vh;--tx:${f.tx}s;--ty:${f.ty}s;animation-delay:${-f.w}s`,
+  innerHTML: `<b style="--p:${f.p}s;animation-delay:${-f.wy}s,${-f.wp}s"></b>` })));
+
+// Film steps every CSS animation by hand, and 76 dots were most of that work (about 10% of a CPU core). So with film on,
+// the dots hide and a canvas per layer draws them from one clock instead. Without film the CSS dots are cheaper: the
+// graphics card runs them. The sums below copy the rise, wx, wy and pulse keyframes, so both look the same.
+const PAD = 100; // the canvas reaches past the screen edges, so parallax never shows its edge
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const ease = (p) => { // CSS ease-in-out, cubic-bezier(.42, 0, .58, 1)
+  let t = p;
+  for (let k = 0; k < 6; k++) t -= (1.26 * t * (1 - t) ** 2 + 1.74 * t * t * (1 - t) + t ** 3 - p) / (1.26 * (1 - t) ** 2 + .96 * t * (1 - t) + 1.26 * t * t);
+  return t * t * (3 - 2 * t);
+};
+const alt = (v) => (Math.floor(v) % 2 ? 1 - (v % 1) : v % 1); // an "alternate" animation: there and back
+const pulse = (k) => (k < .45 ? .1 + .9 * ease(k / .45) : k < .6 ? 1 - .2 * ease((k - .45) / .15) : .8 - .7 * ease((k - .6) / .4));
+// A dot and its glow (like a box-shadow), drawn once at screen sharpness and then stamped each frame.
+function sprite(rad, fill, glow, blur, spread = 0) {
+  const half = rad + spread + blur * 3, k = devicePixelRatio || 1, n = Math.ceil(half * 2 * k);
+  const c = Object.assign(document.createElement("canvas"), { width: n, height: n }), g = c.getContext("2d");
+  const dot = (r, color) => { g.beginPath(); g.arc(n / 2, n / 2, r * n / half / 2, 0, 7); g.fillStyle = color; g.fill(); };
+  g.filter = `blur(${blur * n / half / 2}px)`; dot(rad + spread, glow);
+  g.filter = "none"; dot(rad, fill);
+  c.half = half;
+  return c;
 }
+const layers = ["#dust", "#fly"].map((id) => $(id).appendChild(Object.assign(document.createElement("canvas"), { style: `position:absolute;left:-${PAD}px;top:-${PAD}px` })).getContext("2d"));
+let flyDot, drawn = -1, looping = false;
+function size() {
+  const k = devicePixelRatio || 1;
+  layers.forEach((g) => {
+    Object.assign(g.canvas, { width: (innerWidth + 2 * PAD) * k, height: (innerHeight + 2 * PAD) * k });
+    Object.assign(g.canvas.style, { width: innerWidth + 2 * PAD + "px", height: innerHeight + 2 * PAD + "px" });
+    g.setTransform(k, 0, 0, k, PAD * k, PAD * k);
+  });
+  dust.forEach((p) => (p.img = sprite(p.s / 2, "#f6cfae", "#e8825f88", 3)));
+  flyDot = sprite(2, "#ffe6b8", "#ffb46a77", 4, 3);
+  drawn = -1;
+}
+function drawDots(t) {
+  const W = innerWidth, H = innerHeight, [gd, gf] = layers, stamp = (g, img, x, y) => g.drawImage(img, x - img.half, y - img.half, img.half * 2, img.half * 2);
+  layers.forEach((g) => g.clearRect(-PAD, -PAD, W + 2 * PAD, H + 2 * PAD));
+  if (body.classList.contains("dust")) for (const p of dust) {
+    const k = ((t + p.w) / p.d) % 1;
+    if (!(gd.globalAlpha = p.o * Math.min(1, k / .15, (1 - k) / .15))) continue;
+    stamp(gd, p.img, p.l * W + p.s / 2 + p.x * W * (k < .5 ? 2 * k : 1 - 2.8 * (k - .5)), p.t * H + p.s / 2 - .48 * H * k);
+  }
+  if (body.classList.contains("fly")) for (const f of fly) {
+    gf.globalAlpha = pulse(((t + f.wp) / f.p) % 1);
+    stamp(gf, flyDot, f.l * W + 2 + f.dx * W * ease(alt((t + f.w) / f.tx)), f.t * H + 2 + f.dy * H * ease(alt((t + f.wy) / f.ty)));
+  }
+}
+function frame() {
+  // Only with film on, and not with reduced motion (then the CSS dots sit still, like everything else).
+  if (still.matches || !body.classList.contains("film") || !["dust", "fly"].some((m) => body.classList.contains(m))) return void (looping = false);
+  requestAnimationFrame(frame);
+  let now = performance.now();
+  now -= now % (1000 / 30); // the clock moves in 1/30 s steps, like film
+  if (now !== drawn) drawDots((drawn = now) / 1000);
+}
+function dots() { if (!looping) { looping = true; requestAnimationFrame(frame); } }
+size();
+dots();
+addEventListener("resize", () => { size(); dots(); });
+still.onchange = dots;
 // Grain: random noise drawn once on a small canvas, then tiled.
 const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), g = c.getContext("2d"), px = g.createImageData(256, 256);
 for (let i = 0; i < px.data.length; i += 4) px.data[i] = px.data[i + 1] = px.data[i + 2] = Math.random() * 255, px.data[i + 3] = 255;

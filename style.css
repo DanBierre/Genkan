@@ -101,6 +101,9 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 @keyframes wx{to{transform:translate3d(var(--dx),0,0)}}
 @keyframes wy{to{transform:translate3d(0,var(--dy),0)}}
 @keyframes pulse{0%,100%{opacity:.1}45%{opacity:1}60%{opacity:.8}}
+/* With film on, a canvas per layer draws the embers and fireflies instead (see app.js), so film has 76 fewer animations to step. */
+#dust canvas, #fly canvas { display: none; }
+@media (prefers-reduced-motion: no-preference) { .film #dust canvas, .film #fly canvas { display: block; } .film #dust i, .film #fly i { display: none; } }
 /* Grain: a noise tile that jumps to a new spot every frame, like film. */
 #grain{inset:-128px;background:var(--grain) 0 0/256px repeat;opacity:.09;mix-blend-mode:overlay;animation:grain .34s steps(1) infinite}
 @keyframes grain{0%{transform:translate3d(0,0,0)}10%{transform:translate3d(-37px,61px,0)}20%{transform:translate3d(83px,-19px,0)}30%{transform:translate3d(-71px,-88px,0)}40%{transform:translate3d(19px,103px,0)}50%{transform:translate3d(-112px,7px,0)}60%{transform:translate3d(56px,47px,0)}70%{transform:translate3d(-9px,-121px,0)}80%{transform:translate3d(97px,88px,0)}90%{transform:translate3d(-64px,33px,0)}}
