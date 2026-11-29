@@ -459,9 +459,12 @@ q.addEventListener("keydown", (e) => {
 });
 clear.onclick = () => { q.value = ""; update(); q.focus(); };
 
+// Horizon's clock sits above the bottom bar, so it moves up when lots of bookmarks wrap onto a second row.
+new ResizeObserver(([e]) => body.style.setProperty("--more-h", e.target.offsetHeight + "px")).observe(document.getElementById("more"));
+
 // --- Hotkeys (only when not typing, and not while the settings menu is open) ---
 document.addEventListener("keydown", (e) => {
-  if (e.target.matches?.("input") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat || e.target.matches?.("input") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) go(shown[e.key - 1].url);

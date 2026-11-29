@@ -138,6 +138,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 }
 #bookmarks a:hover, #bookmarks a:focus-visible { color: var(--accent); }
 #bookmarks a.dim { opacity: .25; }
+#bookmarks span { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 #bookmarks img { display: block; border-radius: 4px; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
 @keyframes arrive { from { opacity: 0; transform: translateY(.4rem); } }
 
@@ -154,6 +155,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-names=never] #bookmarks span { display: none; }
 [data-layout=corner] #bookmarks a, [data-layout=horizon] #bookmarks a { display: flex; flex-direction: column; align-items: center; gap: .45rem; font-size: .78rem; }
 [data-layout=rail].icons #bookmarks span { position: static; transform: none; }
+[data-layout=rail] #bookmarks span { max-width: 20rem; }
 [data-layout=rail].icons #bookmarks a:hover img { transform: none; }
 
 /* Wake: words fade in on mouse or key, out after 12s idle (app.js). */
@@ -169,7 +171,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=wake] #message { font-size: 2.4rem; text-align: center; }
 [data-layout=wake] #search { margin: 2rem 0 2.4rem; }
 [data-layout=wake] #q { text-align: center; font-size: 1.25rem; padding-left: 1.6rem; }
-[data-layout=wake] #bookmarks { display: flex; justify-content: center; gap: 1.6rem; }
+[data-layout=wake] #bookmarks { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem 1.6rem; max-height: calc(66vh - 11rem); overflow-y: auto; scrollbar-width: none; padding-top: .3rem; } /* lots of sites scroll instead of running off the page */
 [data-layout=wake] #bookmarks a { display: flex; flex-direction: column; align-items: center; gap: .45rem; font-size: .8rem; }
 [data-layout=wake] #bookmarks img { width: 1.6rem; height: 1.6rem; }
 [data-layout=wake] #bookmarks a:hover img { transform: translateY(-2px); }
@@ -190,7 +192,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 /* ---------- Layout: rail (quiet column down the left) ---------- */
 [data-layout=rail] #shade { background: linear-gradient(to right, #141416f2 0, #141416b3 24rem, transparent 46rem); }
-[data-layout=rail] main { display: flex; flex-direction: column; justify-content: center; padding-left: 5vw; }
+[data-layout=rail] main { display: flex; flex-direction: column; justify-content: safe center; padding: 4vh 0 4vh 5vw; overflow-y: auto; scrollbar-width: none; }
 [data-layout=rail] #clock, [data-layout=rail] #more { width: 24rem; }
 [data-layout=rail] #clock { display: flex; gap: .8rem; align-items: baseline; font-size: .95rem; }
 [data-layout=rail] #clock b { font-size: 1.15rem; }
@@ -204,15 +206,15 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 /* ---------- Layout: horizon (one line along the bottom) ---------- */
 [data-layout=horizon] #shade { background: linear-gradient(to top, #141416eb 0, #14141680 14vh, transparent 32vh); }
 /* The clock sits bottom right, above the bookmarks, where the shade keeps it readable on bright pictures. */
-[data-layout=horizon] #clock { position: fixed; right: 4.5vw; bottom: calc(6vh + 3.6rem); text-align: right; text-shadow: 0 1px 12px #000a; }
+[data-layout=horizon] #clock { position: fixed; right: 4.5vw; bottom: calc(max(6vh, 4.2rem) + max(3.6rem, var(--more-h, 0px) + 1rem)); text-align: right; text-shadow: 0 1px 12px #000a; }
 [data-layout=horizon] #clock b { font-size: 2.6rem; line-height: 1; }
 [data-layout=horizon] #clock small { display: block; margin-top: .35rem; }
-[data-layout=horizon] #more { position: fixed; left: 4.5vw; right: 4.5vw; bottom: 6vh; display: flex; align-items: center; gap: 3rem; }
+[data-layout=horizon] #more { position: fixed; left: 4.5vw; right: 4.5vw; bottom: max(6vh, 4.2rem); display: flex; align-items: center; gap: 3rem; }
 [data-layout=horizon] #message { font-size: 1.35rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line: a long message trims with … */
 [data-layout=horizon] #search { flex: 0 1 26rem; transition: flex-basis .4s cubic-bezier(.2,.8,.2,1); }
 [data-layout=horizon] #search:focus-within { flex-basis: 36rem; }
 [data-layout=horizon] #q { font-size: 1.05rem; }
-[data-layout=horizon] #bookmarks { margin-left: auto; display: flex; gap: 1.15rem; }
+[data-layout=horizon] #bookmarks { margin-left: auto; min-width: 0; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 1.6rem 1.15rem; }
 [data-layout=horizon] #bookmarks img { width: 1.35rem; height: 1.35rem; }
 [data-layout=horizon] #bookmarks span { bottom: 2rem; }
 
@@ -220,7 +222,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
   * { animation: none !important; transition: none !important; }
   #par, #haze, #dust, #fly { transform: none !important; }
 }
-@media (max-width: 900px) { [data-layout=horizon] #message { display: none; } }
+@media (max-width: 1200px) { [data-layout=horizon] #message { display: none; } }
 
 
 /* ---------- Settings menu (press ,): the page steps back into a frame, settings sit around it ---------- */

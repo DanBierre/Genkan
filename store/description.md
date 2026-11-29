@@ -4,7 +4,7 @@
 Genkan
 
 ## Short description (manifest, 132 characters max)
-A calm new tab: slow night scenes, a search box and your bookmarks. No accounts, no ads, nothing tracked.
+A calm new tab: slow night scenes, a search box and your bookmarks. No accounts, no ads, no analytics.
 
 ## Category
 Workflow & Planning (or Fun, if that suits better)
@@ -42,6 +42,12 @@ Replaces the new tab page with a calm wallpaper, a search box and bookmarks.
 - chrome_url_overrides (newtab): Genkan is a new tab page.
 - host permission suggestqueries.google.com: to show search suggestions while you type in the search box.
 - favicon: to show each bookmark's own site icon, using the icons Chrome has already saved on this computer.
+- topSites (optional, asked for only when you click Import top sites): reads your most-visited sites once, so you can add them as bookmarks. The list stays on this computer.
 
 ## Data use (for the review form)
-Genkan doesn't collect or send any user data to the developer. Tick "does not collect" for every category.
+Genkan doesn't send any user data to the developer. There's no Genkan server.
+
+- Tick **Web history**: the optional top sites import reads your most-visited sites. It's used only to make bookmarks, on this computer.
+- Leave every other category unticked. Search text goes from the browser straight to the search engine the person picked, not to the developer.
+- Tick all three certifications: no selling or transfer of data, no use unrelated to the single purpose, no use for credit or lending.
+- Limited Use statement (paste into the privacy policy field notes if asked): "The use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements."

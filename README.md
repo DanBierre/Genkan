@@ -2,7 +2,7 @@
 
 A calm new tab for Chrome. A slow night scene, a clock, a search box and your bookmarks. That's about it.
 
-No accounts, no ads, nothing tracked. Plain HTML, CSS and JavaScript, with no build step.
+No accounts, no ads, no analytics. Plain HTML, CSS and JavaScript, with no build step.
 
 ![Genkan's new tab: a night scene with the clock, a greeting and the search box](media/hero.png)
 
