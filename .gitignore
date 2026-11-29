@@ -7,3 +7,6 @@ store/wallpapers/
 store/src/
 store/sheet.jpg
 /*.png
+
+# dev only: kept on the PC, never public
+tests/
