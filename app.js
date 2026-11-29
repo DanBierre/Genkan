@@ -60,25 +60,29 @@ function setFont(name, boot) {
   use(f);
   setFont.now = f.name;
   if (!boot) save("font", f.name);
-  // First paint: the text waits (briefly) for its font, so it doesn't show in a stand-in font and then jump.
-  if (boot) {
-    const root = document.documentElement, done = () => root.classList.remove("fontwait");
-    root.classList.add("fontwait");
-    setTimeout(done, 800);
-    (f.link ? new Promise((ok) => { f.link.onload = f.link.onerror = ok; }) : Promise.resolve())
-      .then(() => document.fonts.load(`${f.weight} 1em "${f.name}"`)).then(done, done);
-  }
+  const root = document.documentElement, ready = fontReady(f);
   const apply = () => {
-    document.documentElement.style.setProperty("--font", `"${f.name}"`);
-    document.documentElement.style.setProperty("--weight", f.weight);
+    if (setFont.now !== f.name) return; // a newer pick came in while this one loaded
+    root.style.setProperty("--font", `"${f.name}"`);
+    root.style.setProperty("--weight", f.weight);
   };
-  const m = document.getElementById("menu");
-  if (!m || !document.body.classList.contains("menu") || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
-  // The menu uses the font too: it fades down, the font swaps at the dip, then it fades back.
-  m.classList.remove("fontswap"); void m.offsetWidth; m.classList.add("fontswap");
-  clearTimeout(setFont.a); clearTimeout(setFont.b);
-  setFont.a = setTimeout(apply, 160);
-  setFont.b = setTimeout(() => m.classList.remove("fontswap"), 520);
+  // First paint: the text waits (briefly) for its font, so it doesn't show in a stand-in font and then jump.
+  if (boot) { apply(); root.classList.add("fontwait"); return ready.then(() => root.classList.remove("fontwait")); }
+  // Later picks wait for the font too, so the text swaps once, straight to the new font.
+  ready.then(() => {
+    const m = document.getElementById("menu");
+    if (!m || !document.body.classList.contains("menu") || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+    // The menu uses the font too: it fades down, the font swaps at the dip, then it fades back.
+    m.classList.remove("fontswap"); void m.offsetWidth; m.classList.add("fontswap");
+    clearTimeout(setFont.a); clearTimeout(setFont.b);
+    setFont.a = setTimeout(apply, 160);
+    setFont.b = setTimeout(() => m.classList.remove("fontswap"), 520);
+  });
+}
+// Done when the font can draw, or after 800ms, whichever comes first.
+function fontReady(f) {
+  const css = f.link && !f.link.sheet ? new Promise((ok) => { f.link.addEventListener("load", ok); f.link.addEventListener("error", ok); }) : Promise.resolve();
+  return Promise.race([css.then(() => document.fonts.load(`${f.weight} 1em "${f.name}"`)).catch(() => {}), new Promise((ok) => setTimeout(ok, 800))]);
 }
 setFont(localStorage.font, true);
 
@@ -113,7 +117,7 @@ const WALLS = [
   ...stored("addedWalls", []).map((id) => ({ id })),
 ];
 const every = localStorage.change || CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
-const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : +localStorage.wallIndex || 0) % WALLS.length;
+const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : Math.abs(Math.floor(+localStorage.wallIndex)) || 0) % WALLS.length; // abs: a bad synced value can't go negative
 save("wallIndex", n + 1);
 
 // Tint: one colour grade for every wallpaper. Five colour stops from dark to light,
@@ -249,8 +253,12 @@ async function showWall(i = wallNow) {
   // Glow and twinkle pictures only load when those layers are on.
   const want = (m, x) => w.base && motion.includes(m) && `${w.base}${x}.jpg`;
   const urls = [pic, want("glow", "-glow"), ...["-tw0", "-tw1", "-tw2"].map((x) => want("twinkle", x))];
-  const out = await Promise.all(urls.map((u, k) => u && bake(u, tint, 0, k > 0)));
+  const jobs = urls.map((u, k) => u && bake(u, tint, 0, k > 0));
+  // First view: show the picture as soon as it's tinted. The glow and twinkle layers fill in when they're ready.
+  const first = !$("#scene").classList.contains("lit");
+  const out = first ? [await jobs[0]] : await Promise.all(jobs);
   if (id !== showing) return;
+  if (first) Promise.all(jobs).then((all) => id === showing && all.forEach((u, k) => k && (LAYERS[k].style.backgroundImage = u ? `url("${u}")` : "none")));
   fadeFrom(LAYERS[0].style.backgroundImage);
   LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
   if (w.video) { if (vid.getAttribute("src") !== w.src) vid.src = w.src; }
@@ -316,7 +324,7 @@ function setMotion(list) {
   if (["glow", "twinkle"].some((m) => list.includes(m) && !was.includes(m))) showWall(); // fetch the layer pictures now they're needed
   [...new Set([...MOTIONS, ...list])].forEach((m) => body.classList.toggle(m, list.includes(m)));
   // Film pauses every animation and steps it by hand, so turning it off has to let them run again.
-  if (!list.includes("film")) document.getAnimations().forEach((a) => { if (a._s != null) { a._s = null; a.play(); } });
+  if (!list.includes("film")) document.getAnimations().forEach((a) => { if (a._s != null) { a._s = null; a.currentTime >= a.effect?.getComputedTiming().endTime ? a.finish() : a.play(); } }); // play() would rerun a finished one
   if (!list.includes("parallax")) ["#par", "#haze", "#dust", "#fly"].forEach((id) => ($(id).style.transform = ""));
   requestAnimationFrame(() => dots()); // a frame later: on first run the embers aren't set up yet
 }
@@ -448,8 +456,12 @@ const tick = () => {
   // After dark (9pm to 6am) the picture dims and warms up, unless it's switched off in settings.
   const h = d.getHours();
   if (!body.classList.contains("peek")) body.classList.toggle("night", localStorage.night !== "off" && (h >= 21 || h < 6));
+  clearTimeout(tick.t);
+  tick.t = setTimeout(tick, 60050 - (d % 60000));
 };
-tick(); setInterval(tick, 10000);
+// Each tick lands just after the minute turns, and a tab you come back to catches up at once.
+tick();
+document.addEventListener("visibilitychange", () => !document.hidden && tick());
 
 // --- Wake: words show on mouse or key, hide after 12s idle unless you're typing ---
 let idle;
@@ -533,7 +545,7 @@ function setMode(m) {
 // A bare file name like node.js or setup.exe is a search too.
 const LOCAL = /^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/\S*)?$/i;
 const isUrl = (s) => /^https?:\/\/\S+$/i.test(s) || LOCAL.test(s)
-  || (/^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s) && !/^[^/]+\.(js|jsx|ts|tsx|py|md|json|txt|exe|css|cpp|csv|log)$/i.test(s));
+  || (/^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s) && !/^[^/]+\.(js|jsx|ts|tsx|py|md|json|txt|exe|css|cpp|csv|log|html?|php|rb|java|xml|ya?ml|toml|pdf|png|jpe?g|gif|svg|mp3|mp4|ini|bat|dll|docx|xlsx)$/i.test(s));
 const toHref = (s) => (/^https?:\/\//i.test(s) ? s : (LOCAL.test(s) ? "http://" : "https://") + s); // local servers rarely have https
 const go = (url) => (location.href = url);
 
@@ -553,14 +565,16 @@ const matches = (t) => shown.filter((b) => (b.name + b.url).toLowerCase().includ
 function show(list) {
   items = list.slice(0, 8);
   active = -1;
-  suggest.replaceChildren(...items.map((it) => {
-    const li = document.createElement("li");
-    li.textContent = it.label;
+  suggest.replaceChildren(...items.map((it, i) => {
+    const li = Object.assign(document.createElement("li"), { id: "sg" + i, textContent: it.label });
+    li.setAttribute("role", "option");
     li.onmousedown = (e) => { e.preventDefault(); it.url ? go(it.url) : submit(it.label); };
     return li;
   }));
-  suggest.hidden = !items.length;
+  listOpen(items.length && document.activeElement === q); // a late answer doesn't pop up under a box you've left
+  q.removeAttribute("aria-activedescendant");
 }
+const listOpen = (on) => { suggest.hidden = !on; q.setAttribute("aria-expanded", !!on); };
 
 async function update() {
   const t = q.value.trim();
@@ -588,12 +602,13 @@ async function update() {
 function move(d) {
   if (!items.length) return;
   active = (active + d + items.length + 1) % (items.length + 1) - 1; // -1 = back to what you typed
-  [...suggest.children].forEach((li, i) => li.classList.toggle("on", i === active));
+  [...suggest.children].forEach((li, i) => { li.classList.toggle("on", i === active); li.setAttribute("aria-selected", i === active); });
+  active < 0 ? q.removeAttribute("aria-activedescendant") : q.setAttribute("aria-activedescendant", "sg" + active);
 }
 
 q.addEventListener("input", update);
-q.addEventListener("blur", () => (suggest.hidden = true));
-q.addEventListener("focus", () => (suggest.hidden = !items.length));
+q.addEventListener("blur", () => listOpen(false));
+q.addEventListener("focus", () => listOpen(items.length));
 q.addEventListener("keydown", (e) => {
   if (e.isComposing || e.keyCode === 229) return; // still picking kanji in the IME: Enter confirms the word, it doesn't search
   if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
@@ -615,13 +630,15 @@ new ResizeObserver(([e]) => body.style.setProperty("--more-h", e.target.offsetHe
 // Layout and font need Shift, so someone who just starts typing a word doesn't flip the page about.
 // Any other letter starts a search, and the letter lands in the box.
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.target.closest?.("input,textarea,select,button,[contenteditable]") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
+  // The gear lets keys through (it's focused after the menu closes), but Enter still opens it.
+  if (e.repeat || (e.target.id !== "gear" && e.target.closest?.("input,textarea,select,button,[contenteditable]")) || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(); // so Caps Lock doesn't change what a key does
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
-  else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
+  else if (k === "b" && !e.shiftKey) { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) go(shown[e.key - 1].url);
-  else if (e.key === "L" && e.shiftKey) { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
-  else if (e.key === "F" && e.shiftKey && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name);
-  else if (e.key === "x") {
+  else if (k === "l" && e.shiftKey) { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
+  else if (k === "f" && e.shiftKey && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name);
+  else if (k === "x" && !e.shiftKey) {
     // Two presses within a second, so a stray x doesn't lose the tab.
     if (Date.now() - lastX > 1000) return (lastX = Date.now());
     globalThis.chrome?.tabs ? chrome.tabs.getCurrent((t) => chrome.tabs.remove(t.id)) : window.close();

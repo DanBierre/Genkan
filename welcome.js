@@ -63,7 +63,7 @@
       <p class="lbl">Picture</p><div class="thumbs">${WALLS.slice(0, 8).map((w, i) => `<button class="thumb${pressed(i === wallNow)}" data-wall="${i}" aria-label="Picture ${i + 1}"></button>`).join("")}</div>
       <p class="lbl">Colour</p><div class="seg">${Object.keys(TINTS).map((t) => `<button class="wb${pressed(t === tint)}" data-tint="${t}">${t}</button>`).join("")}</div>`,
     () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and greeting, then choose where they sit on the page.</p>
-      ${FONTS.length ? `<div class="fonts">${FONTS.map((f) => `<button class="font${pressed(f.name === raw("font"))}" data-font="${esc(f.name)}">
+      ${FONTS.length ? `<div class="fonts">${FONTS.map((f) => `<button class="font${pressed(f.name === setFont.now)}" data-font="${esc(f.name)}">
         <b style="font-family:&quot;${esc(f.name)}&quot;;font-weight:${f.weight}">9:41</b><small>${esc(f.name)}</small></button>`).join("")}</div>` : ""}
       <p class="lbl">Layout</p><div class="seg">${LAYOUTS.map((l) => `<button class="wb${pressed(l === body.dataset.layout)}" data-layout="${l}">${cap(l)}</button>`).join("")}</div>`,
   ];
@@ -181,11 +181,12 @@
     save.off = false;
     if (!TEST && !raw("welcomed")) save("welcomed", "1");
     if (done) $("#message").textContent = "You're all set.";
-    if (calm()) return d.remove();
+    if (calm()) return d.remove(), q.focus(); // straight into search, not lost on the page
     // Out of the modal first, so the page works straight away (typing lands in search), then fade.
     d.inert = true;
     d.close();
     d.show();
+    q.focus();
     d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
     setTimeout(() => d.remove(), 320); // a timer, since film mode pauses animations and they never "finish"
   }

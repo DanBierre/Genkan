@@ -109,7 +109,12 @@ async function brandIcons(list) {
     const got = want.filter((b) => d.icons?.[brandSlug(b.url)] && (b.icon = toSvg(d, d.icons[brandSlug(b.url)])));
     if (!got.length) return;
     saveBookmarks();
-    if (body.classList.contains("menu") && M.tab === "Bookmarks") render();
+    if (!body.classList.contains("menu") || M.tab !== "Bookmarks") return;
+    // Redraw without pulling focus away: skip while you're typing, else keep focus on the same button.
+    const a = document.activeElement;
+    if (a?.matches("#menu input, #menu textarea")) return;
+    const at = menu.contains(a) && [...a.attributes].find((x) => x.name.startsWith("data-"));
+    render(at ? `[${at.name}="${CSS.escape(at.value)}"]` : undefined);
   } catch { /* offline: the favicon stays */ }
 }
 const ICON_NAMES = {}; // search result picture → "set:name", for the hover title
@@ -164,7 +169,7 @@ function draw() {
       <section class="iconpick"><h3>Icon</h3>${seg("Look", "bmcol", [["all", "Default"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}
       <form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
       <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found, " found")}</section>`
-      : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
+      : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", M.addLink || "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input(`name="bname"${M.addName ? ' data-own="1"' : ""}`, "Name (fills in from the link)", M.addName || "")}
         ${bmLine}<button>Add it</button></form></section>`
       : `<section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
         ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
@@ -294,7 +299,7 @@ function toggle(open = !body.classList.contains("menu")) {
     q.blur();
     M.msg = M.fontMsg = "";
     render(`[data-tab="${M.tab}"]`);
-  } else $("#gear").focus(); // back where you came from, so Tab carries on from the gear
+  } else { M.sure = null; M.rm = false; $("#gear").focus(); } // back where you came from, so Tab carries on from the gear
   wake();
 }
 
@@ -652,11 +657,13 @@ function fontFound(name) {
 }
 menu.addEventListener("submit", async (e) => {
   e.preventDefault();
+  M.favMsg = "";
   if (e.target.classList.contains("addbm")) {
     const f = e.target.elements, url = toUrl(f.link.value.trim());
-    if (!url) { Object.assign(M, { bmMsg: BAD_LINK, bmBad: true }); return render('[name="link"]'); }
+    const no = !url ? BAD_LINK : CONFIG.bookmarks.some((b) => b.url === url) ? "That one's already in your bookmarks." : "";
+    if (no) { Object.assign(M, { bmMsg: no, bmBad: true, addLink: f.link.value, addName: f.bname.value }); return render('[name="link"]'); } // keeps what you typed
     CONFIG.bookmarks.push({ name: f.bname.value.trim() || siteName(url), url });
-    Object.assign(M, { bmMsg: "Added. Change its name or icon here.", bmBad: false });
+    Object.assign(M, { bmMsg: "Added. Change its name or icon here.", bmBad: false, addLink: "", addName: "" });
     saveBookmarks();
     brandIcons(CONFIG.bookmarks.slice(-1));
     return pickBm(CONFIG.bookmarks.length - 1);
@@ -666,7 +673,7 @@ menu.addEventListener("submit", async (e) => {
     return t && findIcons(t, ".iconsearch input");
   }
   const text = e.target.f.value.replace(/["'\\;{}<>]/g, "").trim(); // a font name never needs these, and they could break out of the CSS
-  if (!text) return;
+  if (!text) { Object.assign(M, { fontMsg: "Type a font name first.", fontBad: true }); return render(".addfont input"); }
   const f = loadFont(text), i = FONTS.findIndex((x) => x.name === f.name);
   if (i >= 0 && FONTS[i].weight === f.weight) setFont(f.name);
   else { // a new font, or one you have in a new weight ("Inter:700")

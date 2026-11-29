@@ -6,7 +6,7 @@ html { font-size: 112.5%; } /* every size below is in rem, so this one line scal
 body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weight); }
 
 /* ---------- Living wallpaper. Transform and opacity only, so the GPU does the work. ---------- */
-#par, #haze, #dust { position: fixed; transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
+#par, #haze, #dust, #fly { position: fixed; transition: transform 1.4s cubic-bezier(.2,.8,.2,1); }
 #par { inset: -40px; }
 /* Opening: the first picture comes up from black once it's ready (body data-load, picked in the menu).
    Animations, not transitions, so film mode steps them at 30fps. Reduced motion skips straight to .lit. */
@@ -146,6 +146,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
   animation: arrive .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 40ms + 150ms);
 }
 #bookmarks a:hover, #bookmarks a:focus-visible { color: var(--accent); }
+#bookmarks a:focus-visible { outline: 1px solid var(--accent); outline-offset: 5px; border-radius: 6px; }
 #bookmarks a.dim { opacity: .25; }
 #bookmarks span { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 #bookmarks img { display: block; border-radius: 4px; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
@@ -195,7 +196,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=corner] #message { font-size: 1.55rem; margin-top: 2.4rem; }
 [data-layout=corner] #search { margin: 1.1rem 0 1.6rem; }
 [data-layout=corner] #suggest, [data-layout=horizon] #suggest { top: auto; bottom: calc(100% + .4rem); }
-[data-layout=corner] #bookmarks { display: flex; gap: 1.3rem; }
+[data-layout=corner] #bookmarks { display: flex; flex-wrap: wrap; gap: 1.1rem 1.3rem; }
 [data-layout=corner] #bookmarks img { width: 1.5rem; height: 1.5rem; }
 
 /* ---------- Layout: rail (quiet column down the left) ---------- */
@@ -229,13 +230,14 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
   #par, #haze, #dust, #fly { transform: none !important; }
+  #fly b { opacity: .5; } /* the pulse is off, so they rest at half glow */
 }
 @media (max-width: 1200px) { [data-layout=horizon] #message { display: none; } }
 
 
 /* ---------- Settings menu (press ,): the page steps back into a frame, settings sit around it ---------- */
 /* #stage holds the whole page. When it shrinks, its fixed layers shrink with it. */
-#stage { position: fixed; inset: 0; overflow: hidden; transform-origin: 0 0; transition: transform .6s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+#stage { position: fixed; inset: 0; overflow: hidden; transform-origin: 0 0; border-radius: 0; box-shadow: 0 0 0 0 #efece400; transition: transform .6s cubic-bezier(.2,.8,.2,1), border-radius .6s, box-shadow .6s; will-change: transform; }
 .menu #stage { transform: translate(4vw, 11vh) scale(.66); border-radius: 6px; box-shadow: 0 0 0 1.6px #efece433; cursor: pointer; }
 .menu #stage > * { pointer-events: none; }
 .menu #bookmarks a { pointer-events: auto; cursor: default; }

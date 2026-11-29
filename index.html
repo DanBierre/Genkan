@@ -28,9 +28,9 @@
       <div id="more">
         <h1 id="message" dir="auto"></h1>
         <div id="search">
-          <input id="q" dir="auto" autocomplete="off" spellcheck="false" aria-label="Search">
+          <input id="q" role="combobox" aria-controls="suggest" aria-autocomplete="list" aria-expanded="false" dir="auto" autocomplete="off" spellcheck="false" aria-label="Search">
           <button id="clear" aria-label="Clear" hidden>×</button>
-          <ul id="suggest" hidden></ul>
+          <ul id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
         </div>
         <nav id="bookmarks"></nav>
       </div>
