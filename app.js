@@ -184,35 +184,93 @@ let wallNow = n, showing = 0;
 async function srcOf(w) {
   if (!w.src) {
     const blob = await idb("readonly", (s) => s.get(w.id)).catch(() => null);
-    if (blob) w.src = URL.createObjectURL(blob);
+    if (blob) Object.assign(w, { src: URL.createObjectURL(blob), video: blob.type.startsWith("video/") });
   }
   return w.src;
 }
+// A video's first moment as a picture, for the strip, the colour swatches and the check when one is added.
+// Null if the browser can't play the video. A failed try isn't kept, so it's tried again next time.
+const MAX_VIDEO = 50 * 1024 * 1024;
+function stillOf(w) {
+  return (w.still ??= (async () => {
+    const v = Object.assign(document.createElement("video"), { muted: true, preload: "auto" });
+    try {
+      v.src = await srcOf(w);
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 8000); });
+      v.currentTime = Math.min(.1, v.duration / 2 || 0);
+      await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 2000); });
+      const k = Math.min(1, 1920 / v.videoWidth), c = Object.assign(document.createElement("canvas"), { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
+      if (!c.width || !c.height) throw 0;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      return URL.createObjectURL(await new Promise((ok) => c.toBlob(ok, "image/jpeg", .85)));
+    } finally { v.removeAttribute("src"); v.load(); } // let go of the file
+  })().catch(() => { delete w.still; return null; }));
+}
+const vid = $("#vid");
+// The video only plays while you can see it, and never with reduced motion on (the still frame shows instead).
+function syncVid() {
+  const go = body.classList.contains("isvid") && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  go ? vid.play().catch(() => {}) : vid.pause();
+}
+document.addEventListener("visibilitychange", syncVid);
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", syncVid);
+// A saved video that won't play any more falls back to the first picture, not a black page.
+vid.addEventListener("error", () => { if (WALLS[wallNow]?.video && vid.hasAttribute("src")) showWall(0); });
+// The tint can't be baked into a moving picture, so a video gets it live: an SVG filter turns each pixel to
+// its brightness, then looks that up in the same colour table the pictures are baked with.
+function vidTint() {
+  const stops = TINTS[tint];
+  if (!stops) return (vid.style.filter = "");
+  const t = lutOf(stops), at = [...Array(16).keys()].map((i) => i * 16).concat(255);
+  const row = ".2109 .7148 .0742 0 0 ";
+  const fn = (ch, c) => `<feFunc${ch} type="table" tableValues="${at.map((v) => (t[v * 3 + c] / 255).toFixed(3)).join(" ")}"/>`;
+  let f = $("#vtint");
+  if (!f) document.body.insertAdjacentHTML("beforeend", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vtint" color-interpolation-filters="sRGB"></filter></svg>`), (f = $("#vtint"));
+  f.innerHTML = `<feColorMatrix type="matrix" values="${row.repeat(3)}0 0 0 1 0"/><feComponentTransfer>${fn("R", 0)}${fn("G", 1)}${fn("B", 2)}</feComponentTransfer>`;
+  vid.style.filter = "url(#vtint)";
+}
+// What a wallpaper looks like as a picture: itself, or a video's still frame.
+const picOf = async (w) => (await srcOf(w)) && (w.video ? stillOf(w) : w.src);
 async function showWall(i = wallNow) {
   const w = WALLS[i], id = ++showing;
   if (!w) return;
   wallNow = i;
+  // A video goes straight on, with no picture under it, so a new tab doesn't wait for a still frame.
   if (!(await srcOf(w))) return i ? showWall(0) : undefined;
+  const pic = !w.video && w.src;
   // Glow and twinkle pictures only load when those layers are on.
   const want = (m, x) => w.base && motion.includes(m) && `${w.base}${x}.jpg`;
-  const urls = [w.src, want("glow", "-glow"), ...["-tw0", "-tw1", "-tw2"].map((x) => want("twinkle", x))];
+  const urls = [pic, want("glow", "-glow"), ...["-tw0", "-tw1", "-tw2"].map((x) => want("twinkle", x))];
   const out = await Promise.all(urls.map((u, k) => u && bake(u, tint, 0, k > 0)));
   if (id !== showing) return;
   fadeFrom(LAYERS[0].style.backgroundImage);
   LAYERS.forEach((l, k) => (l.style.backgroundImage = out[k] ? `url("${out[k]}")` : "none"));
+  if (w.video) { if (vid.getAttribute("src") !== w.src) vid.src = w.src; }
+  else if (vid.hasAttribute("src")) { vid.removeAttribute("src"); vid.load(); }
+  body.classList.toggle("isvid", !!w.video);
+  vidTint();
+  syncVid();
   const scene = $("#scene");
   if (!scene.classList.contains("lit")) {
-    const img = new Image();
-    img.src = out[0];
-    await img.decode().catch(() => {}); // wait until it can paint, so the fade starts on the picture, not on black
-    scene.classList.add("lit");
+    // Wait until it can paint, so the fade starts on the picture, not on black.
+    if (w.video) await new Promise((ok) => { vid.readyState >= 2 ? ok() : vid.addEventListener("loadeddata", ok, { once: true }); setTimeout(ok, 3000); });
+    else { const img = new Image(); img.src = out[0]; await img.decode().catch(() => {}); }
+    if (id === showing) scene.classList.add("lit"); // a newer call lights it otherwise
   }
 }
 // A new tint or picture fades in: a copy of the old picture sits on top and fades away.
+// For a video, the copy is the frame on screen right now, with its tint.
 function fadeFrom(old) {
-  if (!old || old === "none" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const ghost = Object.assign(document.createElement("div"), { className: "ghost" });
-  ghost.style.backgroundImage = old;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let ghost;
+  if (body.classList.contains("isvid") && vid.readyState >= 2) {
+    ghost = Object.assign(document.createElement("canvas"), { className: "ghost", width: vid.videoWidth, height: vid.videoHeight });
+    ghost.getContext("2d").drawImage(vid, 0, 0);
+    Object.assign(ghost.style, { width: "100%", height: "100%", objectFit: "cover", filter: vid.style.filter });
+  } else if (old && old !== "none") {
+    ghost = Object.assign(document.createElement("div"), { className: "ghost" });
+    ghost.style.backgroundImage = old;
+  } else return;
   LAYERS[0].after(ghost);
   ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, easing: "ease-in-out", fill: "forwards" });
   setTimeout(() => ghost.remove(), 1300); // a timer, since film mode pauses animations and they never "finish"
@@ -222,10 +280,11 @@ function setTint(name) {
   save("tint", name);
   return showWall();
 }
-async function addWall(file) {
+// `w` can come ready-made, like a video already checked with stillOf, so its still frame is kept.
+async function addWall(file, w = { src: URL.createObjectURL(file), video: file.type.startsWith("video/") }) {
   const id = await idb("readwrite", (s) => s.add(file));
   save("addedWalls", JSON.stringify([...stored("addedWalls", []), id]));
-  WALLS.push({ id, src: URL.createObjectURL(file) });
+  WALLS.push(Object.assign(w, { id }));
   return showWall(WALLS.length - 1);
 }
 showWall();

@@ -97,7 +97,7 @@ function draw() {
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
     .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
   const reset = `<section class="reset"><div class="btns"><button data-reset="1" class="danger">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset everything</button></div><p>Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.</p>
-    <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button></div><p>Keep your settings and added pictures, or move them to another browser. Settings already follow you to any computer where you're signed in to Chrome.</p>
+    <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button></div><p>Keep your settings and added pictures, or move them to another browser. Settings already follow you to any computer where you're signed in to Chrome. Videos stay in this browser and aren't in the file.</p>
     <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p>${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}</section>`;
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
@@ -208,12 +208,13 @@ async function findIcons(text, focus) {
 // Thumbnails get the tint baked in too, so the strip matches the page.
 function paintStrip() {
   menu.querySelectorAll("[data-wall]").forEach(async (b) => {
-    const src = await srcOf(WALLS[b.dataset.wall]);
+    const w = WALLS[b.dataset.wall], src = await picOf(w);
+    b.classList.toggle("vid", !!w.video);
     if (src) b.style.backgroundImage = `url("${await bake(src, tint, 256)}")`;
   });
   // Colour swatches: the current picture in each colour.
   menu.querySelectorAll("[data-tile]").forEach(async (b) => {
-    const src = await srcOf(WALLS[wallNow]);
+    const src = await picOf(WALLS[wallNow]);
     if (src) b.querySelector(".pic").style.backgroundImage = `url("${await bake(src, b.dataset.tile, 320)}")`;
   });
 }
@@ -354,7 +355,7 @@ const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.
 async function saveBackup() {
   const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
   const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
-  const walls = (await Promise.all(blobs.filter(Boolean).map(asDataUrl))).filter(Boolean); // a picture that can't be read is left out
+  const walls = (await Promise.all(blobs.filter((b) => b?.type.startsWith("image/")).map(asDataUrl))).filter(Boolean); // videos are too big for a file like this, and a picture that can't be read is left out
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings, walls }, null, 2)], { type: "application/json" }));
   a.download = `genkan-settings-${new Date().toISOString().slice(0, 10)}.json`;
@@ -385,7 +386,7 @@ loadBackup.addEventListener("change", async () => {
     await saveBackup();
     // Pictures: add any this browser doesn't have yet. Each one is saved as soon as it's in, so one that fails part way doesn't lose the ones before it.
     if (walls.length) {
-      const have = new Set(await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (st) => st.get(id)).then((b) => b && asDataUrl(b)).catch(() => null))));
+      const have = new Set(await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (st) => st.get(id)).then((b) => b?.type.startsWith("image/") && asDataUrl(b)).catch(() => null))));
       const ids = stored("addedWalls", []);
       try {
         for (const w of walls.filter((w) => !have.has(w))) { const blob = await (await fetch(w)).blob(); ids.push(await idb("readwrite", (st) => st.add(blob))); }
@@ -543,10 +544,16 @@ pick.addEventListener("change", async () => {
   const f = pick.files[0];
   pick.value = "";
   if (!f) return;
-  if (!f.type.startsWith("image/")) say("That file isn't a picture. Try a JPG or PNG.", true);
+  const isVid = /^video\/(mp4|webm)$/.test(f.type), bad = "That file isn't a picture or video. Try a JPG, PNG or MP4.";
+  if (!isVid && !f.type.startsWith("image/")) say(bad, true);
+  else if (isVid && f.size > MAX_VIDEO) say("That video's over 50 MB. Try a shorter clip.", true);
   else {
+    // A video Chrome can't play (some phone formats) is turned away here, before it's saved.
+    const w = isVid && { src: URL.createObjectURL(f), video: true };
+    if (w) { say("Checking the video…"); render('[data-add="1"]'); }
+    if (w && !(await stillOf(w))) { URL.revokeObjectURL(w.src); say(bad, true); render('[data-add="1"]'); return; }
     try {
-      await addWall(f);
+      await addWall(f, w || undefined);
       save("wallIndex", WALLS.length);
       say("Added. It's saved in this browser, so it'll be here next time.");
     } catch { say("Couldn't save that picture. The browser might be out of room.", true); }

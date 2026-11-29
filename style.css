@@ -44,6 +44,9 @@ body { font-family: var(--font), system-ui, sans-serif; font-weight: var(--weigh
 #menu .loads [data-load=stars]:hover svg { animation: in-rise 2s cubic-bezier(.4,0,.2,1); }
 @keyframes in-rise { from { --rise: 0%; } to { --rise: 140%; } }
 #wall, #glow, .tw, .ghost { position: absolute; inset: 0; background: center / cover no-repeat; }
+/* Your own video plays inside the picture layer, so openings, drift and the mouse move it like a picture. */
+#vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.isvid #vid { display: block; }
 #glow, .tw { mix-blend-mode: screen; opacity: 0; display: none; } /* off layers cost nothing to blend */
 .glow #glow, .twinkle .tw { display: block; }
 .glow #glow { animation: breathe 7s ease-in-out infinite alternate; }
@@ -262,6 +265,9 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .strip { display: flex; gap: .7rem; overflow-x: auto; padding: .4rem .1rem .5rem; scrollbar-width: none; }
 #menu .strip button { flex: none; width: 7rem; aspect-ratio: 16/10; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .6; transition: opacity .2s, transform .3s var(--ease); }
 #menu .strip button:hover { opacity: .9; }
+/* A video in the strip: its still frame with a small play mark in the corner. */
+#menu .strip button.vid { position: relative; }
+#menu .strip button.vid::after { content: ""; position: absolute; left: .45rem; bottom: .4rem; border: .3rem solid transparent; border-left: .48rem solid #efece4d9; border-right: 0; filter: drop-shadow(0 1px 1px #0009); }
 #menu .strip button[aria-pressed=true] { opacity: 1; transform: translateY(-.35rem); box-shadow: 0 2px 0 0 var(--accent), 0 .55rem 0 -.35rem var(--accent); }
 #menu .strip .add { opacity: 1; background: none; box-shadow: inset 0 0 0 1px #efece430; color: var(--soft); font-size: .8rem; }
 #menu .strip .add:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece470; }
