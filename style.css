@@ -447,8 +447,8 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 /* Size: the page's 18px type is right for the clock and words, but too big for a settings panel next to a shrunk preview. */
 /* Wider screens have room, so the words grow back. */
-/* One size on every screen: quieter than the page, but .66 read too small on wide screens. */
-#menu .top > *, #menu .side > *, #menu .under > * { zoom: .77; }
+/* One size on every screen (sizes are in rem, so no screen shrinks it). */
+#menu .top > *, #menu .side > *, #menu .under > * { zoom: 1.02; }
 
 /* Picking a font: the menu fades down, the new font goes in at the dip, then it fades back. */
 @keyframes font-swap { 30% { opacity: .15; } }
