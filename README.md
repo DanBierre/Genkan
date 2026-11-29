@@ -21,6 +21,7 @@ No accounts, no ads, no analytics. Plain HTML, CSS and JavaScript, with no build
 - [Install](#install)
 - [Make it yours](#make-it-yours)
 - [Privacy](#privacy)
+- [Contributing](#contributing)
 
 ## Pictures and tints
 
@@ -110,3 +111,16 @@ From the Chrome Web Store (coming soon), or load it yourself:
 ## Privacy
 
 No accounts, ads or analytics. Your settings stay in your browser, and Chrome sync carries them to your other computers. A few things do go out, like search suggestions and site icons, and the [privacy policy](store/privacy.md) lists them all.
+
+## Contributing
+
+Pull requests are welcome. Genkan is pretty much done, so there's no roadmap, but if you've made something you reckon others would like, send it over.
+
+A few things to keep it the way it is:
+
+- **Keep it plain.** HTML, CSS and JavaScript, no build step and no new libraries.
+- **Keep it calm.** Nothing that flashes, nags or tracks anyone.
+- **Try it first.** Load it with **Load unpacked**, open a few tabs and run `node --test`.
+- **Small is good.** One change per pull request is easier to look over.
+
+Found a bug? Open an issue and I'll have a look when I can, no promises on how fast.
