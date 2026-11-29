@@ -6,9 +6,9 @@ Genkan is a new tab page for Chrome. It doesn't have accounts, ads or analytics,
 
 ## Where your things are kept
 
-Your settings, the bookmarks you add, the pictures you upload and the fonts you add are all saved in your browser (in localStorage and IndexedDB).
+Your settings, the bookmarks you add, the pictures and videos you upload and the fonts you add are all saved in your browser (in localStorage and IndexedDB).
 
-Your settings and bookmarks also go to Chrome's own sync storage, so they follow you to other computers where you're signed in to Chrome. Google carries them, through your Google account, the same way Chrome syncs your own bookmarks. If Chrome sync is off, they stay on this computer. The pictures you upload and your own tab icon never leave this computer.
+Your settings and bookmarks also go to Chrome's own sync storage, so they follow you to other computers where you're signed in to Chrome. Google carries them, through your Google account, the same way Chrome syncs your own bookmarks. If Chrome sync is off, they stay on this computer. The pictures and videos you upload and your own tab icon never leave this computer.
 
 When you click **Save to a file**, Genkan saves a backup file to your downloads folder. It only does this when you ask it to, or just before a reset or a load, so you've got a copy.
 

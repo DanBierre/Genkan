@@ -17,7 +17,7 @@ That's about it. No news feed, no to-do list, nothing yelling at you.
 
 What you get:
 • Eight night scenes with gentle motion (glow, twinkle, haze, fireflies, the odd meteor)
-• Add your own pictures too
+• Add your own pictures or short videos too
 • Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi
 • Bookmarks as tidy icons. Press 1 to 9 to open one, or b to search them
 • Six colour tints and a dim, warmer look at night
@@ -28,7 +28,7 @@ What you get:
 
 Keys: , opens settings, Space jumps to search, Shift L changes the layout, Shift F changes the font.
 
-Privacy: no accounts, ads or analytics. Your settings and bookmarks follow you through Chrome sync, if you've got it on, and your pictures stay on your computer. The privacy policy lists the few things that do go out (like search suggestions and site icons).
+Privacy: no accounts, ads or analytics. Your settings and bookmarks follow you through Chrome sync, if you've got it on, and your pictures and videos stay on your computer. The privacy policy lists the few things that do go out (like search suggestions and site icons).
 
 The night scenes are original, made for Genkan.
 
@@ -41,7 +41,7 @@ Replaces the new tab page with a calm wallpaper, a search box and bookmarks.
 ## Permission reasons (for the review form)
 - chrome_url_overrides (newtab): Genkan is a new tab page.
 - host permission suggestqueries.google.com: to show search suggestions while you type in the search box.
-- storage: to save your settings and bookmarks, and to sync them across your computers through Chrome sync. Your own pictures are kept on this computer only.
+- storage: to save your settings and bookmarks, and to sync them across your computers through Chrome sync. Your own pictures and videos are kept on this computer only.
 - favicon: to show each bookmark's own site icon, using the icons Chrome has already saved on this computer.
 - topSites (optional, asked for only when you click Import top sites): reads your most-visited sites once, so you can add them as bookmarks. The list stays on this computer.
 
