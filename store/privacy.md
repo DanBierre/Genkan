@@ -23,6 +23,7 @@ Some features ask other websites for things. These requests come straight from y
 | Opening a bookmark to edit it in the menu | DuckDuckGo's icon service, and the bookmarked site itself | The address of the bookmarked site |
 | Pasting a picture link as an icon | The site the link points to | The link |
 | Icon search in the menu | Iconify (api.iconify.design) | The word you search for |
+| Adding a bookmark (to find the site's logo) | Iconify (api.iconify.design) | The site's short name, like "youtube" |
 | Google fonts (when one is picked, on every new tab) | Google Fonts (fonts.googleapis.com and fonts.gstatic.com) | The name of the font being loaded |
 
 Each of these sees your IP address, like any website does. Their own privacy policies cover what they do with it.
