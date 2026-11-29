@@ -9,7 +9,7 @@ import json, pathlib, re, zipfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
 store = root / "store"
-FILES = {f: root / f for f in ["index.html", "app.js", "menu.js", "style.css", "icon.svg", "firstrun.js", "welcome.js"]}
+FILES = {f: root / f for f in ["index.html", "app.js", "menu.js", "style.css", "icon.svg", "firstrun.js", "sync.js", "welcome.js"]}
 FILES["config.js"] = store / "config.js"
 FOLDERS = {"icons": root / "icons", "fonts": root / "fonts", "wallpapers": store / "wallpapers"}
 

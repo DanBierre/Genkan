@@ -6,7 +6,7 @@
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
-  "permissions": ["favicon"],
+  "permissions": ["favicon", "storage"],
   "optional_permissions": ["topSites"],
   "host_permissions": [
     "https://suggestqueries.google.com/*"

@@ -18,9 +18,13 @@ document.title = CONFIG.title;
 $("#message").textContent = CONFIG.message;
 // Saves a setting (null removes it). When the browser's storage is full the change still shows,
 // it just isn't kept, and the settings menu says so (save.full).
+// save.off: the ?welcome test shows picks live but keeps nothing. save.after: told when a key really changed (sync).
 function save(k, v) {
+  if (save.off) return;
+  const was = localStorage.getItem(k);
   try { v == null ? localStorage.removeItem(k) : (localStorage[k] = v); }
-  catch { save.full = true; }
+  catch { return void (save.full = true); }
+  if (localStorage.getItem(k) !== was) save.after?.(k);
 }
 // Fonts: a file in /fonts, or a Google Font. Each Google Font gets its own link, so a name Google
 // doesn't know only fails by itself, and then the font installed on this PC with that name is used instead.

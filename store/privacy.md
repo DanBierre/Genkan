@@ -4,9 +4,11 @@ Last updated: 29 November 2026
 
 Genkan is a new tab page for Chrome. It doesn't have accounts, ads or analytics, and I don't collect anything about you. There's no Genkan server, so nothing gets sent to me.
 
-## What stays on your computer
+## Where your things are kept
 
-Your settings, the bookmarks you add, the pictures you upload and the fonts you add are all saved in your browser (in localStorage and IndexedDB). They never leave your computer.
+Your settings, the bookmarks you add, the pictures you upload and the fonts you add are all saved in your browser (in localStorage and IndexedDB).
+
+Your settings and bookmarks also go to Chrome's own sync storage, so they follow you to other computers where you're signed in to Chrome. Google carries them, through your Google account, the same way Chrome syncs your own bookmarks. If Chrome sync is off, they stay on this computer. The pictures you upload and your own tab icon never leave this computer.
 
 When you click **Save to a file**, Genkan saves a backup file to your downloads folder. It only does this when you ask it to, or just before a reset or a load, so you've got a copy.
 
@@ -28,7 +30,7 @@ Bookmark icons on the page come from Chrome's own saved site icons, on your comp
 
 ## Permissions
 
-Genkan replaces your new tab page. It asks for access to suggestqueries.google.com so it can show search suggestions, and for Chrome's saved site icons (the "favicon" permission) so your bookmarks show their own icons. It doesn't read your tabs or the pages you visit.
+Genkan replaces your new tab page. It asks for access to suggestqueries.google.com so it can show search suggestions, for Chrome's saved site icons (the "favicon" permission) so your bookmarks show their own icons, and for Chrome's sync storage (the "storage" permission) so your settings follow you to your other computers. It doesn't read your tabs or the pages you visit.
 
 If you click **Import top sites**, Genkan asks Chrome for one more permission ("topSites") to read the list of sites you visit most. It reads that list once, right then, and adds up to 8 of them as bookmarks. You can remove any you don't want. The list stays on your computer and is never sent anywhere. Genkan doesn't read your full browsing history.
 

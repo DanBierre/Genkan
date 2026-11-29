@@ -1,9 +1,11 @@
 // First-open welcome: three short steps over the wallpaper (sites, picture, type). Shows once, only for
-// someone with no saved settings. ?welcome shows it anyway for testing, and then never saves "welcomed".
+// someone with no saved settings. ?welcome shows it anyway for testing, and keeps none of its picks.
 // Every pick goes through the page's own setters and keys, so the settings menu shows it straight away.
-(() => {
+(async () => {
   const TEST = new URLSearchParams(location.search).has("welcome");
   if (!FIRST_RUN && !TEST) return;
+  if (!TEST && await syncReady) return; // settings came from another computer, and the tab is reloading with them
+  if (TEST) save.off = true;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -90,7 +92,10 @@
       col.classList.add("wait");
       col.querySelectorAll("button").forEach((b) => (b.disabled = true));
       const sites = await askTopSites().catch(() => null);
-      if (closed) return;
+      if (closed) { // a yes that came after the welcome closed still counts
+        if (sites?.length && !TEST) { CONFIG.bookmarks = sites; saveBookmarks(); }
+        return;
+      }
       col.classList.remove("wait");
       if (sites?.length) {
         state.list = sites;
@@ -134,6 +139,11 @@
   function keys(e) {
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); return close(false); }
+    if (e.keyCode === 229 && !e.isComposing) { // first key of an IME (Japanese and so on): let it compose in search
+      close(false);
+      setMode("web");
+      return q.focus();
+    }
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (e.key.length === 1 && e.key !== " ") { // typing to search: the welcome gets out of the way
       e.preventDefault();
@@ -156,6 +166,7 @@
     closed = true;
     removeEventListener("keydown", keys, true);
     removeEventListener("storage", other);
+    save.off = false;
     if (!TEST && !raw("welcomed")) save("welcomed", "1");
     if (done) $("#message").textContent = "You're all set.";
     if (calm()) return d.remove();

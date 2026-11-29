@@ -97,7 +97,7 @@ function draw() {
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
     .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
   const reset = `<section class="reset"><div class="btns"><button data-reset="1" class="danger">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset everything</button></div><p>Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.</p>
-    <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button></div><p>Keep your settings and added pictures, or move them to another browser.</p>
+    <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button></div><p>Keep your settings and added pictures, or move them to another browser. Settings already follow you to any computer where you're signed in to Chrome.</p>
     <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p>${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}</section>`;
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
@@ -150,7 +150,7 @@ function draw() {
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
     return side(panel)
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
-        `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button class="add" data-import="1">Import top sites</button>` : ""}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
+        `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button class="add" data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
   }
   if (t === "Shortcuts") {
     const says = Object.fromEntries(KEYS);
@@ -280,7 +280,7 @@ menu.addEventListener("click", (e) => {
   if (d.reset) {
     M.sure = { text: "Sure? Everything goes back to the start, bookmarks too. A backup saves to your downloads first, just in case.", yes: "Yes, reset", go: async () => {
       await saveBackup();
-      SETTINGS.filter((k) => k !== "fonts").forEach((k) => localStorage.removeItem(k));
+      SETTINGS.filter((k) => k !== "fonts").forEach((k) => save(k, null)); // through save, so sync hears about it
       setTimeout(() => location.reload(), 300); // give the backup download a moment to start
     } };
     return render('[data-sure="no"]');
@@ -393,6 +393,7 @@ loadBackup.addEventListener("change", async () => {
     try {
       SETTINGS.forEach((k) => localStorage.removeItem(k));
       Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v));
+      SETTINGS.forEach((k) => save.after?.(k)); // sync sends the file's settings, not the old ones
     } catch {
       localStorage.clear();
       before.forEach(([k, v]) => save(k, v)); // these fitted before, so they fit again
@@ -411,8 +412,15 @@ function saveBookmarks() {
 }
 // Chrome shows its own yes/no box (none if already granted). Adds after the user's own, skips hosts already there.
 async function importTop() {
-  const sites = await askTopSites();
-  if (!sites) Object.assign(M, { bmMsg: "Chrome said no, so these can't come in.", bmBad: true });
+  if (M.importing) return; // a second click while Chrome is still asking would import twice
+  Object.assign(M, { importing: true, bmMsg: "" });
+  render('[data-import="1"]');
+  let sites;
+  try { sites = await askTopSites(); }
+  catch { sites = undefined; }
+  M.importing = false;
+  if (sites === undefined) Object.assign(M, { bmMsg: "Couldn't read your top sites. Try again in a moment.", bmBad: true });
+  else if (!sites) Object.assign(M, { bmMsg: "Chrome said no, so these can't come in.", bmBad: true });
   else if (!sites.length) Object.assign(M, { bmMsg: "Chrome doesn't have any top sites yet.", bmBad: false });
   else {
     const r = mergeSites(CONFIG.bookmarks, sites);
@@ -621,11 +629,10 @@ menu.addEventListener("submit", async (e) => {
 
 // Settings changed in another Genkan tab: reload this one, so it can't later save its old copy over them.
 // A tab you can see waits until you leave it. wallIndex is left out, or every new tab would reload the rest.
+// Sync (sync.js) uses refreshSoon too, for changes from another computer.
 let stale = false;
-addEventListener("storage", (e) => {
-  if (![...SETTINGS, "addedWalls"].includes(e.key)) return;
-  if (document.hidden) location.reload(); else stale = true;
-});
+function refreshSoon() { if (document.hidden) location.reload(); else stale = true; }
+addEventListener("storage", (e) => [...SETTINGS, "addedWalls"].includes(e.key) && refreshSoon());
 document.addEventListener("visibilitychange", () => stale && document.hidden && location.reload());
 
 document.addEventListener("keydown", (e) => {

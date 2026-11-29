@@ -66,7 +66,7 @@ Add, rename, reorder and remove them in settings. No file editing needed. Icons 
 
 Press `,` to open the settings. Every change previews live, so you can see it before you commit. Picks save in your browser and win over `config.js`.
 
-Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. You can also back up your settings to a file and load them on another computer.
+Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Your settings follow you to any computer where you're signed in to Chrome. You can also back them up to a file.
 
 ![Flicking through each section of the settings](media/menu.gif)
 
@@ -109,4 +109,4 @@ From the Chrome Web Store (coming soon), or load it yourself:
 
 ## Privacy
 
-No accounts, ads or analytics. Your settings stay in your browser. A few things do go out, like search suggestions and site icons, and the [privacy policy](store/privacy.md) lists them all.
+No accounts, ads or analytics. Your settings stay in your browser, and Chrome sync carries them to your other computers. A few things do go out, like search suggestions and site icons, and the [privacy policy](store/privacy.md) lists them all.
