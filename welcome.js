@@ -80,11 +80,20 @@
       if (src && b) b.style.backgroundImage = `url("${src}")`;
     });
     if (n === 3) FONTS.forEach(use);
+    col.querySelectorAll(GROUPS).forEach((g) => rove(g));
     (focusSel && col.querySelector(focusSel) || col.querySelector('[data-go="next"]')).focus();
   }
   // Picture, colour, font and layout show live: mark the picked button without redrawing, so focus stays put.
   function mark(b) {
     b.parentElement.querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+    rove(b.parentElement, b);
+  }
+  // Each row of choices is one Tab stop (the picked one, else the first), and arrows move inside it.
+  const GROUPS = ".opts, .thumbs, .seg, .fonts";
+  function rove(g, to) {
+    const bs = [...g.querySelectorAll("button:not(:disabled)")];
+    to ??= bs.find((b) => b.matches('.on, [aria-checked="true"]')) || bs[0];
+    bs.forEach((b) => (b.tabIndex = b === to ? 0 : -1));
   }
 
   async function sitesNext() {
@@ -154,10 +163,13 @@
       return update();
     }
     const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!dir) return;
+    const g = document.activeElement?.closest(GROUPS);
+    if (!dir || !g || !col.contains(g)) return;
     e.preventDefault();
-    const bs = [...col.querySelectorAll("button:not(:disabled)")], i = bs.indexOf(document.activeElement);
-    bs[(i + dir + bs.length) % bs.length]?.focus();
+    const bs = [...g.querySelectorAll("button:not(:disabled)")], to = bs[(bs.indexOf(document.activeElement) + dir + bs.length) % bs.length];
+    if (g.matches(".opts")) return to.click(); // radios: the arrow picks too, as screen readers expect
+    rove(g, to);
+    to.focus();
   }
   const other = (e) => e.key === "welcomed" && e.newValue && close(false); // finished in another tab
 
