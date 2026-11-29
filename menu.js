@@ -89,6 +89,29 @@ const tileRow = (n, html, cls = "") => `<div class="tiles${cls}" style="--n:${n}
 const sample = () => [...(CONFIG.message.trim().split(/\s+/)[0] || "Aa")].slice(0, 6).join("");
 
 const host = (url) => new URL(url).hostname;
+// Icon packs on Iconify for the search. "" searches them all.
+const PACKS = [["all", "All", ""], ["brands", "Brands", "simple-icons"], ["remix", "Remix", "ri"], ["fa", "Font Awesome", "fa6-brands,fa6-solid,fa6-regular"], ["tabler", "Tabler", "tabler"]];
+const toSvg = (d, i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`)}`;
+// The brand's name from a link: "app.nativshark.com" → "nativshark", "bbc.co.uk" → "bbc".
+const brandSlug = (url) => {
+  const p = host(url).split(".");
+  p.pop();
+  if (p.length > 1 && /^(co|com|org|net|ac|gov|edu)$/.test(p.at(-1))) p.pop();
+  return (p.at(-1) || "").replace(/[^a-z0-9]/g, "");
+};
+// New bookmarks get the site's black-and-white logo when Simple Icons has one; otherwise the favicon stays.
+async function brandIcons(list) {
+  const want = list.filter((b) => !b.icon && !ICONS[b.url] && brandSlug(b.url));
+  if (!want.length) return;
+  try {
+    const slugs = [...new Set(want.map((b) => brandSlug(b.url)))].join(",");
+    const d = await (await fetch(`https://api.iconify.design/simple-icons.json?icons=${slugs}`, { signal: AbortSignal.timeout(8000) })).json();
+    const got = want.filter((b) => d.icons?.[brandSlug(b.url)] && (b.icon = toSvg(d, d.icons[brandSlug(b.url)])));
+    if (!got.length) return;
+    saveBookmarks();
+    if (body.classList.contains("menu") && M.tab === "Bookmarks") render();
+  } catch { /* offline: the favicon stays */ }
+}
 const ICON_NAMES = {}; // search result picture → "set:name", for the hover title
 const siteIcons = (url) => [autoIcon(url), `https://icons.duckduckgo.com/ip3/${host(url)}.ico`, `https://${host(url)}/apple-touch-icon.png`, `https://${host(url)}/favicon.ico`];
 
@@ -126,12 +149,12 @@ function draw() {
       <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p>
       <div class="fontrow">${FONTS.map(use).map((f, i) => `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === setFont.now)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
   if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(3, Object.entries(ENGINES)
-      .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="${autoIcon(u)}">${n}</button>`).join(""))}
+      .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="icons/engines/${n.toLowerCase()}.svg">${n}</button>`).join(""))}
       ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
     + under(`<div class="head"><span class="soft">The hint in the search box</span></div><div class="pair">${field("searchPlaceholder", "When you search the web")}${field("bookmarkPlaceholder", "When you search bookmarks (press b)")}</div>${typed}`);
   if (t === "Bookmarks") {
     const BM = CONFIG.bookmarks, b = BM[M.bm], now = b && look(b);
-    const seg = (label, key, opts, cur) => `<div class="seg bmseg"><span class="soft">${label}</span>${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
+    const seg = (label, key, opts, cur) => `<div class="seg bmseg${label ? "" : " packs"}">${label ? `<span class="soft">${label}</span>` : ""}${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
     const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
     const bmLine = `<p class="msgline bmline${M.bmBad ? " bad" : ""}" aria-live="polite">${esc(M.bmMsg)}</p>`;
     const input = (k, label, v, ph = "") => `<label class="field"><span>${label}</span><input ${k} value="${esc(v)}" placeholder="${ph}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
@@ -139,7 +162,7 @@ function draw() {
         <div class="bmacts"><button data-move="-1">← Earlier</button><button data-move="1">Later →</button><button data-hide="1">${b.hidden ? "Show on the page" : "Hide"}</button><button class="rm" data-remove="1">Remove</button></div>
         ${b.hidden ? `<p class="soft">Hidden from the page. It stays here, so you can bring it back.</p>` : ""}</section>
       <section><h3>Icon from ${esc(host(b.url))}</h3>${seg("Colour", "bmcol", [["all", "Same as the rest"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}</section>
-      <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>
+      <section><h3>Search logos and icons</h3><form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
       <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`
       : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
         ${bmLine}<button>Add it</button></form></section>`
@@ -186,21 +209,19 @@ async function findIcons(text, focus) {
     if (old()) return;
     Object.assign(M, ok ? { found: [text], iconMsg: "Your own picture. Click it to use it." } : { iconMsg: "That link isn't a picture. Try one that ends in .png, .jpg or .svg.", iconBad: true });
   } else try {
-    const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120`, wait)).json();
+    const only = PACKS.find(([k]) => k === (M.pack || "all"))[2];
+    const r = await (await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(text)}&limit=120${only ? `&prefixes=${only}` : ""}`, wait)).json();
     // One request per icon set, not per icon: 120 single .svg loads at once get "429 too many requests" and show as broken pictures.
     const sets = {};
     r.icons.forEach((id) => { const [p, n] = id.split(":"); (sets[p] ||= []).push(n); });
     const svgs = {};
     await Promise.all(Object.entries(sets).map(async ([p, names]) => {
       const d = await (await fetch(`https://api.iconify.design/${encodeURIComponent(p)}.json?icons=${names.map(encodeURIComponent).join(",")}`, wait)).json();
-      for (const [n, i] of Object.entries(d.icons || {})) {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`;
-        svgs[`${p}:${n}`] = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-      }
+      for (const [n, i] of Object.entries(d.icons || {})) svgs[`${p}:${n}`] = toSvg(d, i);
     }));
     if (old()) return;
     M.found = r.icons.filter((id) => svgs[id]).map((id) => { ICON_NAMES[svgs[id]] = id; return svgs[id]; });
-    M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}". Try a shorter word.`;
+    M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}"${only ? " in this pack" : ""}. Try ${only ? "All, or " : ""}a shorter word.`;
   } catch { if (old()) return; Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
   render(focus);
 }
@@ -268,8 +289,6 @@ function toggle(open = !body.classList.contains("menu")) {
   if (open) {
     q.blur();
     M.msg = M.fontMsg = "";
-    // Fetch the search engine icons now, so the Search tab doesn't wait on Google for them.
-    toggle.warm ||= Object.values(ENGINES).map((u) => Object.assign(new Image(), { src: autoIcon(u) }));
     render(`[data-tab="${M.tab}"]`);
   } else $("#gear").focus(); // back where you came from, so Tab carries on from the gear
   wake();
@@ -321,6 +340,7 @@ menu.addEventListener("click", (e) => {
   else if (d.bm) { M.bmMsg = ""; if (+d.bm !== M.bm) return pickBm(+d.bm); M.bm = -1; }
   else if (d.bmadd) { M.bmMsg = ""; M.bm = M.bm === -2 ? -1 : -2; if (M.bm === -2) return render('[name="link"]'); }
   else if (d.import) return importTop();
+  else if (d.pack) { M.pack = d.pack; if (M.iq) return findIcons(M.iq, `[data-pack="${d.pack}"]`); }
   else if (d.move) {
     const BM = CONFIG.bookmarks, j = M.bm + +d.move;
     if (j < 0 || j >= BM.length) return;
@@ -437,6 +457,7 @@ async function importTop() {
     const r = mergeSites(CONFIG.bookmarks, sites);
     CONFIG.bookmarks = r.list;
     saveBookmarks();
+    if (r.added) brandIcons(CONFIG.bookmarks.slice(-r.added)); // slice(-0) would be the whole list
     Object.assign(M, { bmMsg: importMsg(r.added, r.skipped), bmBad: false });
   }
   render('[data-import="1"]');
@@ -611,6 +632,7 @@ menu.addEventListener("submit", async (e) => {
     CONFIG.bookmarks.push({ name: f.bname.value.trim() || siteName(url), url });
     Object.assign(M, { bmMsg: "Added. Change its name or icon here.", bmBad: false });
     saveBookmarks();
+    brandIcons(CONFIG.bookmarks.slice(-1));
     return pickBm(CONFIG.bookmarks.length - 1);
   }
   if (e.target.classList.contains("iconsearch")) {
