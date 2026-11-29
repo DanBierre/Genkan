@@ -130,7 +130,7 @@ function draw() {
 
   if (t === "Motion") {
     const ks = [...Object.keys(PRESETS), ...(p === "Custom" ? ["Custom"] : [])];
-    return side(`<section><h3>How much moves</h3>${tileRow(ks.length, ks.map((k) => `<button data-preset="${k}"${on(k === p)}>${ic(PRESET_ICONS[k])}${k}</button>`).join(""))}
+    return side(`<section><h3>How much moves</h3>${tileRow(3, ks.map((k) => `<button data-preset="${k}"${on(k === p)}>${ic(PRESET_ICONS[k])}${k}</button>`).join(""))}
       <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of ${MOTIONS.length} layers on.` : PRESETS[p].desc}</p></section>
       <section><h3>How strong</h3>${["all", ...motion.filter((m) => m !== "film")].map((m) => {
         const v = pct(levels[m]);
@@ -148,7 +148,7 @@ function draw() {
     + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" value="${esc(M.fontQ || "")}" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
       <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p>
       <div class="fontrow">${FONTS.map(use).map((f, i) => `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === setFont.now)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
-  if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(3, Object.entries(ENGINES)
+  if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(2, Object.entries(ENGINES)
       .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="icons/engines/${n.toLowerCase()}.svg">${n}</button>`).join(""))}
       ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
     + under(`<div class="head"><span class="soft">The hint in the search box</span></div><div class="pair">${field("searchPlaceholder", "When you search the web")}${field("bookmarkPlaceholder", "When you search bookmarks (press b)")}</div>${typed}`);
@@ -187,7 +187,7 @@ function draw() {
     <section><h3>Colour</h3><div class="swatch">${Object.keys(TINTS)
       .map((n) => `<button data-tint="${n}" data-tile="${n}"${on(n === tint)}><span class="pic"></span><span class="nm">${n}</span></button>`).join("")}</div>
 </section>
-    <section><h3>Opening</h3>${tileRow(5, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
+    <section><h3>Opening</h3>${tileRow(3, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
       <p class="desc soft">How the picture comes up on a new tab. Click one to watch it.</p></section>
     <section><h3>After dark</h3><div class="seg">${[["on", "Dim and warm"], ["off", "Leave it"]]
       .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
