@@ -10,7 +10,7 @@ const CONFIG = {
   //   a font installed on this PC:   "Yu Mincho"
   //   a font file put in /fonts:     "MyFont.woff2" (.woff2, .woff, .ttf or .otf)
   fonts: [
-    "Shippori Mincho", "Zen Old Mincho", "Noto Serif JP:300", "Zen Kaku Gothic New:300", "M PLUS 1:200",
+    "M PLUS 1:200", "Shippori Mincho", "Zen Old Mincho", "Noto Serif JP:300", "Zen Kaku Gothic New:300",
     "Kaisei Opti", "Kiwi Maru:300",
   ],
 
