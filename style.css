@@ -319,10 +319,11 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .keys dd { color: var(--soft); }
 #menu kbd { font: inherit; font-size: .75rem; padding: .05rem .45rem; border-radius: 3px; box-shadow: inset 0 0 0 1px #efece440; }
 
-/* Settings: just the gear. Its name slides in beside it when you point at it or tab to it. */
-#gear::before { content: "Settings"; position: absolute; right: 2.7rem; font: .8rem var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; white-space: nowrap;
+/* Settings: just the gear. Its name slides in only while the mouse is on it. Once shown, the name and a
+   little room round it count as "on it" too, so the mouse can drift a bit; past that it goes back to the gear. */
+#gear::before { content: "Settings"; position: absolute; right: 2.2rem; padding: .9rem .5rem .9rem 1.2rem; font: .8rem var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; white-space: nowrap;
   opacity: 0; transform: translateX(.4rem); transition: opacity .3s, transform .3s; pointer-events: none; }
-#gear:hover::before, #gear:focus-visible::before { opacity: .85; transform: none; }
+#gear:hover::before { opacity: .85; transform: none; pointer-events: auto; }
 .wakes:not(.awake) #gear { opacity: .5; pointer-events: auto; }
 .menu #gear { opacity: 0; pointer-events: none; }
 #menu .tabs { gap: .1rem; padding: .25rem; border-radius: 8px; background: #141416b3; box-shadow: inset 0 0 0 1px #efece414; font-size: .82rem; backdrop-filter: blur(8px); }
