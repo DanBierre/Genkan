@@ -28,7 +28,7 @@ What you get:
 
 Keys: , opens settings, Space jumps to search, l changes the layout, f changes the font.
 
-Privacy: no accounts, ads or analytics. Your settings stay in your browser. The privacy policy lists the few things that do go out (like search suggestions and site icons).
+Privacy: no accounts, ads or analytics. Your settings and bookmarks follow you through Chrome sync, if you've got it on, and your pictures stay on your computer. The privacy policy lists the few things that do go out (like search suggestions and site icons).
 
 The night scenes are original, made for Genkan.
 
@@ -41,6 +41,7 @@ Replaces the new tab page with a calm wallpaper, a search box and bookmarks.
 ## Permission reasons (for the review form)
 - chrome_url_overrides (newtab): Genkan is a new tab page.
 - host permission suggestqueries.google.com: to show search suggestions while you type in the search box.
+- storage: to save your settings and bookmarks, and to sync them across your computers through Chrome sync. Your own pictures are kept on this computer only.
 - favicon: to show each bookmark's own site icon, using the icons Chrome has already saved on this computer.
 - topSites (optional, asked for only when you click Import top sites): reads your most-visited sites once, so you can add them as bookmarks. The list stays on this computer.
 

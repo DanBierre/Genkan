@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Genkan",
   "version": "0.3.0",
-  "description": "Dan's new tab.",
+  "description": "A calm new tab: a slow night scene, a clock, search and your bookmarks.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
