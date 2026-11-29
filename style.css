@@ -544,8 +544,10 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .gap { flex: 1; }
 /* The page waits behind the welcome: wallpaper only. It comes back as the welcome fades (no longer :modal then). */
 main { transition: opacity .4s; }
-body:has(> .welcome:modal) main, body:has(> .welcome:modal) #gear { opacity: 0; pointer-events: none; }
+/* Hides at once (Back from step 3 would fade out a full page); only step 3 fades in. */
+body:has(> .welcome:modal) main, body:has(> .welcome:modal) #gear { opacity: 0; pointer-events: none; transition: none; }
+.first main, .first #gear { opacity: 0; transition: none; }
 /* Step 3: the page sits beside the column, not under it. The transform makes fixed layouts (wake, horizon) place against main. */
-body:has(> .welcome[data-step="3"]:modal) main { opacity: 1; left: min(460px, 50%); transform: translateZ(0); }
+body:has(> .welcome[data-step="3"]:modal) main { opacity: 1; left: min(460px, 50%); transform: translateZ(0); transition: opacity .4s; }
 body:has(> .welcome[data-step="3"]:modal) :is(#search, #bookmarks) { visibility: hidden; }
 .w-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

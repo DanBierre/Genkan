@@ -196,4 +196,4 @@
   document.body.append(d);
   d.showModal();
   draw();
-})();
+})().finally(() => document.documentElement.classList.remove("first"));
