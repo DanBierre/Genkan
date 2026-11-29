@@ -193,7 +193,7 @@ function draw() {
       .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
       <p class="desc soft">From 9pm to 6am the picture goes darker and warmer.</p></section>
     ${reset}`)}
-  <div class="under"><div class="head">${changeSeg}<span class="soft">Click a picture to show it now</span></div>
+  <div class="under"><div class="head">${changeSeg}${WALLS[wallNow]?.id ? `<button class="rmwall" data-rmwall="1">${M.rm ? "Sure? Remove it" : "Remove"}</button>` : `<span class="soft">Click a picture to show it now</span>`}</div>
     <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p>
     <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Picture ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add</button></div></div>`;
 }
@@ -306,11 +306,17 @@ menu.addEventListener("click", (e) => {
   const d = b.dataset, key = Object.keys(d)[0];
   say("");
   M.fontMsg = M.fileMsg = "";
-  const sure = M.sure;
+  const sure = M.sure, rm = M.rm;
   M.sure = null;
+  M.rm = false;
   if (d.sure) return d.sure === "yes" && sure ? sure.go() : render("[data-reset]"); // a double click's second press finds nothing to confirm
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
+  // Only your own pictures can go, and it takes two presses. Indexes shift, so the cached strip thumbnails go too.
+  if (d.rmwall) {
+    if (!rm) { M.rm = true; return render('[data-rmwall="1"]'); }
+    return removeWall(wallNow).then(() => { thumbs.clear(); say("Removed."); render('[data-add="1"]'); }, () => { say("Couldn't remove that one. Try again.", true); render('[data-add="1"]'); });
+  }
   if (d.reset) {
     M.sure = { text: "Sure? Everything goes back to the start, bookmarks too. A backup saves to your downloads first, just in case.", yes: "Yes, reset", go: async () => {
       await saveBackup();
@@ -571,12 +577,28 @@ stage.addEventListener("click", () => body.classList.contains("menu") && toggle(
 // The bookmarks in the small page stay live for hover, so you can try "On hover", but a click doesn't leave.
 $("#bookmarks").addEventListener("click", (e) => { if (body.classList.contains("menu")) { e.preventDefault(); e.stopPropagation(); } });
 
+// A picture has to open before it's kept, and anything wider than the bundled ones (2560px) is shrunk, so tints stay quick.
+async function fit(f) {
+  const img = new Image(), src = URL.createObjectURL(f);
+  img.src = src;
+  try {
+    await img.decode();
+    if (img.naturalWidth <= 2560) return f;
+    const c = document.createElement("canvas");
+    c.width = 2560;
+    c.height = Math.round((img.naturalHeight * 2560) / img.naturalWidth);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+  } catch { return null; } finally { URL.revokeObjectURL(src); }
+}
+
 pick.addEventListener("change", async () => {
   const f = pick.files[0];
   pick.value = "";
   if (!f) return;
   const isVid = /^video\/(mp4|webm)$/.test(f.type), bad = "That file isn't a picture or video. Try a JPG, PNG or MP4.";
-  if (!isVid && !f.type.startsWith("image/")) say(bad, true);
+  const pic = !isVid && f.type.startsWith("image/") && (await fit(f));
+  if (!isVid && !pic) say(bad, true);
   else if (isVid && f.size > MAX_VIDEO) say("That video's over 50 MB. Try a shorter clip.", true);
   else {
     // A video Chrome can't play (some phone formats) is turned away here, before it's saved.
@@ -584,7 +606,7 @@ pick.addEventListener("change", async () => {
     if (w) { say("Checking the video…"); render('[data-add="1"]'); }
     if (w && !(await stillOf(w))) { URL.revokeObjectURL(w.src); say(bad, true); render('[data-add="1"]'); return; }
     try {
-      await addWall(f, w || undefined);
+      await addWall(pic || f, w || undefined);
       save("wallIndex", WALLS.length);
       say("Added. It's saved in this browser, so it'll be here next time.");
     } catch { say("Couldn't save that picture. The browser might be out of room.", true); }

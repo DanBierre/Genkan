@@ -295,6 +295,16 @@ async function addWall(file, w = { src: URL.createObjectURL(file), video: file.t
   WALLS.push(Object.assign(w, { id }));
   return showWall(WALLS.length - 1);
 }
+async function removeWall(i) {
+  const w = WALLS[i];
+  await idb("readwrite", (s) => s.delete(w.id));
+  save("addedWalls", JSON.stringify(stored("addedWalls", []).filter((id) => id !== w.id)));
+  WALLS.splice(i, 1);
+  if (w.src) URL.revokeObjectURL(w.src);
+  const next = Math.min(i, WALLS.length - 1);
+  save("wallIndex", next + 1);
+  return showWall(next);
+}
 showWall();
 
 // Motion: which living layers are on.
@@ -358,13 +368,16 @@ function sprite(rad, fill, glow, blur, spread = 0) {
 }
 const layers = ["#dust", "#fly"].map((id) => $(id).appendChild(Object.assign(document.createElement("canvas"), { style: `position:absolute;left:-${PAD}px;top:-${PAD}px` })).getContext("2d"));
 let flyDot, drawn = -1, looping = false;
+// The dot canvases only take memory while film is on with dust or fireflies; otherwise they're 0 by 0.
+const need = () => !still.matches && body.classList.contains("film") && ["dust", "fly"].some((m) => body.classList.contains(m));
 function size() {
-  const k = devicePixelRatio || 1;
+  const k = need() ? devicePixelRatio || 1 : 0;
   layers.forEach((g) => {
     Object.assign(g.canvas, { width: (innerWidth + 2 * PAD) * k, height: (innerHeight + 2 * PAD) * k });
     Object.assign(g.canvas.style, { width: innerWidth + 2 * PAD + "px", height: innerHeight + 2 * PAD + "px" });
     g.setTransform(k, 0, 0, k, PAD * k, PAD * k);
   });
+  if (!k) return;
   dust.forEach((p) => (p.img = sprite(p.s / 2, "#f6cfae", "#e8825f88", 3)));
   flyDot = sprite(2, "#ffe6b8", "#ffb46a77", 4, 3);
   drawn = -1;
@@ -384,14 +397,13 @@ function drawDots(t) {
 }
 function frame() {
   // Only with film on, and not with reduced motion (then the CSS dots sit still, like everything else).
-  if (still.matches || !body.classList.contains("film") || !["dust", "fly"].some((m) => body.classList.contains(m))) return void (looping = false);
+  if (!need()) { looping = false; return size(); }
   requestAnimationFrame(frame);
   let now = performance.now();
   now -= now % (1000 / 30); // the clock moves in 1/30 s steps, like film
   if (now !== drawn) drawDots((drawn = now) / 1000);
 }
-function dots() { if (!looping) { looping = true; requestAnimationFrame(frame); } }
-size();
+function dots() { if (!looping && need()) { looping = true; size(); requestAnimationFrame(frame); } }
 dots();
 addEventListener("resize", () => { size(); dots(); });
 still.onchange = dots;
@@ -607,8 +619,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) go(shown[e.key - 1].url);
-  else if (e.key === "L") { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
-  else if (e.key === "F" && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name);
+  else if (e.key === "L" && e.shiftKey) { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
+  else if (e.key === "F" && e.shiftKey && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name);
   else if (e.key === "x") {
     // Two presses within a second, so a stray x doesn't lose the tab.
     if (Date.now() - lastX > 1000) return (lastX = Date.now());
