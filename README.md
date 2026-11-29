@@ -105,7 +105,6 @@ From the Chrome Web Store (coming soon), or load it yourself:
 ## Make it yours
 
 - **Pictures.** Drop your own into `wallpapers/`, named `1.jpg` to `8.jpg`, or change the list in `config.js`. They stay on your computer and out of git.
-- **Original scenes.** `tools/scenes.py` makes the night scenes the store copy ships with, and `tools/amber.py` gives any set of pictures the same warm grade so they feel like one set.
 - **Fonts.** Pick from the built-in list, add a Google Font or an installed font in settings, or put a font file in `fonts/` and add its name to `config.js`.
 - **Defaults.** `config.js` holds the starting bookmarks, search engine and look. Anything you change in settings wins over it.
 - **Store build.** `python tools/pack.py` makes the Chrome Web Store zip, with the original scenes and starter bookmarks swapped in.

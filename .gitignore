@@ -11,3 +11,6 @@ store/sheet.jpg
 # dev only: kept on the PC, never public
 tests/
 store/SHIP.md
+tools/alive.py
+tools/amber.py
+tools/scenes.py
