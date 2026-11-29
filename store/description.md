@@ -26,7 +26,7 @@ What you get:
 • Respects your "reduce motion" setting
 • Back up your settings to a file and load them on another computer
 
-Keys: , opens settings, Space jumps to search, l changes the layout, f changes the font.
+Keys: , opens settings, Space jumps to search, Shift L changes the layout, Shift F changes the font.
 
 Privacy: no accounts, ads or analytics. Your settings and bookmarks follow you through Chrome sync, if you've got it on, and your pictures stay on your computer. The privacy policy lists the few things that do go out (like search suggestions and site icons).
 

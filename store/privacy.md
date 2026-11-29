@@ -20,7 +20,8 @@ Some features ask other websites for things. These requests come straight from y
 |---|---|---|
 | Search suggestions as you type | Google (suggestqueries.google.com) | The text you type in the search box |
 | Searching | The search engine you picked (Google by default) | Your search |
-| Picking a bookmark icon in the menu | Google's favicon service, DuckDuckGo's icon service, and the bookmarked site itself | The address of the bookmarked site |
+| Opening a bookmark to edit it in the menu | DuckDuckGo's icon service, and the bookmarked site itself | The address of the bookmarked site |
+| Pasting a picture link as an icon | The site the link points to | The link |
 | Icon search in the menu | Iconify (api.iconify.design) | The word you search for |
 | Google fonts (when one is picked, on every new tab) | Google Fonts (fonts.googleapis.com and fonts.gstatic.com) | The name of the font being loaded |
 

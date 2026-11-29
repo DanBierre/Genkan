@@ -2,7 +2,7 @@
 // Every key the settings menu saves, backs up and resets.
 const SETTINGS = ["font", "fonts", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon"];
 
-// app.js saves font and wallIndex on every load, so neither says someone has set things up.
+// app.js saves wallIndex on every load (and font did, before 0.3.1), so neither says someone has set things up.
 function isNewUser(store) {
   return ![...SETTINGS, "addedWalls", "welcomed"].some((k) => k !== "font" && store[k] != null);
 }

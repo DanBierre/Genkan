@@ -4,7 +4,7 @@
 const CONFIG = {
   title: "New Tab",
   message: "What are you up to today?",
-  // Press "f" on the page to cycle; that choice sticks. ":300" sets the weight (thinner or bolder).
+  // Press Shift F on the page to cycle; that choice sticks. ":300" sets the weight (thinner or bolder).
   // Add your own font in any of these ways:
   //   a Google Font name:            "Yuji Syuku"
   //   a font installed on this PC:   "Yu Mincho"
@@ -24,9 +24,9 @@ const CONFIG = {
   bmColour: "colour",
 
 
-  // Keys (when not typing): , settings, Space search, b search bookmarks, 1-9 open that bookmark, l next layout, f next font, x close tab.
+  // Keys (when not typing): , settings, Space search, b search bookmarks, 1-9 open that bookmark, Shift L next layout, Shift F next font, x x close tab.
 
-  // wake | corner | rail | horizon. Press "l" on the page to cycle; that choice sticks until you press it again.
+  // wake | corner | rail | horizon. Press Shift L on the page to cycle; that choice sticks until you press it again.
   layout: "corner",
   // Any of: drift glow twinkle haze dust parallax film grain meteors fly shadow. Remove one to turn it off.
   // "film" runs everything at 30fps, "fly" is fireflies, "shadow" is cloud shadows.

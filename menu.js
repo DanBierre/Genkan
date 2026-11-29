@@ -24,8 +24,8 @@ const LAYOUT_SAYS = { wake: "The words show when you move the mouse.", corner: "
 const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
-  ["l", "Next layout"], ["f", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
-const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["l", "f"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
+  ["Shift L", "Next layout"], ["Shift F", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
+const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["Shift L", "Shift F"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
 const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null, fileMsg: "", fileBad: false, sure: null, favMsg: "", favBad: false };
 
 // Small line icons. ic() wraps the paths in an <svg>.
@@ -124,7 +124,7 @@ function draw() {
       <p class="msgline${M.favBad ? " bad" : ""}" aria-live="polite">${esc(M.favMsg)}</p><p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>${reset}`)
     + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" value="${esc(M.fontQ || "")}" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
       <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p>
-      <div class="fontrow">${FONTS.map(use).map((f, i) => `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === localStorage.font)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
+      <div class="fontrow">${FONTS.map(use).map((f, i) => `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === setFont.now)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
   if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(3, Object.entries(ENGINES)
       .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="${autoIcon(u)}">${n}</button>`).join(""))}
       ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
@@ -155,7 +155,7 @@ function draw() {
   if (t === "Shortcuts") {
     const says = Object.fromEntries(KEYS);
     return side(KEY_GROUPS.map(([g, ks]) => `<section><h3>${g}</h3><dl class="keys">${ks.map((k) => `<dt><kbd>${k}</kbd></dt><dd>${says[k]}</dd>`).join("")}</dl></section>`).join("")
-      + `<p class="desc soft">They work when you're not typing in the search box.</p>`);
+      + `<p class="desc soft">They work when you're not typing. Any other letter starts a search.</p>`);
   }
   // Background: colours and openings in the panel, the pictures in a row under the preview.
   const changeSeg = `<div class="seg"><span class="soft">A new picture</span>${[["tab", "every new tab"], ["hour", "every hour"], ["day", "every day"]]
@@ -237,12 +237,16 @@ function render(focus) {
     ind.animate([{ left: from[0] - cur.offsetLeft + "px", width: from[1] + "px" }, { left: "0px", width: cur.offsetWidth + "px" }], { duration: 380, easing: "cubic-bezier(.16, 1, .3, 1)" });
   paintStrip();
   fade(menu.querySelector(".side"));
-  if (save.full) { // a setting didn't stick: say so on the section's own message line
-    save.full = false;
-    const l = menu.querySelector(".side .msgline") || menu.querySelector(".msgline");
-    if (l) { l.textContent = "Couldn't save that. The browser's storage is full."; l.classList.add("bad"); }
-  }
+  if (save.full) warn(save.full);
   if (focus) menu.querySelector(focus)?.focus();
+}
+// A setting didn't stick: say so on the section's own message line, now if the menu's open, or when it next opens.
+function warn(text) {
+  const l = body.classList.contains("menu") && (menu.querySelector(".side .msgline") || menu.querySelector(".msgline"));
+  if (!l) return void (save.full = text);
+  save.full = false;
+  l.textContent = text;
+  l.classList.add("bad");
 }
 // A soft fade at the bottom of the side panel while there's more to scroll to.
 const fade = (s) => s?.classList.toggle("more", s.scrollTop + s.clientHeight < s.scrollHeight - 4);
@@ -639,7 +643,7 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const open = body.classList.contains("menu");
   if (e.key === "Escape" && open) { e.preventDefault(); toggle(false); }
-  else if (e.key === "," && !e.target.matches?.("input")) { e.preventDefault(); toggle(); }
+  else if (e.key === "," && !e.target.closest?.("input,textarea,[contenteditable]")) { e.preventDefault(); toggle(); }
 });
 
 $("#gear").addEventListener("click", () => toggle(true));

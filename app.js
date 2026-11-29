@@ -23,7 +23,7 @@ function save(k, v) {
   if (save.off) return;
   const was = localStorage.getItem(k);
   try { v == null ? localStorage.removeItem(k) : (localStorage[k] = v); }
-  catch { return void (save.full = true); }
+  catch { return void (save.full = "Couldn't save that. The browser's storage is full."); }
   if (localStorage.getItem(k) !== was) save.after?.(k);
 }
 // Fonts: a file in /fonts, or a Google Font. Each Google Font gets its own link, so a name Google
@@ -53,11 +53,13 @@ const FONTS = [];
   .forEach((f) => { const i = FONTS.findIndex((x) => x.name === f.name); i < 0 ? FONTS.push(f) : (FONTS[i] = f); });
 // The menu's own font, for when there's no font at all. Added here, not in index.html, so it never holds up the page.
 if (!FONTS.length) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" }));
-function setFont(name) {
+// On load it isn't saved: a font only counts as picked when someone picks it, so a fresh computer has nothing to sync over yours.
+function setFont(name, boot) {
   const f = FONTS.find((f) => f.name === name) || FONTS[0];
   if (!f) return;
   use(f);
-  save("font", f.name);
+  setFont.now = f.name;
+  if (!boot) save("font", f.name);
   const apply = () => {
     document.documentElement.style.setProperty("--font", `"${f.name}"`);
     document.documentElement.style.setProperty("--weight", f.weight);
@@ -70,7 +72,7 @@ function setFont(name) {
   setFont.a = setTimeout(apply, 160);
   setFont.b = setTimeout(() => m.classList.remove("fontswap"), 520);
 }
-setFont(localStorage.font);
+setFont(localStorage.font, true);
 
 // --- Layout: config value, or the one you last picked with "l" ---
 const LAYOUTS = ["wake", "corner", "rail", "horizon"];
@@ -467,18 +469,20 @@ clear.onclick = () => { q.value = ""; update(); q.focus(); };
 new ResizeObserver(([e]) => body.style.setProperty("--more-h", e.target.offsetHeight + "px")).observe(document.getElementById("more"));
 
 // --- Hotkeys (only when not typing, and not while the settings menu is open) ---
+// Layout and font need Shift, so someone who just starts typing a word doesn't flip the page about.
+// Any other letter starts a search, and the letter lands in the box.
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.target.matches?.("input") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat || e.target.closest?.("input,textarea,select,button,[contenteditable]") || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
   else if (e.key === "b") { e.preventDefault(); setMode("bookmarks"); q.focus(); }
   else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) go(shown[e.key - 1].url);
-  else if (e.key === "l") { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
-  else if (e.key === "f" && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === localStorage.font) + 1) % FONTS.length].name);
+  else if (e.key === "L") { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
+  else if (e.key === "F" && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name);
   else if (e.key === "x") {
     // Two presses within a second, so a stray x doesn't lose the tab.
     if (Date.now() - lastX > 1000) return (lastX = Date.now());
     globalThis.chrome?.tabs ? chrome.tabs.getCurrent((t) => chrome.tabs.remove(t.id)) : window.close();
-  }
+  } else if (e.key.length === 1 && e.key !== ",") { setMode("web"); q.focus(); }
 });
 let lastX = 0;
 

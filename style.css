@@ -285,6 +285,15 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .reset p + .btns { margin-top: 1rem; }
 #menu .reset .btns button { white-space: nowrap; }
 
+/* Small windows (or big zoom): a smaller preview top left, the strip beside it, settings underneath, each part scrolls on its own. */
+@media (max-width: 1000px), (max-height: 560px) {
+  .menu #stage { transform: translate(4vw, 3rem) scale(.36); }
+  #menu .top { top: .8rem; gap: 1rem; }
+  #menu .tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 1rem; white-space: nowrap; }
+  #menu .under { left: calc(4vw + 36vw + 1.2rem); right: 4vw; width: auto; top: 3rem; height: 36vh; overflow-y: auto; }
+  #menu .side { left: 4vw; top: calc(3rem + 36vh + 1rem); bottom: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) { #stage, #menu, #menu * { transition: none !important; } }
 
 /* Settings button, bottom right. Fades out with the words when the page sleeps. */

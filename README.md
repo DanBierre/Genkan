@@ -32,7 +32,7 @@ At night the page goes a bit dimmer and warmer by itself.
 
 ## Layouts
 
-Four places for the clock and search box to sit: **Wake** (centred), **Corner**, **Rail** and **Horizon**. Press `l` to flick through them.
+Four places for the clock and search box to sit: **Wake** (centred), **Corner**, **Rail** and **Horizon**. Press `Shift` `L` to flick through them.
 
 ![The four layouts, one after the other](media/layouts.gif)
 
@@ -85,8 +85,8 @@ The first time you open a new tab, a short welcome helps you set it up in three 
 | `Space` | Jump to search |
 | `b` | Search your bookmarks |
 | `1`–`9` | Open a bookmark |
-| `l` | Next layout |
-| `f` | Next font |
+| `Shift` `L` | Next layout |
+| `Shift` `F` | Next font |
 | `x` `x` | Close the tab |
 
 ## Install
