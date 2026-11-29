@@ -96,8 +96,8 @@ function draw() {
   const p = preset(), every = localStorage.change || CONFIG.wallpaperChange, t = M.tab;
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
     .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
-  const reset = `<section class="reset"><div class="btns"><button data-reset="1" class="danger">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset everything</button></div><p>Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.</p>
-    <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button></div><p>Keep your settings and added pictures, or move them to another browser. Settings already follow you to any computer where you're signed in to Chrome. Videos stay in this browser and aren't in the file.</p>
+  const reset = `<section class="reset"><div class="btns"><button data-backup="1" title="Your settings and added pictures in one file. Videos stay in this browser.">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1" title="Bring your settings back from a saved file.">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button><button data-reset="1" class="danger" title="Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset</button></div>
+    <p>Settings already follow you anywhere you use Chrome.</p>
     <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p>${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}</section>`;
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
@@ -163,12 +163,12 @@ function draw() {
   return `${side(`
     <section><h3>Colour</h3><div class="swatch">${Object.keys(TINTS)
       .map((n) => `<button data-tint="${n}" data-tile="${n}"${on(n === tint)}><span class="pic"></span><span class="nm">${n}</span></button>`).join("")}</div>
-      <p class="desc soft">This is your picture in each colour. The one you pick goes over every picture.</p></section>
-    <section><h3>Opening</h3>${tileRow(4, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
-      <p class="desc soft">How the picture comes up when you open a tab. Click one to watch it.</p></section>
+</section>
+    <section><h3>Opening</h3>${tileRow(5, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
+      <p class="desc soft">How the picture comes up on a new tab. Click one to watch it.</p></section>
     <section><h3>After dark</h3><div class="seg">${[["on", "Dim and warm"], ["off", "Leave it"]]
       .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
-      <p class="desc soft">From 9pm to 6am the picture gets darker and warmer, easier on the eyes. Click "Dim and warm" to see it now.</p></section>
+      <p class="desc soft">From 9pm to 6am the picture goes darker and warmer.</p></section>
     ${reset}`)}
   <div class="under"><div class="head">${changeSeg}<span class="soft">Click a picture to show it now</span></div>
     <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p>

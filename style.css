@@ -286,6 +286,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .addfont button { font-size: .8rem; color: var(--soft); }
 #menu .addfont button:hover { color: var(--text); }
 #menu .side .msgline { text-align: left; margin-top: .3rem; }
+#menu .side .reset .msgline:empty { display: none; }
 #menu .reset { font-size: .78rem; color: var(--soft); }
 #menu .reset .btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .45rem; }
 #menu .reset p + .btns { margin-top: 1rem; }
@@ -342,22 +343,22 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .x { display: flex; align-items: center; padding: .45rem .55rem .45rem 1rem; border-radius: 6px; background: #141416b3; box-shadow: inset 0 0 0 1px #efece414; font-size: .82rem; transition: color .2s, box-shadow .2s; }
 #menu .x:hover { box-shadow: inset 0 0 0 1px #efece440; }
 #menu .top kbd { margin-left: .3rem; }
-#menu .intro { margin-bottom: 1.8rem; }
+#menu .intro { margin-bottom: 1.2rem; }
 #menu .intro h2 { font-size: 1.6rem; font-weight: 400; letter-spacing: -.01em; }
 #menu .intro p { font-size: .85rem; color: var(--soft); margin-top: .35rem; line-height: 1.5; }
-#menu .side .reset { margin-top: 1.8rem; padding-top: 1rem; border-top: 1px solid #efece414; }
+#menu .side .reset { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #efece414; }
 /* Colour: the current picture in each colour */
 #menu .swatch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem .45rem; max-width: 30rem; }
 #menu .swatch button { display: grid; gap: .3rem; align-content: start; text-align: left; font-size: .75rem; color: var(--soft); transition: color .2s; }
 #menu .swatch button:hover, #menu .swatch .on { color: var(--text); }
 #menu .swatch .on { box-shadow: none; }
-#menu .swatch .pic { aspect-ratio: 16/10; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .8; transition: opacity .2s; }
+#menu .swatch .pic { aspect-ratio: 2/1; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .8; transition: opacity .2s; }
 #menu .swatch button:hover .pic { opacity: 1; }
 #menu .swatch .on .pic { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--accent); }
-#menu .swatch + .desc { margin-top: .9rem; }  /* same breathing room under the colours as under the opening tiles */
+#menu .swatch + .desc { margin-top: .7rem; }  /* same breathing room under the colours as under the opening tiles */
 /* Tiles: an icon over a word, for presets, layers, layouts, engines and openings */
 #menu .tiles { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: .4rem; }
-#menu .tiles button { display: grid; justify-items: center; gap: .45rem; padding: .7rem .2rem .55rem; border-radius: 4px; color: var(--soft); box-shadow: inset 0 0 0 1px #efece414; white-space: nowrap; font-size: .78rem; transition: color .2s, box-shadow .2s; }
+#menu .tiles button { display: grid; justify-items: center; gap: .45rem; padding: .5rem .2rem .45rem; border-radius: 4px; color: var(--soft); box-shadow: inset 0 0 0 1px #efece414; white-space: nowrap; font-size: .78rem; transition: color .2s, box-shadow .2s; }
 #menu .tiles button:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece433; }
 #menu .tiles .on, #menu .tiles [aria-checked=true] { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 #menu .tiles svg { width: 22px; height: 22px; opacity: .7; transition: opacity .2s; }
@@ -477,8 +478,8 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 /* A soft fade at the bottom while there's more below (menu.js sets .more). */
 #menu .side::after { content: ""; position: sticky; bottom: -1.5rem; display: block; height: 2.5rem; margin: -2.5rem -1.6rem -1.5rem; border-radius: 0 0 10px 10px; background: linear-gradient(#15151700, #151517); pointer-events: none; opacity: 0; transition: opacity .2s; }
 #menu .side.more::after { opacity: 1; }
-#menu .side section + section { margin-top: 1.4rem; padding-top: 1.4rem; border-top: 1px solid #efece412; }
-#menu .side h3 { font-size: .66rem; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: #8f8c85; margin-bottom: 1rem; }
+#menu .side section + section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #efece412; }
+#menu .side h3 { font-size: .66rem; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: #8f8c85; margin-bottom: .7rem; }
 #menu .tiles { gap: .15rem; }
 #menu .tiles button, #menu .fontrow button, #menu .bmrow button { position: relative; border-radius: 6px; box-shadow: none; transition: background .2s, color .2s; }
 #menu .tiles button:hover, #menu .fontrow button:hover, #menu .bmrow button:hover { background: #efece40a; box-shadow: none; }
