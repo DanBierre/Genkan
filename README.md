@@ -25,11 +25,11 @@ No accounts, no ads, no analytics. Plain HTML, CSS and JavaScript, with no build
 
 ## Pictures and tints
 
-Each new tab shows the next picture in the set. Six colour tints recolour the lot at once: Amber, Moon, Sakura, Matcha, Dusk and Ink. Or pick None and keep the picture as it is.
+Each new tab shows the next picture in the set. Or move on every hour or every day instead, and click a picture in settings to show it now. Six colour tints recolour the lot at once: Amber, Moon, Sakura, Matcha, Dusk and Ink. Or pick None and keep the picture as it is.
 
 Add your own pictures or short videos in settings, under **Background**. They stay on your computer.
 
-At night the page goes a bit dimmer and warmer by itself.
+At night the page goes a bit dimmer and warmer by itself. Don't want that? Set **After dark** to **Leave it**.
 
 ![The same scene with no tint, then each tint in turn](media/tints.gif)
 
@@ -69,7 +69,7 @@ Add, rename, reorder and remove them in settings. No file editing needed. Each o
 
 Press `,` or click the little gear in the corner to open the settings. Every change previews live, so you can see it before you commit. Picks save in your browser and win over `config.js`.
 
-Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Your settings follow you to any computer where you're signed in to Chrome. You can also back them up to a file.
+Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Under **Text** you can write your own message and tab title, and swap in your own tab icon. Your settings follow you to any computer where you're signed in to Chrome. You can also back them up to a file.
 
 ![Flicking through each section of the settings](media/menu.gif)
 
