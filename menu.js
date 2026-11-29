@@ -125,7 +125,7 @@ function draw() {
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
   const typed = `<p class="desc soft">Any language works. Changes show as you type. Leave one empty to go back to the default.</p>`;
-  const side = (html) => `${top}<div class="side"><header class="intro"><h2>${t}</h2><p>${TABS[t]}</p></header>${html}</div>`;
+  const side = (html, cls = "") => `${top}<div class="side${cls}"><header class="intro"><h2>${t}</h2><p>${TABS[t]}</p></header>${html}</div>`;
   const under = (html) => `<div class="under">${html}</div>`;
 
   if (t === "Motion") {
@@ -155,15 +155,15 @@ function draw() {
   if (t === "Bookmarks") {
     const BM = CONFIG.bookmarks, b = BM[M.bm], now = b && look(b);
     const seg = (label, key, opts, cur) => `<div class="seg bmseg${label ? "" : " packs"}" style="--n:${opts.length}">${label ? `<span class="soft">${label}</span>` : ""}${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
-    const grid = (srcs) => `<div class="icongrid">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
+    const grid = (srcs, cls = "") => `<div class="icongrid${cls}">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
     const bmLine = `<p class="msgline bmline${M.bmBad ? " bad" : ""}" aria-live="polite">${esc(M.bmMsg)}</p>`;
     const input = (k, label, v, ph = "") => `<label class="field"><span>${label}</span><input ${k} value="${esc(v)}" placeholder="${ph}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
     const panel = b ? `<section><h3>Name and link</h3>${input('data-bk="name"', "Name", b.name)}${input('data-bk="url"', "Link", b.url)}${bmLine}
         <div class="bmacts"><button data-move="-1" title="Move earlier" aria-label="Move earlier">←</button><button data-move="1" title="Move later" aria-label="Move later">→</button><button data-hide="1">${b.hidden ? "Show" : "Hide"}</button><button class="rm" data-remove="1">Remove</button></div>
         ${b.hidden ? `<p class="soft">Hidden from the page. It stays here, so you can bring it back.</p>` : ""}</section>
-      <section><h3>Icon</h3>${seg("Look", "bmcol", [["all", "Default"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}
+      <section class="iconpick"><h3>Icon</h3>${seg("Look", "bmcol", [["all", "Default"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}
       <form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
-      <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found)}</section>`
+      <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found, " found")}</section>`
       : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input('name="bname"', "Name (fills in from the link)", "")}
         ${bmLine}<button>Add it</button></form></section>`
       : `<p class="empty">Pick a bookmark under the preview to rename, move, hide or remove it, or change its icon.</p>
@@ -171,7 +171,7 @@ function draw() {
         ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
         ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], localStorage.bmSize || "m")}</section>
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
-    return side(panel)
+    return side(panel, b ? " picking" : "")
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
         `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button class="add" data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
   }
@@ -250,6 +250,9 @@ function paintStrip() {
 // from the old tab to the new one, and the section's parts rise in one after another (see #menu.swap in style.css).
 function render(focus) {
   const side = menu.querySelector(".side"), sc = side?.scrollTop, strip = menu.querySelector(".strip")?.scrollLeft;
+  // The icon results scroll in their own box. Picking one redraws the panel, so keep the box where it was, or the pick drops out of view.
+  const found = menu.querySelector(".found")?.scrollTop, sameFound = render.found === M.found;
+  render.found = M.found;
   const was = menu.querySelector(".tabs .on"), from = was && [was.offsetLeft, was.offsetWidth], swap = render.tab !== M.tab;
   render.tab = M.tab;
   menu.innerHTML = draw();
@@ -257,6 +260,7 @@ function render(focus) {
   if (sc && !swap) menu.querySelector(".side").scrollTop = sc; // a new section starts at the top
   const newStrip = menu.querySelector(".strip");
   if (strip && newStrip) newStrip.scrollLeft = strip; // only Background has the strip
+  if (found && sameFound && !swap) menu.querySelector(".found").scrollTop = found; // new results start at the top
   // The highlight lives in the picked tab, so it stays the tab's size when a new font changes the widths.
   const cur = menu.querySelector(".tabs .on"), ind = document.createElement("span");
   ind.className = "ind";

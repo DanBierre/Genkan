@@ -446,6 +446,15 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .empty + .bmlook { margin-top: 1.8rem; }
 #menu .bmseg + .bmseg { margin-top: .55rem; }
 #menu .bmseg + .icongrid { margin-top: 1rem; }
+/* With a bookmark picked, the icon results fill the rest of the panel and scroll in their own box, so a big choice shows straight away. */
+#menu .side.picking { display: flex; flex-direction: column; }
+#menu .side.picking > *, #menu .iconpick > * { flex: none; }
+#menu .side.picking .intro { margin-bottom: .2rem; }
+#menu .side.picking .intro p { display: none; }
+#menu .iconpick { flex: 1 0 auto; display: flex; flex-direction: column; }
+#menu .iconpick .bmseg { gap: .25rem; }
+#menu .iconpick .bmseg button { padding: .3rem .45rem; font-size: .6rem; white-space: nowrap; }
+#menu .icongrid.found { flex: 1 1 0; min-height: 15rem; overflow-y: auto; align-content: start; scrollbar-width: thin; scrollbar-color: #efece430 transparent; border-top: 1px solid #efece414; padding-top: .6rem; }
 #menu .lvl { display: grid; grid-template-columns: 6.5rem 1fr 2.6rem; align-items: center; gap: .8rem; margin-top: .55rem; font-size: .82rem; color: var(--soft); }
 #menu .lvl.all { color: var(--text); padding-bottom: .7rem; margin-bottom: .3rem; border-bottom: 1px solid #efece414; }
 #menu .lvl input { width: 100%; accent-color: var(--accent); }
