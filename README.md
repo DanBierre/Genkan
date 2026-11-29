@@ -27,6 +27,8 @@ No accounts, no ads, no analytics. Plain HTML, CSS and JavaScript, with no build
 
 Each new tab shows the next picture in the set. Six colour tints recolour the lot at once: Amber, Moon, Sakura, Matcha, Dusk and Ink. Or pick None and keep the picture as it is.
 
+Add your own pictures or short videos in settings, under **Background**. They stay on your computer.
+
 At night the page goes a bit dimmer and warmer by itself.
 
 ![The same scene with no tint, then each tint in turn](media/tints.gif)
@@ -41,7 +43,7 @@ Four places for the clock and search box to sit: **Wake** (centred), **Corner**,
 
 How the picture comes up when a tab opens: Gentle, Soft focus, Dream, Dawn, Breath, Moonrise, Develop, Starlight, or None if you'd rather it just be there.
 
-Once it's up, a little motion keeps it alive: drift, glow, twinkle, haze, dust, parallax, film grain, the odd meteor, fireflies and passing shadows. Each one has its own slider. The **Still**, **Calm** and **Alive** presets set them all in one go.
+Once it's up, a little motion keeps it alive: drift, glow, twinkle, haze, dust, parallax, film grain, the odd meteor, fireflies and passing shadows. **Film** steps the motion at 30 frames a second, so it reads like film instead of video. Each one has its own slider. The **Still**, **Calm** and **Alive** presets set them all in one go.
 
 If your computer is set to reduce motion, Genkan keeps still.
 
@@ -59,13 +61,13 @@ Your go-to sites sit under the search box as tidy icons. Press `1` to `9` to ope
 
 ![Bookmark search narrowing down to one site](media/bookmark-search.png)
 
-Add, rename, reorder and remove them in settings. No file editing needed. Icons come in by themselves, in colour or mono, with names on or off. **Import top sites** brings in the sites you visit most, if you let Chrome share them.
+Add, rename, reorder and remove them in settings. No file editing needed. Each one gets the site's own logo when there is one. Or open it and pick from thousands of icons (Brands, Remix, Font Awesome and Tabler) in a big grid, or paste a picture link. Show them in colour or mono, with names on or off. **Import top sites** brings in the sites you visit most, if you let Chrome share them.
 
 ![The bookmark editor in settings](media/menu-bookmarks.png)
 
 ## Settings
 
-Press `,` to open the settings. Every change previews live, so you can see it before you commit. Picks save in your browser and win over `config.js`.
+Press `,` or click the little gear in the corner to open the settings. Every change previews live, so you can see it before you commit. Picks save in your browser and win over `config.js`.
 
 Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Your settings follow you to any computer where you're signed in to Chrome. You can also back them up to a file.
 
