@@ -99,7 +99,7 @@ The first time you open a new tab, a short welcome helps you set it up in five s
 
 ## Install
 
-From the Chrome Web Store (coming soon), or load it yourself. The easy way comes with the pictures already in:
+Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/okeaaihnpnbocjalcpfbobiciekfdeai), or load it yourself. The easy way comes with the pictures already in:
 
 1. Download `genkan-1.0.0.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
