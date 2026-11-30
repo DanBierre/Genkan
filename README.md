@@ -2,84 +2,109 @@
 
 A calm new tab for Chrome. A slow night scene, a clock, a search box and your bookmarks. That's about it.
 
-No accounts, no ads, no analytics. Plain HTML, CSS and JavaScript, with no build step.
+Free, open source (MIT), and it works in Chrome on a computer. No accounts, no ads, no tracking.
 
-![Genkan's new tab: a night scene with the clock, a greeting and the search box](media/hero.png)
+[**Add it to Chrome**](https://chromewebstore.google.com/detail/genkan/okeaaihnpnbocjalcpfbobiciekfdeai)
+
+![Genkan's new tab: a sunset over the hills with the clock, a greeting, the search box and a row of bookmarks](media/hero.png)
 
 *Genkan (玄関) is the entryway of a Japanese home, where you take your shoes off before heading in. Felt like the right name for the first page you see.*
 
 ## Contents
 
-- [Pictures and tints](#pictures-and-tints)
-- [Layouts](#layouts)
-- [Openings and motion](#openings-and-motion)
-- [Search](#search)
-- [Bookmarks](#bookmarks)
-- [Settings](#settings)
-- [Welcome](#welcome)
-- [Keyboard shortcuts](#keyboard-shortcuts)
+- [What you get](#what-you-get)
 - [Install](#install)
-- [Make it yours](#make-it-yours)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Questions](#questions)
 - [Privacy](#privacy)
 - [Contributing](#contributing)
 
-## Pictures and tints
+## What you get
 
-Each new tab shows the next picture in the set. Or move on every hour or every day instead, and click a picture in settings to show it now. Six colour tints recolour the lot at once: Amber, Moon, Sakura, Matcha, Dusk and Ink. Or pick None and keep the picture as it is.
+### Pictures and colours
 
-Add your own pictures or short videos (up to 50 MB) in settings, under **Background**. They stay on your computer.
+Every new tab shows the next picture in the set. Or have it change every hour or every day instead. Click a picture in settings to show it straight away.
 
-At night the page goes a bit dimmer and warmer by itself. Don't want that? Set **After dark** to **Leave it**.
+Six colour tints change the whole look in one go: Amber, Moon, Sakura, Matcha, Dusk and Ink. Pick None to keep the picture as it is.
+
+You can add your own pictures or short videos (up to 50 MB) in settings, under **Background**. They stay on your computer.
+
+At night the page gets a bit dimmer and warmer by itself. Don't want that? Set **After dark** to **Leave it**.
 
 ![The same scene with no tint, then each tint in turn](media/tints.gif)
 
-## Layouts
+### Layouts
 
-Four places for the clock and search box to sit: **Wake** (centred), **Corner**, **Rail** and **Horizon**. Press `Shift` `L` to flick through them.
+Four places for the clock and search box to sit: **Wake** (in the middle), **Corner**, **Rail** and **Horizon**. Press `Shift` `L` to flick through them.
 
 ![The four layouts, one after the other](media/layouts.gif)
 
-## Openings and motion
+### Openings and motion
 
-How the picture comes up when a tab opens: Gentle, Soft focus, Dream, Dawn, Breath, Moonrise, Develop, Starlight, or None if you'd rather it just be there.
+Pick how the picture fades in when a tab opens: Gentle, Soft focus, Dream, Dawn, Breath, Moonrise, Develop, Starlight. Or None, if you'd rather it just be there.
 
-Once it's up, a little motion keeps it alive: drift, glow, twinkle, haze, dust, parallax, film grain, the odd meteor, fireflies and passing shadows. **Film** steps the motion at 30 frames a second, so it reads like film instead of video. Switch each one on or off, and slide how strong it is. The **Still**, **Calm**, **Alive** and **Everything** presets set them all in one go.
+Once it's up, a bit of movement keeps it alive. Think drifting clouds, glowing lights, twinkling stars, haze, dust, the odd meteor, fireflies and passing shadows. You can add a film grain, or step the motion at 30 frames a second so it looks more like old film than video. Turn each one on or off and slide how strong it is. Four presets set the lot in one go: **Still**, **Calm**, **Alive** and **Everything**.
 
-If your computer is set to reduce motion, Genkan keeps still.
+If your computer's set to reduce motion, Genkan keeps still.
 
 ![A new tab opening with the Dream transition](media/opening.gif)
 
-## Search
+### Search
 
-Press `Space`, or just start typing anywhere on the page (the shortcut keys below still do their own thing). Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi, with suggestions as you go. You can change the hint in the box too.
+Press `Space`, or just start typing anywhere on the page. Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi, with suggestions as you type. You can change the hint in the box too.
 
-![Typing a search into the search box](media/search.png)
+### Bookmarks
 
-## Bookmarks
+Your go-to sites sit under the search box as little icons. Press `1` to `9` to open one, or `b` to search them by name.
 
-Your go-to sites sit under the search box as tidy icons. Press `1` to `9` to open one, or `b` to search them by name.
+Add, rename, move and remove them in settings. No file editing. Each one gets the site's own logo when there is one. Or pick from thousands of icons (Brands, Remix, Font Awesome and Tabler), or paste a picture link. Show them in colour or mono, in four sizes from Small to Huge. Names can be always on, on hover, never, or left to Genkan (**Auto**).
 
-![Bookmark search narrowing down to one site](media/bookmark-search.png)
-
-Add, rename, reorder and remove them in settings. No file editing needed. Each one gets the site's own logo when there is one. Or open it and pick from thousands of icons (Brands, Remix, Font Awesome and Tabler) in a big grid, or paste a picture link. Show them in colour or mono, in four sizes from Small to Huge, with names always on, on hover, never, or left to Genkan (**Auto**). **Import top sites** brings in the sites you visit most, if you let Chrome share them.
+**Import top sites** brings in the sites you visit most, if you let Chrome share them.
 
 ![The bookmark editor in settings](media/menu-bookmarks.png)
 
-## Settings
+### Settings
 
-Press `,` or click the little gear in the corner to open the settings. Every change previews live, so you can see it before you commit. Picks save in your browser and win over `config.js`.
+Press `,` or click the little gear in the corner. Every change shows up live, so you can see it before you commit.
 
-Sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Under **Text** you can write your own message and tab title, swap in your own tab icon, and add any Google Font by name.
+There are seven sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Under **Text** you can write your own message and tab title, swap in your own tab icon, and add any Google Font by name.
 
-Your settings follow you to any computer where you're signed in to Chrome. Under **Search**, **Save file** keeps your settings and added pictures in one file, **Load file** brings them back, and **Reset all** starts you fresh. Videos stay in the browser they were added to.
+Your settings follow you to any computer where you're signed in to Chrome. Under **Search**:
+
+- **Save file** keeps your settings and added pictures in one file.
+- **Load file** brings them back.
+- **Reset all** starts you fresh.
+
+Videos stay in the browser you added them to.
+
+![Settings open on the Background tab, with the live preview on the left](media/settings.png)
 
 ![Flicking through each section of the settings](media/menu.gif)
 
-## Welcome
+### Welcome
 
 The first time you open a new tab, a short welcome helps you set it up in five steps: your sites, your picture, how much moves, your type and your search. A small live copy of the page shows each change as you go. Skip any step, or the whole thing. It never shows again after that.
 
 ![The five-step welcome](media/welcome.gif)
+
+## Install
+
+### From the Chrome Web Store
+
+1. Open [Genkan on the Chrome Web Store](https://chromewebstore.google.com/detail/genkan/okeaaihnpnbocjalcpfbobiciekfdeai).
+2. Click **Add to Chrome**.
+3. Open a new tab.
+
+### By hand (for tinkerers)
+
+This way comes with the pictures already in.
+
+1. Download `genkan-1.0.1.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the unzipped folder.
+4. Open a new tab.
+
+Or clone this repo, put some pictures in `wallpapers/` (see below), and load that folder the same way.
 
 ## Keyboard shortcuts
 
@@ -97,27 +122,34 @@ The first time you open a new tab, a short welcome helps you set it up in five s
 | `Shift` `F` | Next font |
 | `x` `x` | Close the tab |
 
-## Install
+## Questions
 
-Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/okeaaihnpnbocjalcpfbobiciekfdeai), or load it yourself. The easy way comes with the pictures already in:
+**Will it slow Chrome down?**
+Shouldn't. It only runs when you open a new tab. If you'd like it as light as possible, pick the **Still** preset under Motion.
 
-1. Download `genkan-1.0.1.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the unzipped folder.
-4. Open a new tab.
+**How do I get my old new tab back?**
+Open `chrome://extensions` and turn Genkan off, or remove it. Your new tab goes back to normal.
 
-Or clone this repo, put some pictures in `wallpapers/` (see below), and load that folder the same way.
+**Can it see my browsing history?**
+No. The only thing it can read is your most-visited sites, and only if you click **Import top sites** and say yes. It reads them once.
 
-## Make it yours
+**Does it work in other browsers?**
+It's made for Chrome on a computer. I haven't tried it anywhere else.
 
-- **Pictures.** Drop your own into `wallpapers/`, named `1.jpg` to `8.jpg`, or change the list in `config.js`. They stay on your computer and out of git.
-- **Fonts.** Pick from the built-in list, add a Google Font or an installed font in settings, or put a font file in `fonts/` and add its name to `config.js`.
-- **Defaults.** `config.js` holds the starting bookmarks, search engine and look. Anything you change in settings wins over it.
-- **Store build.** `python tools/pack.py` makes the Chrome Web Store zip, with the original scenes and starter bookmarks swapped in.
+**Can I use my own pictures?**
+Yep. Add them in settings, under **Background**. Pictures and videos up to 50 MB each.
 
 ## Privacy
 
-No accounts, ads or analytics. Your settings stay in your browser, and Chrome sync carries them to your other computers. A few things do go out, like search suggestions and site icons, and the [privacy policy](store/privacy.md) lists them all.
+No accounts, ads or analytics. Your settings stay in your browser, and Chrome sync carries them to your other computers.
+
+A few things do go out:
+
+- What you type in the search box goes to Google, so it can suggest searches.
+- Bookmark icons come from Chrome's saved site icons, DuckDuckGo and Iconify.
+- If you pick a Google Font, it loads from Google.
+
+The [privacy policy](store/privacy.md) has the full list.
 
 ## Contributing
 
@@ -125,9 +157,16 @@ Pull requests are welcome. Genkan is pretty much done, so there's no roadmap, bu
 
 A few things to keep it the way it is:
 
-- **Keep it plain.** HTML, CSS and JavaScript, no build step and no new libraries.
+- **Keep it plain.** Plain HTML, CSS and JavaScript, no build step and no new libraries.
 - **Keep it calm.** Nothing that flashes, nags or tracks anyone.
 - **Try it first.** Load it with **Load unpacked**, open a few tabs and run `node --test`.
 - **Small is good.** One change per pull request is easier to look over.
 
-Found a bug? Open an issue and I'll have a look when I can, no promises on how fast.
+Found a bug? Open an issue and I'll have a look when I can, no promises on how fast. Or email me at dan@getshoji.app.
+
+### Make it yours
+
+- **Pictures.** Drop your own into `wallpapers/`, named `1.jpg` to `8.jpg`, or change the list in `config.js`. They stay on your computer and out of git.
+- **Fonts.** Pick from the built-in list, add a Google Font or an installed font in settings, or put a font file in `fonts/` and add its name to `config.js`.
+- **Defaults.** `config.js` holds the starting bookmarks, search engine and look. Anything you change in settings wins over it.
+- **Store build.** `python tools/pack.py` makes the Chrome Web Store zip, with the original scenes and starter bookmarks swapped in.
