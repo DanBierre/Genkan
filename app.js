@@ -492,7 +492,9 @@ setLoad(localStorage.load || CONFIG.load);
 
 // --- Bookmarks ---
 // Icons picked in the menu are saved per bookmark URL; then the config's icon; then the site's own favicon.
-const ICONS = stored("icons", {});
+// Only a picture saved in the page (data:image/) or an https link can be an icon, so a restore file or sync can't point one at anything else.
+const iconOk = (u) => typeof u === "string" && /^(data:image\/|https:\/\/)/i.test(u);
+const ICONS = Object.fromEntries(Object.entries(stored("icons", {})).filter(([, u]) => iconOk(u)));
 // In the extension the icon comes from Chrome's own favicon store, so no request leaves the PC.
 // (A site never visited shows Chrome's globe until you visit it once.) The local preview asks Google instead.
 const autoIcon = (url) => globalThis.chrome?.runtime?.id
@@ -501,7 +503,7 @@ const autoIcon = (url) => globalThis.chrome?.runtime?.id
 const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
 // The list edited in the menu is saved in this browser and replaces the one in config.js.
 const webUrl = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
-CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks).filter((b) => b && typeof b.name === "string" && webUrl(b.url)).map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
+CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks).filter((b) => b && typeof b.name === "string" && webUrl(b.url)).map((b) => ({ ...b, icon: iconOk(b.icon) ? b.icon : undefined })); // copies, so edits never touch DEFAULTS
 // Colour shows the site's real favicon; mono keeps the black-and-white icons and greys out the rest.
 const inColour = (b) => (b.colour || localStorage.bmColour || CONFIG.bmColour) === "colour";
 const look = (b) => inColour(b) ? ICONS[b.url] || (GLOBES.has(b.url) && b.icon) || autoIcon(b.url) : pic(b);

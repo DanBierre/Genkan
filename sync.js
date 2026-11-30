@@ -51,7 +51,16 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
   const area = chrome.storage.sync;
   const pending = () => { try { const v = JSON.parse(localStorage.syncPending); return Array.isArray(v) ? v : []; } catch { return []; } };
   const setPending = (l) => { try { l.length ? (localStorage.syncPending = JSON.stringify(l)) : localStorage.removeItem("syncPending"); } catch { /* full: sent next time */ } };
-  const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : (localStorage[k] = v); return true; } catch { return false; } };
+  // Sync can change the search engine from another computer. Note the new address so the page can say so once.
+  const engine = (w) => { try { return new URL(JSON.parse(w || "{}").searchUrl).hostname; } catch { return ""; } };
+  const write = (k, v) => {
+    try {
+      const was = k === "words" && engine(localStorage.words), now = k === "words" && engine(v);
+      v == null ? localStorage.removeItem(k) : (localStorage[k] = v);
+      if (now && now !== was) localStorage.searchMoved = now;
+      return true;
+    } catch { return false; }
+  };
   let timer;
 
   // Batched and a moment late, so a slider drag is one write, not fifty (sync allows about two a second).

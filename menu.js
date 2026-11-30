@@ -390,13 +390,14 @@ const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.
 async function saveBackup() {
   const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
   const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
+  const skipped = blobs.filter((b) => b && !b.type.startsWith("image/")).length;
   const walls = (await Promise.all(blobs.filter((b) => b?.type.startsWith("image/")).map(asDataUrl))).filter(Boolean); // videos are too big for a file like this, and a picture that can't be read is left out
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings, walls }, null, 2)], { type: "application/json" }));
   a.download = `genkan-settings-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  Object.assign(M, { fileMsg: "Saved. It's in your downloads.", fileBad: false });
+  Object.assign(M, { fileMsg: `Saved. It's in your downloads.${skipped ? ` ${skipped === 1 ? "Your video isn't" : "Your videos aren't"} in it, they're too big.` : ""}`, fileBad: false });
   render("[data-backup]");
 }
 const loadBackup = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
@@ -417,7 +418,15 @@ loadBackup.addEventListener("change", async () => {
   // Say what changes before anything does. A new search address gets named, so a shared file can't quietly send your searches somewhere else.
   let to = "";
   try { const u = JSON.parse(s.words || "{}").searchUrl; if (u && u !== CONFIG.searchUrl) to = ` Your searches will go to ${new URL(u).hostname}.`; } catch {}
-  M.sure = { text: `Load this file? It changes ${n} setting${n === 1 ? "" : "s"}${walls.length ? ", plus any pictures in it you don't have yet" : ""}.${to} Your current settings save to your downloads first.`, yes: "Yes, load it", go: async () => {
+  // Bookmarks the file adds get named too, so a shared file can't quietly swap in lookalike sites.
+  let bm = "";
+  try {
+    const have = new Set(CONFIG.bookmarks.map((b) => b.url));
+    const fresh = JSON.parse(s.bookmarks || "[]").filter((b) => b && webUrl(b.url) && !have.has(b.url)).map((b) => new URL(b.url).hostname.replace(/^www\./, ""));
+    const hosts = [...new Set(fresh)];
+    if (hosts.length) bm = ` It adds ${hosts.length} bookmark${hosts.length === 1 ? "" : "s"}: ${hosts.slice(0, 4).join(", ")}${hosts.length > 4 ? ` and ${hosts.length - 4} more` : ""}.`;
+  } catch {}
+  M.sure = { text: `Load this file? It changes ${n} setting${n === 1 ? "" : "s"}${walls.length ? ", plus any pictures in it you don't have yet" : ""}.${to}${bm} Your current settings save to your downloads first.`, yes: "Yes, load it", go: async () => {
     await saveBackup();
     // Pictures: add any this browser doesn't have yet. Each one is saved as soon as it's in, so one that fails part way doesn't lose the ones before it.
     if (walls.length) {
@@ -711,3 +720,10 @@ document.addEventListener("keydown", (e) => {
 $("#gear").addEventListener("click", () => toggle(true));
 // Hide icon choices that fail to load. (An onerror="" attribute is blocked in the extension, so listen here.)
 menu.addEventListener("error", (e) => e.target.closest?.(".icongrid button")?.setAttribute("hidden", ""), true);
+
+// Sync changed the search address from another computer: say so once, since searches now go somewhere new.
+if (localStorage.searchMoved) {
+  const note = Object.assign(document.createElement("div"), { id: "syncnote", role: "status" });
+  note.append(`Your searches now go to ${localStorage.searchMoved}, set on another computer.`, Object.assign(document.createElement("button"), { textContent: "Got it", onclick: () => { localStorage.removeItem("searchMoved"); note.remove(); } }));
+  document.body.append(note);
+}

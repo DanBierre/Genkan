@@ -7,7 +7,7 @@
   if (!TEST && await syncReady) return; // settings came from another computer, and the tab is reloading with them
   if (TEST) save.off = true;
 
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const raw = (k) => localStorage.getItem(k);
 
