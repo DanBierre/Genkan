@@ -86,7 +86,7 @@
           ${choice("starters", "Keep the starters", "Google, YouTube, Gmail and a few more", `<span class="bm">${strip(DEFAULTS.bookmarks)}</span>`)}
         </ul>${note ? `<p class="note" role="status">${note}</p>` : ""}
         <p class="lbl">Add your own</p>
-        <form class="w-add"><input name="link" value="${esc(state.typed)}" placeholder="jisho.org" aria-label="Link to add" autocomplete="off" spellcheck="false"><button class="wb">Add</button></form>
+        <form class="w-add"><input name="link" value="${esc(state.typed)}" placeholder="wikipedia.org" aria-label="Link to add" autocomplete="off" spellcheck="false"><button class="wb">Add</button></form>
         ${state.msg ? `<p class="note" role="status">${state.msg}</p>` : ""}
         ${state.mine.length ? `<ul class="mine">${state.mine.map((s, i) => `<li><img alt=""${shot(s)}><span>${esc(s.name)}</span>
           <button data-drop="${i}" aria-label="Remove ${esc(s.name)}"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></li>`).join("")}</ul>` : ""}

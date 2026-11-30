@@ -99,13 +99,14 @@ The first time you open a new tab, a short welcome helps you set it up in five s
 
 ## Install
 
-From the Chrome Web Store (coming soon), or load it yourself:
+From the Chrome Web Store (coming soon), or load it yourself. The easy way comes with the pictures already in:
 
-1. Download or clone this repo.
-2. Put some pictures in `wallpapers/` (see below).
-3. Open `chrome://extensions` and turn on **Developer mode**.
-4. Click **Load unpacked** and pick the Genkan folder.
-5. Open a new tab.
+1. Download `genkan-1.0.0.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the unzipped folder.
+4. Open a new tab.
+
+Or clone this repo, put some pictures in `wallpapers/` (see below), and load that folder the same way.
 
 ## Make it yours
 

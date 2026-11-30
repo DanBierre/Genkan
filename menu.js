@@ -85,7 +85,7 @@ const host = (url) => new URL(url).hostname;
 // Icon packs on Iconify for the search. "" searches them all.
 const PACKS = [["all", "All", ""], ["brands", "Brands", "simple-icons"], ["remix", "Remix", "ri"], ["fa", "Font Awesome", "fa6-brands,fa6-solid,fa6-regular"], ["tabler", "Tabler", "tabler"]];
 const toSvg = (d, i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`)}`;
-// The brand's name from a link: "app.nativshark.com" → "nativshark", "bbc.co.uk" → "bbc".
+// The brand's name from a link: "app.example.com" → "example", "bbc.co.uk" → "bbc".
 const brandSlug = (url) => {
   const p = host(url).split(".");
   p.pop();
@@ -162,7 +162,7 @@ function draw() {
       <section class="iconpick"><h3>Icon</h3>${seg("Look", "bmcol", [["all", "Default"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}
       <form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
       <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found, " found")}</section>`
-      : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", M.addLink || "", "jisho.org")}<img class="bmpeek" alt="" hidden></div>${input(`name="bname"${M.addName ? ' data-own="1"' : ""}`, "Name (fills in from the link)", M.addName || "")}
+      : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", M.addLink || "", "wikipedia.org")}<img class="bmpeek" alt="" hidden></div>${input(`name="bname"${M.addName ? ' data-own="1"' : ""}`, "Name (fills in from the link)", M.addName || "")}
         ${bmLine}<button>Add it</button></form></section>`
       : `<section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
         ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
@@ -475,7 +475,7 @@ function pickBm(i) {
   M.bm = i;
   return findIcons(host(CONFIG.bookmarks[i].url).replace(/^(www|app)\./, "").split(".")[0], `[data-bm="${i}"]`);
 }
-// "jisho.org" or a full https:// link → a clean link, or "" when it isn't one.
+// "wikipedia.org" or a full https:// link → a clean link, or "" when it isn't one.
 const toUrl = (v) => {
   if (!isUrl(v)) return "";
   try { return new URL(toHref(v)).href; } catch { return ""; }
@@ -488,7 +488,7 @@ function autoFill(f, url) {
   peek.hidden = !url;
   if (url) peek.src = autoIcon(url);
 }
-const BAD_LINK = "That doesn't look like a link. Try something like jisho.org";
+const BAD_LINK = "That doesn't look like a link. Try something like wikipedia.org";
 function editBm(k, v) {
   const b = CONFIG.bookmarks[M.bm], line = menu.querySelector(".bmline");
   if (k === "name") b.name = v || host(b.url);
