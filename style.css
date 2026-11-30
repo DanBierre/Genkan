@@ -517,8 +517,11 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 @keyframes w-in { from { opacity: 0; } }
 .welcome button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 .welcome button:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
-.w-shade { position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to right, #141416f2 0, #141416e0 38%, #14141666 70%, #14141610 100%); }
+/* Two layers: the column's own shade, and a wide one that fades away on step 3 so the clock behind reads clearly. */
+.w-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, #141416e6 0, #141416d9 400px, #14141600 620px); }
+.w-shade::before { content: ""; position: absolute; inset: 0; transition: opacity .4s;
+  background: linear-gradient(to right, #141416b3 0, #141416a0 38%, #14141666 70%, #14141610 100%); }
+.welcome[data-step="3"] .w-shade::before { opacity: 0; }
 .w-col { position: relative; width: 460px; max-width: calc(100% - 64px); height: 100%; box-sizing: border-box; padding: 56px 0 40px 64px;
   display: flex; flex-direction: column; overflow-y: auto; }
 .w-col.wait { opacity: .45; }
@@ -549,17 +552,18 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .seg .on::before, .welcome .wb.main::before { background: var(--accent); }
 .welcome .fonts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 1.6rem; }
 .welcome .font { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 10px 9px !important; border-radius: 6px; text-align: left;
-  background: #1d1d20 !important; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece41a; transition: background .2s, box-shadow .2s; }
+  background: #1d1d20 !important; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece42a; transition: background .2s, box-shadow .2s; }
+.welcome .fonts.wait { visibility: hidden; }
 .welcome .font:hover { background: #222225 !important; }
 .welcome .font.on { background: #27261f !important; box-shadow: inset 0 1px #efece41a, inset 0 0 0 1px #f6f2e699; }
 .welcome .font b { font-size: 1.7rem; line-height: 1.1; }
-.welcome .font small { font-size: .68rem; letter-spacing: .02em; color: var(--soft); line-height: 1.35; overflow-wrap: anywhere; }
+.welcome .font small { font-size: .7rem; letter-spacing: .02em; color: #cfccc4; line-height: 1.35; overflow-wrap: anywhere; }
 .w-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid #efece422; display: flex; align-items: center; gap: .55rem; }
 .w-body + .w-foot { margin-top: auto; }
 .w-body { padding-bottom: 2rem; }
 .welcome .meta { font-size: .78rem; color: var(--soft); }
 .welcome .steps { display: flex; gap: 4px; margin-left: .7rem; }
-.welcome .steps i { width: 18px; height: 2px; background: #efece433; }
+.welcome .steps i { width: 18px; height: 2px; background: #efece433; transition: background .3s; }
 .welcome .steps .on { background: var(--accent); }
 .welcome .gap { flex: 1; }
 /* The page waits behind the welcome: wallpaper only. It comes back as the welcome fades (no longer :modal then). */
@@ -570,4 +574,18 @@ body:has(> .welcome:modal) main, body:has(> .welcome:modal) #gear { opacity: 0; 
 /* Step 3: the page sits beside the column, not under it. The transform makes fixed layouts (wake, horizon) place against main. */
 body:has(> .welcome[data-step="3"]:modal) main { opacity: 1; left: min(460px, 50%); transform: translateZ(0); transition: opacity .4s; }
 body:has(> .welcome[data-step="3"]:modal) :is(#search, #bookmarks) { visibility: hidden; }
+/* Step 3 shows the page as it is: no slide-up or wake fade on the clock and greeting. */
+body:has(> .welcome[data-step="3"]:modal) #more { opacity: 1; translate: none; transition: none; }
+/* Add your own (step 1) */
+.welcome .w-add { display: flex; gap: 6px; }
+.welcome .w-add input { flex: 1; min-width: 0; padding: .55rem .8rem; border: 0; border-radius: 6px; font: inherit; font-size: .95rem; color: var(--text);
+  background: #1d1d20; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece42a; outline: none; }
+.welcome .w-add input::placeholder { color: #efece455; }
+.welcome .w-add input:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
+.welcome .mine { list-style: none; margin: .8rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.welcome .mine li { display: flex; align-items: center; gap: .5rem; padding: .3rem .3rem .3rem .6rem; border-radius: 6px; background: #1d1d20; box-shadow: inset 0 0 0 1px #efece41a; font-size: .88rem; }
+.welcome .mine img { width: 16px; height: 16px; }
+.welcome .mine button { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); }
+.welcome .mine button:hover { color: var(--text); background: #efece414; }
+.welcome .mine svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .w-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -503,7 +503,25 @@ const webUrl = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } ca
 CONFIG.bookmarks = stored("bookmarks", CONFIG.bookmarks).filter((b) => b && typeof b.name === "string" && webUrl(b.url)).map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
 // Colour shows the site's real favicon; mono keeps the black-and-white icons and greys out the rest.
 const inColour = (b) => (b.colour || localStorage.bmColour || CONFIG.bmColour) === "colour";
-const look = (b) => inColour(b) ? ICONS[b.url] || autoIcon(b.url) : pic(b);
+const look = (b) => inColour(b) ? ICONS[b.url] || (GLOBES.has(b.url) && b.icon) || autoIcon(b.url) : pic(b);
+// Chrome shows a plain globe for a site this browser hasn't visited yet. A bookmark with its own logo shows that instead.
+const GLOBES = new Set();
+const pixels = (src) => new Promise((ok) => {
+  const i = new Image();
+  i.onload = () => { const c = new OffscreenCanvas(16, 16).getContext("2d"); c.drawImage(i, 0, 0, 16, 16); ok(String(c.getImageData(0, 0, 16, 16).data)); };
+  i.onerror = () => ok("");
+  i.src = src;
+});
+async function findGlobes() {
+  if (!globalThis.chrome?.runtime?.id) return; // the preview uses Google's favicons, which never need this
+  const globe = await pixels(autoIcon("https://genkan.invalid/"));
+  await Promise.all(shown.filter((b) => b.icon && !ICONS[b.url] && inColour(b) && !GLOBES.has(b.url)).map(async (b) => {
+    if ((await pixels(autoIcon(b.url))) !== globe) return;
+    GLOBES.add(b.url);
+    const i = shown.indexOf(b);
+    if (i >= 0) tiles[i].querySelector("img").src = b.icon;
+  }));
+}
 // Names: "auto" lets the layout choose (hover in corner and horizon, shown in wake and rail).
 function bmLook() {
   const n = localStorage.bmNames || "auto", l = body.dataset.layout;
@@ -527,6 +545,7 @@ function drawTiles() {
   $("#bookmarks").replaceChildren(...tiles);
   $("#bookmarks").classList.toggle("again", !!drawTiles.ran); // only the first draw plays the entrance
   drawTiles.ran = true;
+  findGlobes();
 }
 drawTiles();
 

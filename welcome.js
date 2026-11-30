@@ -17,7 +17,8 @@
   d.innerHTML = `<div class="w-shade"></div><div class="w-col"></div><p class="w-live" role="status"></p>`;
   const col = d.querySelector(".w-col"), live = d.querySelector(".w-live");
   // sites: which choice is picked. said: "no" or "empty" once Chrome has answered. list: the top sites, once read.
-  const state = { step: 0, sites: canAskTopSites() ? "top" : "starters", said: null, list: null };
+  // mine: sites added here, kept on top of either choice. typed / msg: the add box, kept across a redraw.
+  const state = { step: 0, sites: canAskTopSites() ? "top" : "starters", said: null, list: null, mine: [], typed: "", msg: "" };
   let closed = false;
 
   // Skip puts a step back how it was when the welcome first reached it, then moves on.
@@ -39,7 +40,7 @@
     <li class="${off ? "off" : ""}"><button class="w-opt" role="radio" aria-checked="${state.sites === site}" data-site="${site}"${off ? " disabled" : ""}>
       <span class="tk"></span><span><span class="n">${name}</span><span class="sub">${sub}</span>${extra}</span></button></li>`;
   const foot = (n) => `
-    <div class="w-foot"><span class="meta">Step ${n} of 3</span><span class="steps">${[1, 2, 3].map((k) => `<i class="${k === n ? "on" : ""}"></i>`).join("")}</span>
+    <div class="w-foot"><span class="meta">Step ${n} of 3</span><span class="steps">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>
       <span class="gap"></span><button class="wb" data-go="skip">Skip</button><button class="wb main" data-go="next">${n === 3 ? "Done" : "Next"}</button></div>`;
   const pressed = (on) => `${on ? " on" : ""}" aria-pressed="${on}`;
 
@@ -49,27 +50,33 @@
       <div class="w-foot"><span class="meta">Takes about a minute</span><span class="gap"></span>
       <button class="wb" data-go="later">Not now</button><button class="wb main" data-go="next">Begin</button></div>`,
     () => {
-      const icons = state.list ? state.list.map((s) => `<img alt="" title="${esc(s.name)}" src="${esc(autoIcon(s.url))}">`).join("") : "<i></i>".repeat(8);
+      const strip = (list) => list.map((s) => `<img alt="" title="${esc(s.name)}" src="${esc(pic(s))}">`).join("");
+      const icons = state.list ? strip(state.list) : "<i></i>".repeat(8);
       const no = state.said === "no";
       const note = no ? "No worries. Add sites any time in settings." : state.said === "empty" ? "Chrome doesn't have any top sites yet, so the starters stay." : "";
       return `<h2>Your sites</h2>
         <p class="lede">Your go-to sites, one click away under the search box. Bring in the ones you use most, or start with a few basics.</p>
         <ul class="opts" role="radiogroup" aria-label="Your sites">
           ${canAskTopSites() ? choice("top", "Use my top sites", no ? "Chrome said no, so these can't come in" : "Your 8 most visited, straight from Chrome", `<span class="bm">${icons}</span>`, no) : ""}
-          ${choice("starters", "Keep the starters", "Google, YouTube, Gmail and a few more")}
-        </ul>${note ? `<p class="note" role="status">${note}</p>` : ""}`;
+          ${choice("starters", "Keep the starters", "Google, YouTube, Gmail and a few more", `<span class="bm">${strip(DEFAULTS.bookmarks)}</span>`)}
+        </ul>${note ? `<p class="note" role="status">${note}</p>` : ""}
+        <p class="lbl">Add your own</p>
+        <form class="w-add"><input name="link" value="${esc(state.typed)}" placeholder="jisho.org" aria-label="Link to add" autocomplete="off" spellcheck="false"><button class="wb">Add</button></form>
+        ${state.msg ? `<p class="note" role="status">${state.msg}</p>` : ""}
+        ${state.mine.length ? `<ul class="mine">${state.mine.map((s, i) => `<li><img alt="" src="${esc(pic(s))}"><span>${esc(s.name)}</span>
+          <button data-drop="${i}" aria-label="Remove ${esc(s.name)}"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></li>`).join("")}</ul>` : ""}`;
     },
     () => `<h2>Your picture</h2><p class="lede">This one shows first. The rest take turns, one per new tab.</p>
       <p class="lbl">Picture</p><div class="thumbs">${WALLS.slice(0, 8).map((w, i) => `<button class="thumb${pressed(i === wallNow)}" data-wall="${i}" aria-label="Picture ${i + 1}"></button>`).join("")}</div>
       <p class="lbl">Colour</p><div class="seg">${Object.keys(TINTS).map((t) => `<button class="wb${pressed(t === tint)}" data-tint="${t}">${t}</button>`).join("")}</div>`,
     () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and greeting, then choose where they sit on the page.</p>
-      ${FONTS.length ? `<div class="fonts">${FONTS.map((f) => `<button class="font${pressed(f.name === setFont.now)}" data-font="${esc(f.name)}">
+      ${FONTS.length ? `<div class="fonts${fontsDone ? "" : " wait"}">${FONTS.map((f) => `<button class="font${pressed(f.name === setFont.now)}" data-font="${esc(f.name)}">
         <b style="font-family:&quot;${esc(f.name)}&quot;;font-weight:${f.weight}">9:41</b><small>${esc(f.name)}</small></button>`).join("")}</div>` : ""}
       <p class="lbl">Layout</p><div class="seg">${LAYOUTS.map((l) => `<button class="wb${pressed(l === body.dataset.layout)}" data-layout="${l}">${cap(l)}</button>`).join("")}</div>`,
   ];
 
   function draw(focusSel) {
-    const n = state.step;
+    const n = state.step, moved = d.dataset.step != null && d.dataset.step !== String(n);
     if (n) snap[n] ??= take[n]();
     col.innerHTML = n ? `<button class="wb w-back" data-go="back">Back</button><div class="w-body">${STEPS[n]()}</div>${foot(n)}` : STEPS[0]();
     d.dataset.step = n; // step 3 shows the clock behind, so a layout pick can be seen
@@ -79,7 +86,10 @@
       const src = await srcOf(w), b = col.querySelector(`[data-wall="${i}"]`);
       if (src && b) b.style.backgroundImage = `url("${src}")`;
     });
-    if (n === 3) FONTS.forEach(use);
+    if (n === 3) fontsIn.then(() => col.querySelector(".fonts")?.classList.remove("wait")); // tiles show once, in their own fonts
+    // A new step slides up gently; a pick on the same step redraws in place.
+    if (moved && !calm()) [...col.children].filter((c) => !c.matches(".w-foot")).forEach((c) =>
+      c.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }));
     col.querySelectorAll(GROUPS).forEach((g) => rove(g));
     (focusSel && col.querySelector(focusSel) || col.querySelector('[data-go="next"]')).focus();
   }
@@ -96,29 +106,40 @@
     bs.forEach((b) => (b.tabIndex = b === to ? 0 : -1));
   }
 
+  // Your own sites go after the chosen ones, minus any already there.
+  const same = (a, b) => (toUrl(a) || a) === (toUrl(b) || b); // "github.com" and "https://github.com/" are one site
+  const plus = (list) => [...list, ...state.mine.filter((m) => !list.some((b) => same(b.url, m.url)))];
+  function addSite(f) {
+    const v = f.link.value.trim(), url = toUrl(v);
+    const no = !url ? BAD_LINK : state.mine.some((b) => same(b.url, url)) ? "That one's already in." : "";
+    Object.assign(state, no ? { typed: v, msg: no } : { typed: "", msg: "" });
+    if (!no) state.mine.push({ name: siteName(url), url });
+    draw('.w-add input');
+  }
   async function sitesNext() {
     if (state.sites === "top") {
       col.classList.add("wait");
       col.querySelectorAll("button").forEach((b) => (b.disabled = true));
       const sites = await askTopSites().catch(() => null);
       if (closed) { // a yes that came after the welcome closed still counts
-        if (sites?.length && !TEST) { CONFIG.bookmarks = sites; saveBookmarks(); }
+        if (sites?.length && !TEST) { CONFIG.bookmarks = plus(sites); saveBookmarks(); }
         return;
       }
       col.classList.remove("wait");
       if (sites?.length) {
         state.list = sites;
-        CONFIG.bookmarks = sites;
+        CONFIG.bookmarks = plus(sites);
         saveBookmarks();
+        brandIcons(state.mine);
         state.step = 2;
         return draw();
       }
       Object.assign(state, { said: sites ? "empty" : "no", sites: "starters" });
       return draw('[data-go="next"]');
     }
-    CONFIG.bookmarks = DEFAULTS.bookmarks.map((b) => ({ ...b })); // copies, so edits never touch DEFAULTS
-    save("bookmarks", null);
-    drawTiles();
+    CONFIG.bookmarks = plus(DEFAULTS.bookmarks.map((b) => ({ ...b }))); // copies, so edits never touch DEFAULTS
+    if (state.mine.length) { saveBookmarks(); brandIcons(state.mine); }
+    else { save("bookmarks", null); drawTiles(); }
     state.step = 2;
     draw();
   }
@@ -132,6 +153,7 @@
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     const k = b.dataset;
+    if (k.drop) { state.mine.splice(+k.drop, 1); return draw(".w-add input"); }
     if (k.site) { state.sites = k.site; return draw(`[data-site="${k.site}"]`); }
     if (k.wall) { mark(b); showWall(+k.wall); return save("wallIndex", +k.wall + 1); } // the next tab shows the one after it
     if (k.tint) { mark(b); return setTint(k.tint); }
@@ -143,11 +165,14 @@
     if (k.go === "next") return state.step === 1 ? sitesNext() : next();
   });
 
+  col.addEventListener("submit", (e) => { e.preventDefault(); addSite(e.target); });
+
   // On the window, before anything else: the page's shortcuts never see a key while the welcome is up,
   // even when focus has dropped to the page behind (a click on empty space does that).
   function keys(e) {
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); return close(false); }
+    if (e.target.matches?.("input")) return; // typing a link in Add your own
     if (e.keyCode === 229 && !e.isComposing) { // first key of an IME (Japanese and so on): let it compose in search
       close(false);
       setMode("web");
@@ -190,6 +215,10 @@
     d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
     setTimeout(() => d.remove(), 320); // a timer, since film mode pauses animations and they never "finish"
   }
+
+  // Fonts load now, so step 3 shows each in its own font straight away (not a stand-in, then a jump).
+  let fontsDone = false;
+  const fontsIn = Promise.all(FONTS.map((f) => fontReady(use(f)))).then(() => (fontsDone = true));
 
   d.addEventListener("cancel", (e) => { e.preventDefault(); close(false); });
   addEventListener("keydown", keys, true);
