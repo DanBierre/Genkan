@@ -517,11 +517,12 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 @keyframes w-in { from { opacity: 0; } }
 .welcome button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 .welcome button:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
-/* Two layers: the column's own shade, and a wide one that fades away on steps 3 and 4 so the picture and clock behind read clearly. */
+/* Two layers: the column's own shade, and a wide one that fades away on steps 3 and 4 so the picture and small page behind read clearly. */
 .w-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, #141416e6 0, #141416d9 400px, #14141600 620px); }
 .w-shade::before { content: ""; position: absolute; inset: 0; transition: opacity .4s;
   background: linear-gradient(to right, #141416b3 0, #141416a0 38%, #14141666 70%, #14141610 100%); }
 .welcome:is([data-step="3"], [data-step="4"]) .w-shade::before { opacity: 0; }
+.welcome[data-step="4"] .w-shade { background: linear-gradient(to right, #141416e6 0, #141416d9 400px, #14141600 calc(min(460px, 50%) + 12px)); }
 .w-col { position: relative; width: 460px; max-width: calc(100% - 64px); height: 100%; box-sizing: border-box; padding: 56px 0 40px 64px;
   display: flex; flex-direction: column; overflow-y: auto; }
 .w-col.wait { opacity: .45; }
@@ -543,6 +544,14 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .sub { display: block; margin-top: .2rem; font-size: .84rem; color: var(--soft); }
 .welcome .bm { display: flex; gap: 1rem; margin-top: .8rem; align-items: center; }
 .welcome .bm img { width: 20px; height: 20px; }
+.welcome :is(.bm, .mine) img.mono { filter: grayscale(1) brightness(1.15); }
+.welcome .seg .wb[data-layout]::before { content: none; }
+/* Layouts: four equal tiles, the sketch above the name, so they share one row. */
+.welcome .seg:has(> [data-layout]) { display: grid; grid-template-columns: repeat(4, 1fr); }
+.welcome .wb[data-layout] { flex-direction: column; justify-content: center; gap: .5rem; padding: .8rem .3rem .7rem; }
+.welcome .wb svg { width: 30px; height: 21px; flex: none; fill: currentColor; opacity: .7; transition: color .25s, opacity .25s; }
+.welcome .wb svg .f { fill: none; stroke: currentColor; stroke-width: 1; }
+.welcome .wb.on svg { color: var(--accent); opacity: 1; }
 .welcome .bm i { width: 20px; height: 20px; border-radius: 4px; background: #efece414; }
 .welcome .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .welcome .thumb { aspect-ratio: 16 / 9; border-radius: 4px; background-color: #efece414; background-position: center; background-size: cover; background-repeat: no-repeat; }
@@ -574,10 +583,12 @@ main { transition: opacity .4s; }
 /* Hides at once (Back from step 4 would fade out a full page); only step 4 fades in. */
 body:has(> .welcome:modal) main, body:has(> .welcome:modal) #gear { opacity: 0; pointer-events: none; transition: none; }
 .first main, .first #gear { opacity: 0; transition: none; }
-/* Step 3: the page sits beside the column, not under it. The transform makes fixed layouts (wake, horizon) place against main. */
-body:has(> .welcome[data-step="4"]:modal) main { opacity: 1; left: min(460px, 50%); transform: translateZ(0); transition: opacity .4s; }
-body:has(> .welcome[data-step="4"]:modal) :is(#search, #bookmarks) { visibility: hidden; }
-/* Step 3 shows the page as it is: no slide-up or wake fade on the clock and greeting. */
+/* Step 4: the whole page, shrunk to fit beside the column, over its own copy of the picture (welcome.js sets the numbers).
+   The transform also makes fixed layouts (wake, horizon) place against main, so each sits where it really will. The wide shadow dims the rest. */
+body:has(> .welcome[data-step="4"]:modal) main { opacity: 1; transform-origin: 0 0; transform: translate(var(--px), var(--py)) scale(var(--ps));
+  background: #141416 var(--shot) center / cover no-repeat; border-radius: calc(10px / var(--ps)); overflow: hidden; transition: opacity .4s;
+  box-shadow: 0 0 0 calc(1px / var(--ps)) #efece433, 0 0 0 200vmax #141416b3; }
+/* Step 4 shows the page as it is: no slide-up or wake fade on the clock and greeting. */
 body:has(> .welcome[data-step="4"]:modal) #more { opacity: 1; translate: none; transition: none; }
 /* Add your own (step 1) */
 .welcome .w-add { display: flex; gap: 6px; }
