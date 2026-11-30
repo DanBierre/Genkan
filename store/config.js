@@ -14,11 +14,11 @@ const CONFIG = {
     "Kaisei Opti", "Kiwi Maru:300",
   ],
 
-  wallpapers: ["1.jpg", "2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, shown in order
+  wallpapers: ["2.jpg", "1.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, shown in order
   wallpaperChange: "tab", // tab | hour | day: when the next wallpaper shows
 
   // None | Amber | Moon | Sakura | Matcha | Dusk | Ink: one colour grade for every wallpaper.
-  tint: "Dusk",
+  tint: "None",
 
   // mono | colour: how bookmark icons show on the page.
   bmColour: "colour",
