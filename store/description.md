@@ -16,9 +16,9 @@ Genkan swaps your new tab for a quiet night scene. The moon glows a bit, the sta
 That's about it. No news feed, no to-do list, nothing yelling at you.
 
 What you get:
-• Eight night scenes with gentle motion (glow, twinkle, haze, fireflies, the odd meteor)
+• Eight night scenes with gentle motion, like the odd meteor
 • Add your own pictures or short videos too
-• Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi
+• A search box with suggestions as you type. Pick the search engine you like
 • Bookmarks as tidy icons. Press 1 to 9 to open one, or b to search them
 • Six colour tints and a dim, warmer look at night
 • Four layouts, seven Japanese fonts, and room for your own
