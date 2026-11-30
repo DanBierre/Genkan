@@ -40,13 +40,6 @@ const TAB_ICONS = {
   Bookmarks: `<path d="M4.5 2.5h7v11L8 10.8l-3.5 2.7z"/>`,
   Shortcuts: `<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5.5 10h5"/>`,
 };
-const PRESET_ICONS = {
-  Still: `<path d="M2 8h12"/>`,
-  Calm: `<path d="M2 8c2-2.5 4-2.5 6 0s4 2.5 6 0"/>`,
-  Alive: `<path d="M2 8c1.3-3.5 2.7-3.5 4 0s2.7 3.5 4 0 2.7-3.5 4 0"/>`,
-  Everything: `<path d="M2 8c1-4 2-4 3 0s2 4 3 0 2-4 3 0 2 4 3 0"/><path d="M2 12.5h12" opacity=".4"/><path d="M2 3.5h12" opacity=".4"/>`,
-  Custom: `<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.5" fill="#141416"/><circle cx="10.5" cy="11" r="1.5" fill="#141416"/>`,
-};
 const LAYER_ICONS = {
   drift: `<rect x="5" y="5" width="6" height="6" rx="1"/><path d="M2 2l2.3 2.3M14 2l-2.3 2.3M2 14l2.3-2.3M14 14l-2.3-2.3" opacity=".6"/>`,
   glow: `<circle cx="8" cy="8" r="3" fill="currentColor" stroke="none" style="filter:blur(1.1px)"/><circle cx="8" cy="8" r="5.8" opacity=".3"/>`,
@@ -124,8 +117,8 @@ function draw() {
   const p = preset(), every = localStorage.change || CONFIG.wallpaperChange, t = M.tab;
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
     .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
-  const reset = `<section class="reset"><div class="btns"><button data-backup="1" title="Your settings and added pictures in one file. Videos stay in this browser.">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1" title="Bring your settings back from a saved file.">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button><button data-reset="1" class="danger" title="Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset</button></div>
-    <p>Settings already follow you anywhere you use Chrome.</p>
+  const reset = `<section class="reset"><h3>All your settings</h3><div class="btns"><button data-backup="1" title="Your settings and added pictures in one file. Videos stay in this browser.">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1" title="Bring your settings back from a saved file.">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button><button data-reset="1" class="danger" title="Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset all</button></div>
+    <p>These cover every tab, not just this one. Settings already follow you anywhere you use Chrome.</p>
     <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p>${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}</section>`;
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
@@ -135,7 +128,7 @@ function draw() {
 
   if (t === "Motion") {
     const ks = [...Object.keys(PRESETS), ...(p === "Custom" ? ["Custom"] : [])];
-    return side(`<section><h3>How much moves</h3>${tileRow(3, ks.map((k) => `<button data-preset="${k}"${on(k === p)}>${ic(PRESET_ICONS[k])}${k}</button>`).join(""))}
+    return side(`<section><h3>How much moves</h3>${tileRow(4, ks.map((k) => `<button data-preset="${k}"${on(k === p)}>${k}</button>`).join(""))}
       <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of ${MOTIONS.length} layers on.` : PRESETS[p].desc}</p></section>
       <section><h3>How strong</h3>${["all", ...motion.filter((m) => m !== "film")].map((m) => {
         const v = pct(levels[m]);
@@ -144,9 +137,9 @@ function draw() {
     + under(`<div class="head"><span class="soft">Layers. Click one to switch it on or off.</span><span class="soft">${motion.length} of ${MOTIONS.length} on</span></div>
       ${tileRow(MOTIONS.length, MOTIONS.map((m) => `<button role="switch" aria-checked="${motion.includes(m)}" data-m="${m}">${ic(LAYER_ICONS[m])}<b>${cap(m)}</b><small>${SAYS[m]}</small></button>`).join(""), " layers")}`);
   }
-  if (t === "Layout") return side(`<section><h3>Where the words sit</h3>${tileRow(LAYOUTS.length, LAYOUTS
-      .map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${ic(`<rect x=".6" y=".6" width="30.8" height="18.8" rx="2" opacity=".45"/>${LAYOUT_ICONS[l]}`, "0 0 32 20")}${cap(l)}</button>`).join(""))}
-      <p class="desc soft">${LAYOUT_SAYS[body.dataset.layout] || ""} Press <kbd>l</kbd> on the page to flick through them.</p></section>${reset}`);
+  if (t === "Layout") return side(`<section><h3>Where the words sit</h3>${tileRow(2, LAYOUTS
+      .map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${ic(`<rect x=".6" y=".6" width="30.8" height="18.8" rx="2" opacity=".45"/>${LAYOUT_ICONS[l]}`, "0 0 32 20")}<b>${cap(l)}</b><small>${LAYOUT_SAYS[l]}</small></button>`).join(""), " places")}
+      <p class="desc soft">Press <kbd>Shift</kbd> <kbd>L</kbd> on the page to flick through them.</p></section>${reset}`);
   if (t === "Text") return side(`<section><h3>What they say</h3>${field("message", "Message")}${field("title", "Tab title (the name on the browser tab)")}${typed}</section>
       <section><h3>Tab icon</h3><div class="favrow"><img alt="" src="${esc(favicon())}"><button data-fav="pick">Use your own</button>${localStorage.favicon ? `<button data-fav="reset">Back to Genkan's</button>` : ""}</div>
       <p class="msgline${M.favBad ? " bad" : ""}" aria-live="polite">${esc(M.favMsg)}</p><p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>${reset}`)

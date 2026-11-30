@@ -543,7 +543,9 @@ function drawTiles() {
     a.querySelector("span").textContent = b.name;
     return a;
   });
-  $("#bookmarks").replaceChildren(...tiles);
+  // No sites yet: a quiet line says where to add them, so the row isn't just blank.
+  const none = Object.assign(document.createElement("p"), { className: "none", innerHTML: "No sites here yet. Press <kbd>,</kbd> to add a few." });
+  $("#bookmarks").replaceChildren(...(tiles.length ? tiles : [none]));
   $("#bookmarks").classList.toggle("again", !!drawTiles.ran); // only the first draw plays the entrance
   drawTiles.ran = true;
   findGlobes();

@@ -52,7 +52,7 @@
     <div class="w-foot"><span class="meta">Step ${n} of ${LAST}</span><span class="steps">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>
       <span class="gap"></span><button class="wb" data-go="skip">Skip</button><button class="wb main" data-go="next">${n === LAST ? "Done" : "Next"}</button></div>`;
   const pressed = (on) => `${on ? " on" : ""}" aria-pressed="${on}`;
-  const LAST = 5;
+  const LAST = 5, SMALL = [1, 4, 5]; // steps that show the small live page
   // A row of buttons, one picked: lbl puts a heading above, row puts a small name in front.
   const btns = (key, pairs, now) => pairs.map(([v, s]) => `<button class="wb${pressed(v === now)}" data-${key}="${esc(v)}">${s}</button>`).join("");
   const lbl = (name, key, pairs, now) => `<p class="lbl">${name}</p><div class="seg">${btns(key, pairs, now)}</div>`;
@@ -121,8 +121,8 @@
     const n = state.step, moved = d.dataset.step != null && d.dataset.step !== String(n);
     if (n) snap[n] ??= take[n]();
     col.innerHTML = n ? `<button class="wb w-back" data-go="back">Back</button><div class="w-body">${STEPS[n]()}</div>${foot(n)}` : STEPS[0]();
-    d.dataset.step = n;
-    if (n === 4) fit(); // step 4 shows a small copy of the page, so a layout pick can be seen
+    d.dataset.step = n; d.classList.toggle("small", SMALL.includes(n));
+    if (SMALL.includes(n)) fit(); // these steps show a small copy of the page, so each pick can be seen
     // Focus lands on Next, so a screen reader would skip the new heading: say it here instead.
     if (n) live.textContent = `Step ${n} of ${LAST}. ${col.querySelector("h2").textContent}. ${col.querySelector(".lede").textContent}`;
     // Small copies, shared with the menu's strip. Ones already made go straight in, so a pick doesn't blink them.
@@ -137,7 +137,9 @@
     if (moved && !calm()) [...col.children].filter((c) => !c.matches(".w-foot")).forEach((c) =>
       c.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }));
     col.querySelectorAll(GROUPS).forEach((g) => rove(g));
-    (focusSel && col.querySelector(focusSel) || col.querySelector('[data-go="next"]')).focus();
+    // A new step starts at its heading; focusing Next at the bottom would scroll a short screen past it.
+    (focusSel && col.querySelector(focusSel) || col.querySelector('[data-go="next"]')).focus({ preventScroll: moved });
+    if (moved) col.scrollTop = 0;
   }
   // Most picks show live: mark the picked button without redrawing, so focus stays put.
   function mark(b) {
@@ -261,7 +263,7 @@
     m.style.setProperty("--py", `${(H - H * k) / 2}px`);
     m.style.setProperty("--shot", $("#wall").style.backgroundImage || "none");
   }
-  const refit = () => state.step === 4 && fit();
+  const refit = () => SMALL.includes(state.step) && fit();
   addEventListener("resize", refit);
 
   function close(done) {
@@ -273,12 +275,14 @@
     save.off = false;
     if (!TEST && !raw("welcomed")) save("welcomed", "1");
     if (done) $("#message").textContent = "You're all set.";
-    if (calm()) return d.remove(), q.focus(); // straight into search, not lost on the page
-    // Out of the modal first, so the page works straight away (typing lands in search), then fade.
+    // Focus goes back to the page, not the search box, so the hotkeys (Shift L, b, 1–9) work straight away.
+    // Typing a letter still starts a search.
+    if (calm()) return d.remove(), document.activeElement?.blur();
+    // Out of the modal first, so the page works straight away, then fade.
     d.inert = true;
     d.close();
     d.show();
-    q.focus();
+    document.activeElement?.blur();
     d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
     setTimeout(() => d.remove(), 320); // a timer, since film mode pauses animations and they never "finish"
   }
