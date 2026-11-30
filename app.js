@@ -569,7 +569,7 @@ const LOCAL = /^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/\S*)?$/i;
 const isUrl = (s) => /^https?:\/\/\S+$/i.test(s) || LOCAL.test(s)
   || (/^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s) && !/^[^/]+\.(js|jsx|ts|tsx|py|md|json|txt|exe|css|cpp|csv|log|html?|php|rb|java|xml|ya?ml|toml|pdf|png|jpe?g|gif|svg|mp3|mp4|ini|bat|dll|docx|xlsx)$/i.test(s));
 const toHref = (s) => (/^https?:\/\//i.test(s) ? s : (LOCAL.test(s) ? "http://" : "https://") + s); // local servers rarely have https
-const go = (url) => (location.href = url);
+const go = (url) => { if (/^https?:\/\//i.test(url)) location.href = url; }; // only web links: a saved file could hold a javascript: one
 
 function submit(text) {
   text = text.trim();
