@@ -174,6 +174,7 @@ function bake(url, name, width, onTop) {
     await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
     const w = width || img.naturalWidth, h = Math.round(img.naturalHeight * w / img.naturalWidth);
     const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high"; // shrinking a big picture on "low" turns the stars into speckles
     g.drawImage(img, 0, 0, w, h);
     if (stops) {
       const d = g.getImageData(0, 0, w, h), p = d.data, t = lutOf(stops);

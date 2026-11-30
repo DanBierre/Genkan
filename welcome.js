@@ -82,9 +82,12 @@
     d.dataset.step = n; // step 3 shows the clock behind, so a layout pick can be seen
     // Focus lands on Next, so a screen reader would skip the new heading: say it here instead.
     if (n) live.textContent = `Step ${n} of 3. ${col.querySelector("h2").textContent}. ${col.querySelector(".lede").textContent}`;
+    // Small copies, shared with the menu's strip. Ones already made go straight in, so a pick doesn't blink them.
     if (n === 2) WALLS.slice(0, 8).forEach(async (w, i) => {
-      const src = await srcOf(w), b = col.querySelector(`[data-wall="${i}"]`);
-      if (src && b) b.style.backgroundImage = `url("${src}")`;
+      const key = `${i}|${tint}`, put = (v) => { const b = col.querySelector(`[data-wall="${i}"]`); if (b) b.style.backgroundImage = v; };
+      if (thumbs.has(key)) return put(thumbs.get(key));
+      const src = await picOf(w), url = src && (await bake(src, tint, 256));
+      if (url) { thumbs.set(key, `url("${url}")`); put(thumbs.get(key)); }
     });
     if (n === 3) fontsIn.then(() => col.querySelector(".fonts")?.classList.remove("wait")); // tiles show once, in their own fonts
     // A new step slides up gently; a pick on the same step redraws in place.
