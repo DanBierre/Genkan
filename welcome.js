@@ -1,4 +1,4 @@
-// First-open welcome: three short steps over the wallpaper (sites, picture, type). Shows once, only for
+// First-open welcome: five short steps over the wallpaper (sites, picture, motion, type, search). Shows once, only for
 // someone with no saved settings. ?welcome shows it anyway for testing, and keeps none of its picks.
 // Every pick goes through the page's own setters and keys, so the settings menu shows it straight away.
 (async () => {
@@ -23,30 +23,43 @@
 
   // Skip puts a step back how it was when the welcome first reached it, then moves on.
   const snap = {};
+  const keep = (...ks) => Object.fromEntries(ks.map((k) => [k, raw(k)]));
   const take = {
-    1: () => ({ keys: { bookmarks: raw("bookmarks") }, list: CONFIG.bookmarks.map((b) => ({ ...b })) }),
-    2: () => ({ keys: { tint: raw("tint"), wallIndex: raw("wallIndex") }, tint, wall: wallNow }),
-    3: () => ({ keys: { font: raw("font"), layout: raw("layout") }, font: raw("font"), layout: body.dataset.layout }),
+    1: () => ({ keys: keep("bookmarks", "bmColour", "bmNames", "bmSize"), list: CONFIG.bookmarks.map((b) => ({ ...b })) }),
+    2: () => ({ keys: keep("tint", "wallIndex", "change", "night"), tint, wall: wallNow }),
+    3: () => ({ keys: keep("motion", "load"), motion: [...motion], load: body.dataset.load }),
+    4: () => ({ keys: keep("font", "layout", "words"), font: raw("font"), layout: body.dataset.layout, message: CONFIG.message }),
+    5: () => ({ keys: keep("words"), url: CONFIG.searchUrl }),
   };
   function undo(n) {
     const s = snap[n];
-    if (n === 1) { CONFIG.bookmarks = s.list; drawTiles(); }
+    if (n === 1) CONFIG.bookmarks = s.list;
     if (n === 2) { showWall(s.wall); setTint(s.tint); }
-    if (n === 3) { setFont(s.font); setLayout(s.layout); }
+    if (n === 3) { setMotion(s.motion); setLoad(s.load); }
+    if (n === 4) { setFont(s.font); setLayout(s.layout); setWord("message", s.message); }
+    if (n === 5) setWord("searchUrl", s.url);
     Object.entries(s.keys).forEach(([k, v]) => save(k, v)); // after the setters, since they save too
+    if (n === 1) { drawTiles(); bmLook(); } // these read the keys just put back
+    if (n === 2) { clearTimeout(peekTimer); body.classList.remove("peek"); tick(); }
   }
 
   const choice = (site, name, sub, extra = "", off = false) => `
     <li class="${off ? "off" : ""}"><button class="w-opt" role="radio" aria-checked="${state.sites === site}" data-site="${site}"${off ? " disabled" : ""}>
       <span class="tk"></span><span><span class="n">${name}</span><span class="sub">${sub}</span>${extra}</span></button></li>`;
   const foot = (n) => `
-    <div class="w-foot"><span class="meta">Step ${n} of 3</span><span class="steps">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>
-      <span class="gap"></span><button class="wb" data-go="skip">Skip</button><button class="wb main" data-go="next">${n === 3 ? "Done" : "Next"}</button></div>`;
+    <div class="w-foot"><span class="meta">Step ${n} of ${LAST}</span><span class="steps">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>
+      <span class="gap"></span><button class="wb" data-go="skip">Skip</button><button class="wb main" data-go="next">${n === LAST ? "Done" : "Next"}</button></div>`;
   const pressed = (on) => `${on ? " on" : ""}" aria-pressed="${on}`;
+  const LAST = 5;
+  // A row of buttons, one picked: lbl puts a heading above, row puts a small name in front.
+  const btns = (key, pairs, now) => pairs.map(([v, s]) => `<button class="wb${pressed(v === now)}" data-${key}="${esc(v)}">${s}</button>`).join("");
+  const lbl = (name, key, pairs, now) => `<p class="lbl">${name}</p><div class="seg">${btns(key, pairs, now)}</div>`;
+  const row = (name, key, pairs, now) => `<div class="row"><span>${name}</span><div class="seg">${btns(key, pairs, now)}</div></div>`;
+  const same2 = (list) => list.map((v) => [v, v]);
 
   const STEPS = [
     () => `<div class="w-body"><h2 class="big">Hey, welcome<br>to Genkan</h2>
-      <p class="lede">Let's make this new tab yours. Pick your sites, a picture and a font, and you're away. Change any of it later in settings.</p></div>
+      <p class="lede">Let's make this new tab yours. Pick your sites, a picture, how much moves and a font, and you're away. Change any of it later in settings.</p></div>
       <div class="w-foot"><span class="meta">Takes about a minute</span><span class="gap"></span>
       <button class="wb" data-go="later">Not now</button><button class="wb main" data-go="next">Begin</button></div>`,
     () => {
@@ -64,24 +77,41 @@
         <form class="w-add"><input name="link" value="${esc(state.typed)}" placeholder="jisho.org" aria-label="Link to add" autocomplete="off" spellcheck="false"><button class="wb">Add</button></form>
         ${state.msg ? `<p class="note" role="status">${state.msg}</p>` : ""}
         ${state.mine.length ? `<ul class="mine">${state.mine.map((s, i) => `<li><img alt="" src="${esc(pic(s))}"><span>${esc(s.name)}</span>
-          <button data-drop="${i}" aria-label="Remove ${esc(s.name)}"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></li>`).join("")}</ul>` : ""}`;
+          <button data-drop="${i}" aria-label="Remove ${esc(s.name)}"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></li>`).join("")}</ul>` : ""}
+        <p class="lbl">How they look</p><div class="rows">
+          ${row("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], raw("bmColour") || CONFIG.bmColour || "mono")}
+          ${row("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], raw("bmNames") || "auto")}
+          ${row("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], raw("bmSize") || "m")}</div>`;
     },
-    () => `<h2>Your picture</h2><p class="lede">This one shows first. The rest take turns, one per new tab.</p>
+    () => `<h2>Your picture</h2><p class="lede">This one shows first, then the rest take turns. From 9pm to 6am it can go darker and warmer.</p>
       <p class="lbl">Picture</p><div class="thumbs">${WALLS.slice(0, 8).map((w, i) => `<button class="thumb${pressed(i === wallNow)}" data-wall="${i}" aria-label="Picture ${i + 1}"></button>`).join("")}</div>
-      <p class="lbl">Colour</p><div class="seg">${Object.keys(TINTS).map((t) => `<button class="wb${pressed(t === tint)}" data-tint="${t}">${t}</button>`).join("")}</div>`,
-    () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and greeting, then choose where they sit on the page.</p>
+      ${lbl("Colour", "tint", same2(Object.keys(TINTS)), tint)}
+      <p class="lbl">When</p><div class="rows">
+        ${row("New picture", "change", [["tab", "Each tab"], ["hour", "Each hour"], ["day", "Each day"]], raw("change") || CONFIG.wallpaperChange)}
+        ${row("After dark", "night", [["on", "Dim and warm"], ["off", "Leave it"]], raw("night") || "on")}</div>`,
+    () => {
+      const p = preset();
+      return `<h2>Motion</h2><p class="lede">The picture can sit still or come alive a bit. Pick how much moves, and how it comes in on a new tab.</p>
+        ${lbl("How much moves", "preset", same2(Object.keys(PRESETS)), p)}
+        <p class="note">${p === "Custom" ? "Your own mix. Fine-tune each layer in settings." : PRESETS[p].desc}</p>
+        ${lbl("Opening", "load", Object.entries(LOADS), body.dataset.load)}`;
+    },
+    () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and greeting, where they sit, and what the greeting says.</p>
       ${FONTS.length ? `<div class="fonts${fontsDone ? "" : " wait"}">${FONTS.map((f) => `<button class="font${pressed(f.name === setFont.now)}" data-font="${esc(f.name)}">
         <b style="font-family:&quot;${esc(f.name)}&quot;;font-weight:${f.weight}">9:41</b><small>${esc(f.name)}</small></button>`).join("")}</div>` : ""}
-      <p class="lbl">Layout</p><div class="seg">${LAYOUTS.map((l) => `<button class="wb${pressed(l === body.dataset.layout)}" data-layout="${l}">${cap(l)}</button>`).join("")}</div>`,
+      ${lbl("Layout", "layout", LAYOUTS.map((l) => [l, cap(l)]), body.dataset.layout)}
+      <p class="lbl">Greeting</p><div class="w-add"><input class="w-msg" value="${esc(CONFIG.message)}" placeholder="${esc(DEFAULTS.message)}" aria-label="Greeting" autocomplete="off" maxlength="80"></div>`,
+    () => `<h2>Your search</h2><p class="lede">Where the search box sends you. Start typing anywhere on the page to search.</p>
+      ${lbl("Search with", "engine", same2(Object.keys(ENGINES)), Object.keys(ENGINES).find((k) => ENGINES[k] === CONFIG.searchUrl))}`,
   ];
 
   function draw(focusSel) {
     const n = state.step, moved = d.dataset.step != null && d.dataset.step !== String(n);
     if (n) snap[n] ??= take[n]();
     col.innerHTML = n ? `<button class="wb w-back" data-go="back">Back</button><div class="w-body">${STEPS[n]()}</div>${foot(n)}` : STEPS[0]();
-    d.dataset.step = n; // step 3 shows the clock behind, so a layout pick can be seen
+    d.dataset.step = n; // step 4 shows the clock behind, so a layout pick can be seen
     // Focus lands on Next, so a screen reader would skip the new heading: say it here instead.
-    if (n) live.textContent = `Step ${n} of 3. ${col.querySelector("h2").textContent}. ${col.querySelector(".lede").textContent}`;
+    if (n) live.textContent = `Step ${n} of ${LAST}. ${col.querySelector("h2").textContent}. ${col.querySelector(".lede").textContent}`;
     // Small copies, shared with the menu's strip. Ones already made go straight in, so a pick doesn't blink them.
     if (n === 2) WALLS.slice(0, 8).forEach(async (w, i) => {
       const key = `${i}|${tint}`, put = (v) => { const b = col.querySelector(`[data-wall="${i}"]`); if (b) b.style.backgroundImage = v; };
@@ -89,14 +119,14 @@
       const src = await picOf(w), url = src && (await bake(src, tint, 256));
       if (url) { thumbs.set(key, `url("${url}")`); put(thumbs.get(key)); }
     });
-    if (n === 3) fontsIn.then(() => col.querySelector(".fonts")?.classList.remove("wait")); // tiles show once, in their own fonts
+    if (n === 4) fontsIn.then(() => col.querySelector(".fonts")?.classList.remove("wait")); // tiles show once, in their own fonts
     // A new step slides up gently; a pick on the same step redraws in place.
     if (moved && !calm()) [...col.children].filter((c) => !c.matches(".w-foot")).forEach((c) =>
       c.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }));
     col.querySelectorAll(GROUPS).forEach((g) => rove(g));
     (focusSel && col.querySelector(focusSel) || col.querySelector('[data-go="next"]')).focus();
   }
-  // Picture, colour, font and layout show live: mark the picked button without redrawing, so focus stays put.
+  // Most picks show live: mark the picked button without redrawing, so focus stays put.
   function mark(b) {
     b.parentElement.querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
     rove(b.parentElement, b);
@@ -147,7 +177,7 @@
     draw();
   }
   function next() {
-    if (state.step === 3) return close(true);
+    if (state.step === LAST) return close(true);
     state.step++;
     draw();
   }
@@ -162,6 +192,13 @@
     if (k.tint) { mark(b); return setTint(k.tint); }
     if (k.font) { mark(b); return setFont(k.font); }
     if (k.layout) { mark(b); save("layout", k.layout); return setLayout(k.layout); }
+    if (k.bmcolour) { mark(b); save("bmColour", k.bmcolour); return drawTiles(); }
+    if (k.bmnames || k.bmsize) { mark(b); save(k.bmnames ? "bmNames" : "bmSize", k.bmnames || k.bmsize); return bmLook(); }
+    if (k.change) { mark(b); return save("change", k.change); }
+    if (k.night) { mark(b); return setNight(k.night); }
+    if (k.preset) { saveMotion(PRESETS[k.preset].on); return draw(`[data-preset="${k.preset}"]`); } // redraw for its line
+    if (k.load) { mark(b); return setLoad(k.load, true); }
+    if (k.engine) { mark(b); return setWord("searchUrl", ENGINES[k.engine]); }
     if (k.go === "later") return close(false);
     if (k.go === "back") { state.step--; return draw(); }
     if (k.go === "skip") { undo(state.step); return next(); }
@@ -169,13 +206,14 @@
   });
 
   col.addEventListener("submit", (e) => { e.preventDefault(); addSite(e.target); });
+  col.addEventListener("input", (e) => e.target.matches(".w-msg") && setWord("message", e.target.value));
 
   // On the window, before anything else: the page's shortcuts never see a key while the welcome is up,
   // even when focus has dropped to the page behind (a click on empty space does that).
   function keys(e) {
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); return close(false); }
-    if (e.target.matches?.("input")) return; // typing a link in Add your own
+    if (e.target.matches?.("input")) return; // typing a link or the greeting
     if (e.keyCode === 229 && !e.isComposing) { // first key of an IME (Japanese and so on): let it compose in search
       close(false);
       setMode("web");
@@ -219,7 +257,7 @@
     setTimeout(() => d.remove(), 320); // a timer, since film mode pauses animations and they never "finish"
   }
 
-  // Fonts load now, so step 3 shows each in its own font straight away (not a stand-in, then a jump).
+  // Fonts load now, so step 4 shows each in its own font straight away (not a stand-in, then a jump).
   let fontsDone = false;
   const fontsIn = Promise.all(FONTS.map((f) => fontReady(use(f)))).then(() => (fontsDone = true));
 

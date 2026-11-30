@@ -335,14 +335,7 @@ menu.addEventListener("click", (e) => {
   M.favMsg = "";
   if (d.backup) return saveBackup();
   if (d.restore) return loadBackup.click();
-  if (d.night) {
-    save("night", d.night === "off" ? "off" : null);
-    // Show the night look for a few seconds, so it can be seen in the day.
-    clearTimeout(peekTimer);
-    body.classList.add("peek");
-    body.classList.toggle("night", d.night === "on");
-    peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
-  }
+  if (d.night) setNight(d.night);
   if (d.tab) M.tab = d.tab;
   else if (d.change) { save("change", d.change); say(d.change === "tab" ? "A new one every time you open a tab." : `A new one each ${d.change}.`); }
   else if (d.wall) { save("wallIndex", +d.wall + 1); showWall(+d.wall); }
@@ -389,6 +382,14 @@ menu.addEventListener("click", (e) => {
   render(`[data-${key}="${d[key]}"]`);
 });
 let peekTimer;
+// After dark on or off. Shows the night look for a few seconds, so it can be seen in the day.
+function setNight(v) {
+  save("night", v === "off" ? "off" : null);
+  clearTimeout(peekTimer);
+  body.classList.add("peek");
+  body.classList.toggle("night", v === "on");
+  peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
+}
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
 const NOT_IN_BACKUP = ["addedWalls", "wallIndex"];
 // SETTINGS (in firstrun.js) is the only settings a file can bring in. Anything else in a file is left out.
