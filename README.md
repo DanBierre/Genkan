@@ -101,7 +101,7 @@ The first time you open a new tab, a short welcome helps you set it up in five s
 
 This way comes with the pictures already in.
 
-1. Download `genkan-1.0.1.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
+1. Download `genkan-1.0.2.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the unzipped folder.
 4. Open a new tab.
