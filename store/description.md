@@ -22,6 +22,7 @@ What you get:
 • Bookmarks as tidy icons. Press 1 to 9 to open one, or b to search them
 • Six colour tints and a dim, warmer look at night
 • Four layouts, seven Japanese fonts, and room for your own
+• A clock in your language, 12 or 24 hours, with a full, short or no date
 • Every effect has its own slider. Turn the lot down if you like it still
 • Respects your "reduce motion" setting
 • Back up your settings to a file and load them on another computer

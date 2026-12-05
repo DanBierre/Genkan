@@ -67,7 +67,7 @@ Add, rename, move and remove them in settings. No file editing. Each one gets th
 
 Press `,` or click the little gear in the corner. Every change shows up live, so you can see it before you commit.
 
-There are seven sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Under **Text** you can write your own message and tab title, swap in your own tab icon, and add any Google Font by name.
+There are seven sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Under **Text** you can write your own message and tab title, swap in your own tab icon, and add any Google Font by name. You can set up the clock there too: its language, 12 or 24 hours, and a full, short or hidden date.
 
 Your settings follow you to any computer where you're signed in to Chrome. Under **Search**:
 
@@ -78,6 +78,8 @@ Your settings follow you to any computer where you're signed in to Chrome. Under
 Videos stay in the browser you added them to.
 
 ![Settings open on the Background tab, with the live preview on the left](media/settings.png)
+
+![The clock settings under Text, set to 12-hour with a short date](media/clock.png)
 
 ![Flicking through each section of the settings](media/menu.gif)
 
