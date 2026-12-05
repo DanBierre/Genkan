@@ -103,7 +103,7 @@
         ${row("After dark", "night", [["on", "Dim and warm"], ["off", "Leave it"]], raw("night") || "on")}</div>`,
     () => {
       const p = preset();
-      return `<h2>Motion</h2><p class="lede">The picture can sit still or come alive a bit. Pick how much moves, and how it comes in on a new tab.</p>
+      return `<h2>Your motion</h2><p class="lede">The picture can sit still or come alive a bit. Pick how much moves, and how it comes in on a new tab.</p>
         ${lbl("How much moves", "preset", same2(Object.keys(PRESETS)), p)}
         <p class="note">${p === "Custom" ? "Your own mix. Fine-tune each layer in settings." : PRESETS[p].desc}</p>
         ${lbl("Opening", "load", Object.entries(LOADS), body.dataset.load)}`;

@@ -1,4 +1,4 @@
-:root { --text: #efece4; --soft: #a8a59d; --accent: #f6f2e6; --bg: #141416; }
+:root { --text: #efece4; --soft: #a8a59d; --accent: #f6f2e6; --bg: #141416; --warn: #f0a58a; }
 
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
@@ -148,7 +148,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
   animation: arrive .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 40ms + 150ms);
 }
 #bookmarks a:hover, #bookmarks a:focus-visible { color: var(--accent); }
-#bookmarks a:focus-visible { outline: 1px solid var(--accent); outline-offset: 5px; border-radius: 6px; }
+#bookmarks a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 6px; }
 #bookmarks a.dim { opacity: .25; }
 #bookmarks span { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 #bookmarks img { display: block; border-radius: 4px; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
@@ -264,11 +264,11 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .under { position: absolute; left: 4vw; width: 66vw; top: calc(11vh + 66vh + 1rem); }
 #menu .under .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .4rem; }
 #menu .under .head .soft { font-size: .8rem; }
-#menu .under .rmwall { color: #e8a58f; padding: .4rem .8rem; white-space: nowrap; }
+#menu .under .rmwall { color: var(--warn); padding: .4rem .8rem; white-space: nowrap; }
 #menu .msgline { font-size: .78rem; color: var(--soft); min-height: 1.2em; text-align: right; }
-#menu .msgline.bad { color: #f0a58a; }
+#menu .msgline.bad { color: var(--warn); }
 #menu .strip { display: flex; gap: .7rem; overflow-x: auto; padding: .4rem .1rem .5rem; scrollbar-width: none; }
-#menu .strip button { flex: none; width: 7rem; aspect-ratio: 16/10; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .6; transition: opacity .2s, transform .3s var(--ease); }
+#menu .strip button { flex: none; width: 7rem; aspect-ratio: 16/10; border-radius: 6px; background: center / cover no-repeat #1d1d20; opacity: .6; transition: opacity .2s, transform .3s var(--ease); }
 #menu .strip button:hover { opacity: .9; }
 /* A video in the strip: its still frame with a small play mark in the corner. */
 #menu .strip button.vid { position: relative; }
@@ -308,7 +308,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 /* Settings button, bottom right. Fades out with the words when the page sleeps. */
 #gear { position: fixed; right: 1.1rem; bottom: 1rem; z-index: 10; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); opacity: .45; cursor: pointer; filter: drop-shadow(0 1px 2px #0009); transition: opacity .4s; }
 #gear:hover, #gear:focus-visible { opacity: 1; }
-#gear:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+#gear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wakes:not(.awake) #gear, .menu #gear { opacity: 0; pointer-events: none; }
 
 #menu .icongrid button { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; transition: background .2s; }
@@ -336,7 +336,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
    little room round it count as "on it" too, so the mouse can drift a bit; past that it goes back to the gear. */
 #gear::before { content: "Settings"; position: absolute; right: 2.2rem; padding: .9rem .5rem .9rem 1.2rem; font: .8rem var(--font, "Zen Kaku Gothic New"), system-ui, sans-serif; white-space: nowrap;
   opacity: 0; transform: translateX(.4rem); transition: opacity .3s, transform .3s; pointer-events: none; }
-#gear:hover::before { opacity: .85; transform: none; pointer-events: auto; }
+#gear:hover::before, #gear:focus-visible::before { opacity: .85; transform: none; pointer-events: auto; }
 .wakes:not(.awake) #gear { opacity: .5; pointer-events: auto; }
 .menu #gear { opacity: 0; pointer-events: none; }
 #menu .tabs svg { width: 16px; height: 16px; opacity: .65; transition: opacity .2s; }
@@ -353,7 +353,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .swatch button { display: grid; gap: .3rem; align-content: start; text-align: left; font-size: .75rem; color: var(--soft); transition: color .2s; }
 #menu .swatch button:hover, #menu .swatch .on { color: var(--text); }
 #menu .swatch .on { box-shadow: none; }
-#menu .swatch .pic { aspect-ratio: 2/1; border-radius: 3px; background: center / cover no-repeat #1d1d20; opacity: .8; transition: opacity .2s; }
+#menu .swatch .pic { aspect-ratio: 2/1; border-radius: 6px; background: center / cover no-repeat #1d1d20; opacity: .8; transition: opacity .2s; }
 #menu .swatch button:hover .pic { opacity: 1; }
 #menu .swatch .on .pic { opacity: 1; box-shadow: inset 0 0 0 1px var(--accent); }
 #menu .swatch + .desc { margin-top: .7rem; }  /* same breathing room under the colours as under the opening tiles */
@@ -399,7 +399,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .bmrow .add.on { box-shadow: inset 0 0 0 1px var(--accent); }
 #menu .bmrow .dragging { opacity: .4; }
 #menu .bmrow button { display: grid; justify-items: center; gap: .45rem; padding: .8rem .4rem .6rem; border-radius: 4px; color: var(--soft); font-size: .78rem; box-shadow: inset 0 0 0 1px #efece414; transition: color .2s, box-shadow .2s; position: relative; }
-#menu .bmrow kbd { position: absolute; top: .35rem; left: .45rem; font-size: .62rem; color: var(--soft); opacity: .8; }
+#menu .bmrow kbd { position: absolute; top: .35rem; left: .45rem; font-size: .7rem; color: var(--soft); opacity: .8; }
 #menu .bmrow [data-off] img, #menu .bmrow [data-off] span { opacity: .35; }
 #menu .bmrow img.mono { filter: grayscale(1) brightness(1.15); }
 #menu .seg + .seg { margin-top: .6rem; }
@@ -407,7 +407,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .bmpeek { position: absolute; right: .7rem; bottom: .6rem; width: 1.2rem; height: 1.2rem; border-radius: 3px; }
 #menu .bmacts { display: grid; grid-template-columns: auto auto 1fr 1fr; gap: .5rem; margin-top: .9rem; }
 #menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover { box-shadow: inset 0 0 0 1px #efece470; }
-#menu .bmacts .rm { color: #e8a58f; }
+#menu .bmacts .rm { color: var(--warn); }
 #menu .addbm { display: grid; gap: .7rem; }
 #menu .addbm > button { justify-self: start; }
 #menu .undo { margin-top: .8rem; font-size: .85rem; color: var(--soft); }
@@ -415,17 +415,17 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .icongrid { display: grid; gap: .3rem; margin-top: .6rem; grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr)); }
 
 /* Buttons, design B "Plate" (picked 28/11/2026): Shoji shape (6px corners, thin edge, small capitals) on a small solid plate that presses 1px. Picked = a warmer plate, light edge, solid dot. */
-#menu .reset button, #menu .x, #menu .addfont button, #menu .bmacts button, #menu .addbm > button, #menu .undo button, #menu .seg button, #menu .favrow button, #menu .rmwall, .welcome .wb {
+#menu .reset button, #menu .x, #menu .addfont button, #menu .bmacts button, #menu .addbm > button, #menu .undo button, #menu .seg button, #menu .favrow button, #menu .rmwall, .welcome .wb, #syncnote button {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .55rem .95rem; border-radius: 6px;
   color: #cfccc4; background: #1d1d20; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece41a;
   font-size: .72rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2;
   transition: transform .08s, background .2s, box-shadow .2s, color .2s; }
-#menu .reset button:hover, #menu .x:hover, #menu .addfont button:hover, #menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover, #menu .seg button:hover, #menu .favrow button:hover, #menu .rmwall:hover, .welcome .wb:hover { color: var(--text); background: #222225; }
-#menu .reset button:active, #menu .x:active, #menu .addfont button:active, #menu .bmacts button:active, #menu .addbm > button:active, #menu .undo button:active, #menu .seg button:active, #menu .favrow button:active, #menu .rmwall:active, .welcome .wb:active {
+#menu .reset button:hover, #menu .x:hover, #menu .addfont button:hover, #menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover, #menu .seg button:hover, #menu .favrow button:hover, #menu .rmwall:hover, .welcome .wb:hover, #syncnote button:hover { color: var(--text); background: #222225; }
+#menu .reset button:active, #menu .x:active, #menu .addfont button:active, #menu .bmacts button:active, #menu .addbm > button:active, #menu .undo button:active, #menu .seg button:active, #menu .favrow button:active, #menu .rmwall:active, .welcome .wb:active, #syncnote button:active {
   transform: translateY(1px); background: #19191b; box-shadow: inset 0 0 0 1px #efece41a; }
 #menu .seg .on, #menu .seg .on:hover, .welcome .wb.on, .welcome .wb.main { background: #27261f; box-shadow: inset 0 1px #efece41a, inset 0 0 0 1px var(--accent); }
 #menu .reset button svg { width: 14px; height: 14px; flex: none; }
-#menu .reset .danger:hover { color: #f0a493; }
+#menu .reset .danger, #menu .reset .danger:hover { color: var(--warn); }
 #menu .seg .soft { margin-right: .5rem; }
 #menu .seg button::before { content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none; background: #efece420; transition: background .25s; }
 #menu .seg .on::before { background: var(--accent); }
@@ -451,7 +451,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .side.picking .intro p { display: none; }
 #menu .iconpick { flex: 1 0 auto; display: flex; flex-direction: column; }
 #menu .iconpick .bmseg { gap: .25rem; }
-#menu .iconpick .bmseg button { padding: .3rem .45rem; font-size: .6rem; white-space: nowrap; }
+#menu .iconpick .bmseg button { padding: .3rem .45rem; font-size: .7rem; white-space: nowrap; }
 #menu .icongrid.found { flex: 1 1 0; min-height: 15rem; overflow-y: auto; align-content: start; scrollbar-width: thin; scrollbar-color: #efece430 transparent; border-top: 1px solid #efece414; padding-top: .6rem; }
 #menu .lvl { display: grid; grid-template-columns: 6.5rem 1fr 2.6rem; align-items: center; gap: .8rem; margin-top: .55rem; font-size: .82rem; color: var(--soft); }
 #menu .lvl.all { color: var(--text); padding-bottom: .7rem; margin-bottom: .3rem; border-bottom: 1px solid #efece414; }
@@ -508,7 +508,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 @media (prefers-reduced-motion: no-preference) { .welcome[open] { animation: w-in .5s ease-out; } }
 @keyframes w-in { from { opacity: 0; } }
 .welcome button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
-.welcome button:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.welcome button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* Two layers: the column's own shade, and a wide one that fades away on steps 3 and 4 so the picture and small page behind read clearly. */
 .w-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, #141416e6 0, #141416d9 400px, #14141600 620px); }
 .w-shade::before { content: ""; position: absolute; inset: 0; transition: opacity .4s;
@@ -529,6 +529,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .opts .off { opacity: .4; }
 .w-opt { display: flex; gap: 14px; width: 100%; padding: 15px 0 16px !important; text-align: left; }
 .w-opt:disabled { cursor: default; }
+#menu button:disabled, .welcome .wb:disabled { opacity: .5; cursor: default; }
 .welcome .tk { flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1px #efece466; display: grid; place-items: center; }
 .w-opt[aria-checked=true] .tk { box-shadow: inset 0 0 0 1px var(--accent); }
 .w-opt[aria-checked=true] .tk::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
@@ -546,7 +547,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .wb.on svg { color: var(--accent); opacity: 1; }
 .welcome .bm i { width: 20px; height: 20px; border-radius: 4px; background: #efece414; }
 .welcome .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.welcome .thumb { aspect-ratio: 16 / 9; border-radius: 4px; background-color: #efece414; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.welcome .thumb { aspect-ratio: 16 / 9; border-radius: 6px; background-color: #efece414; background-position: center; background-size: cover; background-repeat: no-repeat; }
 .welcome .thumb.on { box-shadow: 0 0 0 1px var(--bg), 0 0 0 2px var(--accent); }
 .welcome .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .welcome .seg > .wb { flex: 1 1 auto; justify-content: center; }  /* wrapped lines fill the width */
@@ -619,5 +620,4 @@ body:has(> .welcome.small:modal) #more { opacity: 1; translate: none; transition
 }
 
 #syncnote { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); display: flex; align-items: center; gap: .9rem; max-width: calc(100vw - 2rem); padding: .6rem .8rem .6rem 1rem; border-radius: 6px; background: #141416e6; box-shadow: inset 0 0 0 1px #efece426; color: var(--text); font-size: .85rem; z-index: 5; }
-#syncnote button { padding: .3rem .7rem; border-radius: 6px; border: 1px solid #efece44d; background: none; color: var(--text); font: inherit; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
-#syncnote button:hover, #syncnote button:focus-visible { border-color: var(--accent); }
+#syncnote button { padding: .4rem .8rem; border: 0; cursor: pointer; white-space: nowrap; }
