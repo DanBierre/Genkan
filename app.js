@@ -450,10 +450,13 @@ setInterval(() => {
 }, 1000 / 30);
 
 // --- Clock ---
+// The clock's language: the one picked in settings, else the browser's. A tag this browser can't use falls back too.
+const clockLang = () => { try { return Intl.DateTimeFormat.supportedLocalesOf(localStorage.locale || [])[0]; } catch { return undefined; } };
 const tick = () => {
-  const d = new Date();
-  $("#clock b").textContent = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  $("#clock small").textContent = d.toLocaleDateString(undefined, { month: "long", day: "numeric", weekday: "long" });
+  const d = new Date(), lang = clockLang();
+  $("#clock").lang = lang || "";
+  $("#clock b").textContent = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+  $("#clock small").textContent = d.toLocaleDateString(lang, { month: "long", day: "numeric", weekday: "long" });
   // After dark (9pm to 6am) the picture dims and warms up, unless it's switched off in settings.
   const h = d.getHours();
   if (!body.classList.contains("peek")) body.classList.toggle("night", localStorage.night !== "off" && (h >= 21 || h < 6));

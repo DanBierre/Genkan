@@ -113,6 +113,10 @@ async function brandIcons(list) {
 const ICON_NAMES = {}; // search result picture → "set:name", for the hover title
 const siteIcons = (url) => [autoIcon(url), `https://icons.duckduckgo.com/ip3/${host(url)}.ico`, `https://${host(url)}/apple-touch-icon.png`, `https://${host(url)}/favicon.ico`];
 
+// Clock languages, each named in itself (日本語, Deutsch), so you can find yours whatever the browser speaks.
+const LOCALES = ["en-NZ", "en-GB", "en-US", "de", "fr", "es", "it", "pt-BR", "nl", "sv", "pl", "uk", "ru", "tr", "ar", "he", "hi", "th", "id", "vi", "zh-CN", "zh-TW", "ja", "ko"];
+const langName = (l, inLang = undefined) => { try { return new Intl.DisplayNames(inLang, { type: "language" }).of(l); } catch { return l; } };
+
 function draw() {
   const p = preset(), every = localStorage.change || CONFIG.wallpaperChange, t = M.tab;
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
@@ -141,6 +145,9 @@ function draw() {
       .map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${ic(`<rect x=".6" y=".6" width="30.8" height="18.8" rx="2" opacity=".45"/>${LAYOUT_ICONS[l]}`, "0 0 32 20")}<b>${cap(l)}</b><small>${LAYOUT_SAYS[l]}</small></button>`).join(""), " places")}
       <p class="desc soft">Press <kbd>Shift</kbd> <kbd>L</kbd> on the page to flick through them.</p></section>${reset}`);
   if (t === "Text") return side(`<section><h3>What they say</h3>${field("message", "Message")}${field("title", "Tab title (the name on the browser tab)")}${typed}</section>
+      <section><h3>Clock language</h3><label class="field"><span>The time and date</span><select data-locale="1">${["", ...LOCALES]
+        .map((l) => `<option value="${l}"${l === (localStorage.locale || "") ? " selected" : ""}>${l ? langName(l, l) : `Same as the browser (${langName(navigator.language)})`}</option>`).join("")}</select></label>
+      <p class="desc soft">Only the clock and date change. Your own words stay as you wrote them.</p></section>
       <section><h3>Tab icon</h3><div class="favrow"><img alt="" src="${esc(favicon())}"><button data-fav="pick">Use your own</button>${localStorage.favicon ? `<button data-fav="reset">Back to Genkan's</button>` : ""}</div>
       <p class="msgline${M.favBad ? " bad" : ""}" aria-live="polite">${esc(M.favMsg)}</p><p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>${reset}`)
     + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" value="${esc(M.fontQ || "")}" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
@@ -554,6 +561,7 @@ menu.addEventListener("input", (e) => {
   const k = e.target.dataset.k, v = e.target.value.trim();
   if (e.target.dataset.bk) return editBm(e.target.dataset.bk, v);
   if (e.target.dataset.lv) return setLevel(e.target);
+  if (e.target.dataset.locale) return save("locale", v || null), tick();
   if (e.target.name === "link") return autoFill(e.target.form, toUrl(v));
   if (e.target.name === "bname") return void (e.target.dataset.own = v ? "1" : "");
   if (!k) return;

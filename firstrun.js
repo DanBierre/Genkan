@@ -1,6 +1,6 @@
 // Runs before app.js: works out "new user?" before app.js saves anything, and holds the top-sites helpers.
 // Every key the settings menu saves, backs up and resets.
-const SETTINGS = ["font", "fonts", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon"];
+const SETTINGS = ["font", "fonts", "layout", "tint", "motion", "change", "load", "words", "icons", "bookmarks", "night", "bmColour", "bmNames", "bmSize", "levels", "favicon", "locale"];
 
 // app.js saves wallIndex on every load (and font did, before 0.3.1), so neither says someone has set things up.
 function isNewUser(store) {
