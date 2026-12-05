@@ -455,8 +455,13 @@ const clockLang = () => { try { return Intl.DateTimeFormat.supportedLocalesOf(lo
 const tick = () => {
   const d = new Date(), lang = clockLang();
   $("#clock").lang = lang || "";
-  $("#clock b").textContent = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
-  $("#clock small").textContent = d.toLocaleDateString(lang, { month: "long", day: "numeric", weekday: "long" });
+  // Hours: the language's own habit unless 12 or 24 is picked. Any am/pm sits small beside the numbers.
+  const hrs = localStorage.hours, t = { hour: hrs === "12" ? "numeric" : "2-digit", minute: "2-digit", ...(hrs === "24" && { hourCycle: "h23" }), ...(hrs === "12" && { hour12: true }) };
+  $("#clock b").replaceChildren(...new Intl.DateTimeFormat(lang, t).formatToParts(d)
+    .map((p) => (p.type === "dayPeriod" ? Object.assign(document.createElement("span"), { className: "ap", textContent: p.value }) : p.value)));
+  const date = $("#clock small"), short = localStorage.dateStyle === "short";
+  date.hidden = localStorage.dateStyle === "off";
+  date.textContent = d.toLocaleDateString(lang, { month: short ? "short" : "long", day: "numeric", weekday: short ? "short" : "long" });
   // After dark (9pm to 6am) the picture dims and warms up, unless it's switched off in settings.
   const h = d.getHours();
   if (!body.classList.contains("peek")) body.classList.toggle("night", localStorage.night !== "off" && (h >= 21 || h < 6));
