@@ -237,7 +237,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 /* ---------- Settings menu (press ,): the page steps back into a frame, settings sit around it ---------- */
 /* #stage holds the whole page. When it shrinks, its fixed layers shrink with it. */
-#stage { position: fixed; inset: 0; overflow: hidden; transform-origin: 0 0; border-radius: 0; box-shadow: 0 0 0 0 #efece400; transition: transform .6s cubic-bezier(.2,.8,.2,1), border-radius .6s, box-shadow .6s; will-change: transform; }
+#stage { position: fixed; inset: 0; overflow: hidden; background: var(--bg); transform-origin: 0 0; border-radius: 0; box-shadow: 0 0 0 0 #efece400; transition: transform .6s cubic-bezier(.2,.8,.2,1), border-radius .6s, box-shadow .6s; will-change: transform; }
 .menu #stage { transform: translate(4vw, 11vh) scale(.66); border-radius: 6px; box-shadow: 0 0 0 1.6px #efece433; cursor: pointer; }
 .menu #stage > * { pointer-events: none; }
 .menu #bookmarks a { pointer-events: auto; cursor: default; }
