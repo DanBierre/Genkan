@@ -164,7 +164,7 @@ A few things to keep it the way it is:
 - **Try it first.** Load it with **Load unpacked**, open a few tabs and run `node --test`.
 - **Small is good.** One change per pull request is easier to look over.
 
-Found a bug? Open an issue and I'll have a look when I can, no promises on how fast. Or email me at dan@getshoji.app.
+Found a bug? Open an issue and I'll have a look when I can, no promises on how fast. Or email me at hello@getshoji.app.
 
 ### Make it yours
 
