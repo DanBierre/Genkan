@@ -265,8 +265,12 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .under .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .4rem; }
 #menu .under .head .soft { font-size: .8rem; }
 #menu .under .rmwall { color: var(--warn); padding: .4rem .8rem; white-space: nowrap; }
-#menu .under .wallacts { display: flex; gap: .5rem; align-items: baseline; }
-#menu .under .rmwall.back { color: #cfccc4; }
+#menu .under .wallacts, #menu .under .headbtns { display: flex; gap: .5rem; align-items: baseline; flex: none; }
+#menu .headbtns button { padding: .4rem .8rem; white-space: nowrap; }
+#menu .headbtns button[aria-pressed=true] { background: #27261f; box-shadow: inset 0 1px #efece41a, inset 0 0 0 1px var(--accent); }
+#menu .headbtns button:disabled { opacity: .5; }
+/* On a short screen a long row of bookmarks scrolls here, so it never runs off the bottom of the page. */
+#menu .bmrow { max-height: max(4.4rem, calc(23vh - 4.5rem)); overflow-y: auto; }#menu .under .rmwall.back { color: #cfccc4; }
 #menu .msgline { font-size: .78rem; color: var(--soft); min-height: 1.2em; text-align: right; }
 #menu .msgline.bad { color: var(--warn); }
 #menu .strip { display: flex; gap: .7rem; overflow-x: auto; padding: .4rem .1rem .5rem; scrollbar-width: none; }
@@ -392,7 +396,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .fontrow small { font-size: .74rem; color: var(--soft); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* a long name gets two lines, the full name is in the tooltip */
 #menu .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 #menu .pair .field { margin-top: .4rem; }  /* the head above already spaces it, like the other tabs */
-#menu .bmrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .4rem; }
+#menu .bmrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.8rem, 1fr)); gap: .4rem; }
 #menu .bmrow button:hover { color: var(--text); box-shadow: inset 0 0 0 1px #efece433; }
 #menu .bmrow .on { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 #menu .bmrow img { width: 1.5rem; height: 1.5rem; border-radius: 4px; object-fit: contain; }
@@ -422,13 +426,13 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .icongrid { display: grid; gap: .3rem; margin-top: .6rem; grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr)); }
 
 /* Buttons, design B "Plate" (picked 28/11/2026): Shoji shape (6px corners, thin edge, small capitals) on a small solid plate that presses 1px. Picked = a warmer plate, light edge, solid dot. */
-#menu .reset button, #menu .x, #menu .addfont button, #menu .bmacts button, #menu .addbm > button, #menu .undo button, #menu .seg button, #menu .favrow button, #menu .rmwall, .welcome .wb, #syncnote button {
+#menu .reset button, #menu .x, #menu .addfont button, #menu .bmacts button, #menu .addbm > button, #menu .undo button, #menu .seg button, #menu .favrow button, #menu .rmwall, #menu .headbtns button, .welcome .wb, #syncnote button {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .55rem .95rem; border-radius: 6px;
   color: #cfccc4; background: #1d1d20; box-shadow: inset 0 1px #efece412, inset 0 0 0 1px #efece41a;
   font-size: .72rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2;
   transition: transform .08s, background .2s, box-shadow .2s, color .2s; }
-#menu .reset button:hover, #menu .x:hover, #menu .addfont button:hover, #menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover, #menu .seg button:hover, #menu .favrow button:hover, #menu .rmwall:hover, .welcome .wb:hover, #syncnote button:hover { color: var(--text); background: #222225; }
-#menu .reset button:active, #menu .x:active, #menu .addfont button:active, #menu .bmacts button:active, #menu .addbm > button:active, #menu .undo button:active, #menu .seg button:active, #menu .favrow button:active, #menu .rmwall:active, .welcome .wb:active, #syncnote button:active {
+#menu .reset button:hover, #menu .x:hover, #menu .addfont button:hover, #menu .bmacts button:hover, #menu .addbm > button:hover, #menu .undo button:hover, #menu .seg button:hover, #menu .favrow button:hover, #menu .rmwall:hover, #menu .headbtns button:hover, .welcome .wb:hover, #syncnote button:hover { color: var(--text); background: #222225; }
+#menu .reset button:active, #menu .x:active, #menu .addfont button:active, #menu .bmacts button:active, #menu .addbm > button:active, #menu .undo button:active, #menu .seg button:active, #menu .favrow button:active, #menu .rmwall:active, #menu .headbtns button:active, .welcome .wb:active, #syncnote button:active {
   transform: translateY(1px); background: #19191b; box-shadow: inset 0 0 0 1px #efece41a; }
 #menu .seg .on, #menu .seg .on:hover, .welcome .wb.on, .welcome .wb.main { background: #27261f; box-shadow: inset 0 1px #efece41a, inset 0 0 0 1px var(--accent); }
 #menu .reset button svg { width: 14px; height: 14px; flex: none; }
@@ -628,3 +632,6 @@ body:has(> .welcome.small:modal) #more { opacity: 1; translate: none; transition
 
 #syncnote { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); display: flex; align-items: center; gap: .9rem; max-width: calc(100vw - 2rem); padding: .6rem .8rem .6rem 1rem; border-radius: 6px; background: #141416e6; box-shadow: inset 0 0 0 1px #efece426; color: var(--text); font-size: .85rem; z-index: 5; }
 #syncnote button { padding: .4rem .8rem; border: 0; cursor: pointer; white-space: nowrap; }
+
+/* Short screens (small laptops): smaller bookmark tiles so the row fits under the preview. */
+@media (max-height: 680px) { #menu .bmrow button { padding: .45rem .3rem .4rem; gap: .25rem; } #menu .bmrow img { width: 1.2rem; height: 1.2rem; } }
