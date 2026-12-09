@@ -398,6 +398,11 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .bmrow .add { align-content: center; box-shadow: inset 0 0 0 1px #efece430; }
 #menu .bmrow .add.on { box-shadow: inset 0 0 0 1px var(--accent); }
 #menu .bmrow .dragging { opacity: .4; }
+#menu .bmcell { position: relative; display: grid; }
+#menu .bmrow .bmcell .del { position: absolute; top: .3rem; right: .3rem; display: none; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; color: var(--warn); background: #222225; box-shadow: inset 0 0 0 1px #efece430; }
+#menu .bmrow .bmcell .del svg { width: .8rem; height: .8rem; }
+#menu .bmrow .bmcell:hover .del, #menu .bmrow .bmcell:focus-within .del, #menu .bmrow .bmcell:has(.on) .del { display: grid; }
+#menu .bmrow .bmcell .del:hover { background: #2a2a2e; box-shadow: inset 0 0 0 1px var(--warn); }
 #menu .bmrow button { display: grid; justify-items: center; gap: .45rem; padding: .8rem .4rem .6rem; border-radius: 4px; color: var(--soft); font-size: .78rem; box-shadow: inset 0 0 0 1px #efece414; transition: color .2s, box-shadow .2s; position: relative; }
 #menu .bmrow kbd { position: absolute; top: .35rem; left: .45rem; font-size: .7rem; color: var(--soft); opacity: .8; }
 #menu .bmrow [data-off] img, #menu .bmrow [data-off] span { opacity: .35; }

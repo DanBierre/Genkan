@@ -182,7 +182,7 @@ function draw() {
         ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
     return side(panel, b ? " picking" : "")
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
-        `<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button class="add" data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
+        `<div class="bmcell"><button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button><button class="del" data-bmdel="${i}" title="Delete ${esc(x.name)}" aria-label="Delete ${esc(x.name)}">${ic('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>')}</button></div>`).join("")}<button class="add" data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button class="add" data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
   }
   if (t === "Shortcuts") {
     const says = Object.fromEntries(KEYS);
@@ -359,7 +359,8 @@ menu.addEventListener("click", (e) => {
     [BM[M.bm], BM[j]] = [BM[j], BM[M.bm]];
     M.bm = j;
     saveBookmarks();
-  } else if (d.remove) {
+  } else if (d.remove || d.bmdel) {
+    if (d.bmdel) M.bm = +d.bmdel;
     M.undo = { b: CONFIG.bookmarks.splice(M.bm, 1)[0], i: M.bm };
     M.bm = -1;
     saveBookmarks();
