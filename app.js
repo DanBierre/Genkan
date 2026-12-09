@@ -112,10 +112,13 @@ const idb = (mode, fn, store = "walls") => new Promise((ok, no) => {
     } catch (e) { db.close(); no(e); } // a full disk or a bad value throws here instead of in a callback
   };
 });
+// The shipped pictures can't be deleted from the extension, so "removing" one hides it by file name (hiddenWalls, which syncs).
+const DEFAULT_WALLS = CONFIG.wallpapers.map((f) => ({ file: f, src: `wallpapers/${f}`, base: `wallpapers/${f.replace(/\.\w+$/, "")}` }));
 const WALLS = [
-  ...CONFIG.wallpapers.map((f) => ({ src: `wallpapers/${f}`, base: `wallpapers/${f.replace(/\.\w+$/, "")}` })),
+  ...DEFAULT_WALLS.filter((w) => !stored("hiddenWalls", []).includes(w.file)),
   ...stored("addedWalls", []).map((id) => ({ id })),
 ];
+if (!WALLS.length) WALLS.push(...DEFAULT_WALLS); // hidden on another computer, and no pictures of your own here
 const every = localStorage.change || CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
 const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : Math.abs(Math.floor(+localStorage.wallIndex)) || 0) % WALLS.length; // abs: a bad synced value can't go negative
 save("wallIndex", n + 1);
@@ -306,13 +309,23 @@ async function addWall(file, w = { src: URL.createObjectURL(file), video: file.t
 }
 async function removeWall(i) {
   const w = WALLS[i];
-  await idb("readwrite", (s) => s.delete(w.id));
-  save("addedWalls", JSON.stringify(stored("addedWalls", []).filter((id) => id !== w.id)));
+  if (w.file) save("hiddenWalls", JSON.stringify([...stored("hiddenWalls", []), w.file]));
+  else {
+    await idb("readwrite", (s) => s.delete(w.id));
+    save("addedWalls", JSON.stringify(stored("addedWalls", []).filter((id) => id !== w.id)));
+  }
   WALLS.splice(i, 1);
   if (w.src) URL.revokeObjectURL(w.src);
   const next = Math.min(i, WALLS.length - 1);
   save("wallIndex", next + 1);
   return showWall(next);
+}
+function restoreWalls() {
+  const back = DEFAULT_WALLS.filter((d) => !WALLS.some((w) => w.file === d.file));
+  WALLS.unshift(...back);
+  save("hiddenWalls", null);
+  save("wallIndex", wallNow + back.length + 1);
+  return showWall(wallNow + back.length); // the picture on screen stays put, the indexes just shifted
 }
 showWall();
 

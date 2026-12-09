@@ -202,7 +202,7 @@ function draw() {
       .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
       <p class="desc soft">From 9pm to 6am the picture goes darker and warmer.</p></section>
     ${reset}`)}
-  <div class="under"><div class="head">${changeSeg}${WALLS[wallNow]?.id ? `<button class="rmwall" data-rmwall="1">${M.rm ? "Sure? Remove it" : "Remove"}</button>` : `<span class="soft">Click a picture to show it now</span>`}</div>
+  <div class="under"><div class="head">${changeSeg}<span class="wallacts">${WALLS.length > 1 ? `<button class="rmwall" data-rmwall="1">${M.rm ? "Sure? Remove it" : "Remove"}</button>` : `<span class="soft">Click a picture to show it now</span>`}${stored("hiddenWalls", []).length ? `<button class="rmwall back" data-wallsback="1" title="Show the pictures that came with Genkan again.">Bring back originals</button>` : ""}</span></div>
     <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p>
     <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Picture ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add</button></div></div>`;
 }
@@ -321,11 +321,13 @@ menu.addEventListener("click", (e) => {
   if (d.sure) return d.sure === "yes" && sure ? sure.go() : render("[data-reset]"); // a double click's second press finds nothing to confirm
   if (d.close) return toggle(false);
   if (d.add) return pick.click();
-  // Only your own pictures can go, and it takes two presses. Indexes shift, so the cached strip thumbnails go too.
+  // Any picture can go (one that came with Genkan is hidden, and can come back), and it takes two presses. Indexes shift, so the cached strip thumbnails go too.
   if (d.rmwall) {
     if (!rm) { M.rm = true; return render('[data-rmwall="1"]'); }
-    return removeWall(wallNow).then(() => { thumbs.clear(); say("Removed."); render('[data-add="1"]'); }, () => { say("Couldn't remove that one. Try again.", true); render('[data-add="1"]'); });
+    const was = WALLS[wallNow].file;
+    return removeWall(wallNow).then(() => { thumbs.clear(); say(was ? "Removed. You can bring the originals back any time." : "Removed."); render('[data-add="1"]'); }, () => { say("Couldn't remove that one. Try again.", true); render('[data-add="1"]'); });
   }
+  if (d.wallsback) return restoreWalls().then(() => { thumbs.clear(); say("The originals are back."); render('[data-add="1"]'); });
   if (d.reset) {
     M.sure = { text: "Sure? Everything goes back to the start, bookmarks too. A backup saves to your downloads first, just in case.", yes: "Yes, reset", go: async () => {
       await saveBackup();
@@ -613,25 +615,32 @@ async function fit(f) {
   } catch { return null; } finally { URL.revokeObjectURL(src); }
 }
 
-pick.addEventListener("change", async () => {
-  const f = pick.files[0];
-  pick.value = "";
-  if (!f) return;
+// Adds one file. Returns "" when it worked, or the reason it didn't.
+async function addOne(f) {
   const isVid = /^video\/(mp4|webm)$/.test(f.type), bad = "That file isn't a picture or video. Try a JPG, PNG or MP4.";
   const pic = !isVid && f.type.startsWith("image/") && (await fit(f));
-  if (!isVid && !pic) say(bad, true);
-  else if (isVid && f.size > MAX_VIDEO) say("That video's over 50 MB. Try a shorter clip.", true);
-  else {
-    // A video Chrome can't play (some phone formats) is turned away here, before it's saved.
-    const w = isVid && { src: URL.createObjectURL(f), video: true };
-    if (w) { say("Checking the video…"); render('[data-add="1"]'); }
-    if (w && !(await stillOf(w))) { URL.revokeObjectURL(w.src); say(bad, true); render('[data-add="1"]'); return; }
-    try {
-      await addWall(pic || f, w || undefined);
-      save("wallIndex", WALLS.length);
-      say("Added. It's saved in this browser, so it'll be here next time.");
-    } catch { say("Couldn't save that picture. The browser might be out of room.", true); }
+  if (!isVid && !pic) return bad;
+  if (isVid && f.size > MAX_VIDEO) return "That video's over 50 MB. Try a shorter clip.";
+  // A video Chrome can't play (some phone formats) is turned away here, before it's saved.
+  const w = isVid && { src: URL.createObjectURL(f), video: true };
+  if (w && !(await stillOf(w))) { URL.revokeObjectURL(w.src); return bad; }
+  try { await addWall(pic || f, w || undefined); } catch { return "Couldn't save that picture. The browser might be out of room."; }
+  return "";
+}
+
+pick.addEventListener("change", async () => {
+  const files = [...pick.files];
+  pick.value = "";
+  if (!files.length) return;
+  let ok = 0, err = "";
+  for (const [i, f] of files.entries()) {
+    say(files.length > 1 ? `Adding ${i + 1} of ${files.length}…` : "Checking it…");
+    render('[data-add="1"]');
+    const e = await addOne(f);
+    if (e) err = e; else ok++;
   }
+  if (ok) save("wallIndex", WALLS.length);
+  say(err ? (ok ? `Added ${ok}, but ${files.length - ok} didn't work. ${err}` : err) : ok > 1 ? `Added ${ok}. They're saved in this browser, so they'll be here next time.` : "Added. It's saved in this browser, so it'll be here next time.", !!err);
   render('[data-add="1"]');
   menu.querySelector(".strip").scrollLeft = 1e6;
 });
