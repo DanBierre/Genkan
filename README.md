@@ -122,6 +122,7 @@ Or clone this repo, put some pictures in `wallpapers/` (see below), and load tha
 | `1`–`9` | Open a bookmark |
 | `Shift` `L` | Next layout |
 | `Shift` `F` | Next font |
+| `Ctrl` `Z` | Undo a change, in settings |
 | `x` `x` | Close the tab |
 
 ## Questions

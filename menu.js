@@ -24,9 +24,9 @@ const LAYOUT_SAYS = { wake: "The words show when you move the mouse.", corner: "
 const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
 const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
-  ["Shift L", "Next layout"], ["Shift F", "Next font"], ["x", "Close the tab (press twice)"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
-const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["Shift L", "Shift F"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
-const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, undo: null, fileMsg: "", fileBad: false, sure: null, favMsg: "", favBad: false };
+  ["Shift L", "Next layout"], ["Shift F", "Next font"], ["x", "Close the tab (press twice)"], ["Ctrl Z", "Undo a change, in settings"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
+const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["Shift L", "Shift F", "Ctrl Z"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
+const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, fileMsg: "", fileBad: false, sure: null, favMsg: "", favBad: false };
 
 // Small line icons. ic() wraps the paths in an <svg>.
 const ic = (paths, box = "0 0 16 16") => `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths || ""}</svg>`;
@@ -101,7 +101,10 @@ async function brandIcons(list) {
     const d = await (await fetch(`https://api.iconify.design/simple-icons.json?icons=${slugs}`, { signal: AbortSignal.timeout(8000) })).json();
     const got = want.filter((b) => d.icons?.[brandSlug(b.url)] && (b.icon = toSvg(d, d.icons[brandSlug(b.url)])));
     if (!got.length) return;
+    const rec = save.undo;
+    save.undo = null; // a logo arriving by itself isn't something to undo
     saveBookmarks();
+    save.undo = rec;
     if (!body.classList.contains("menu") || M.tab !== "Bookmarks") return;
     // Redraw without pulling focus away: skip while you're typing, else keep focus on the same button.
     const a = document.activeElement;
@@ -162,6 +165,7 @@ function draw() {
       ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
     + under(`<div class="head"><span class="soft">The hint in the search box</span></div><div class="pair">${field("searchPlaceholder", "When you search the web")}${field("bookmarkPlaceholder", "When you search bookmarks (press b)")}</div>${typed}`);
   if (t === "Bookmarks") {
+    const removed = undos.steps.at(-1)?.said; // set while the last change is a removal
     const BM = CONFIG.bookmarks, b = BM[M.bm], now = b && look(b);
     const seg = (label, key, opts, cur) => `<div class="seg bmseg${label ? "" : " packs"}" style="--n:${opts.length}">${label ? `<span class="soft">${label}</span>` : ""}${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
     const grid = (srcs, cls = "") => `<div class="icongrid${cls}">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
@@ -179,7 +183,7 @@ function draw() {
         ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
         ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], localStorage.bmSize || "m")}</section>
         <p class="bmhint">${ic('<path d="M12 4 4 12M4 6.5V12h5.5"/>')}Click a bookmark under the preview to change its icon or name. You can move, hide or remove it there too.</p>
-        ${M.undo ? `<p class="undo">Removed ${esc(M.undo.b.name)}. <button data-undo="1">Undo</button></p>` : ""}`;
+        ${removed ? `<p class="undo">${esc(removed)} <button data-undo="1" title="Ctrl Z">Undo</button></p>` : ""}`;
     return side(panel, b ? " picking" : "")
       + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span><span class="headbtns"><button data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
         `<div class="bmcell"><button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button><button class="del" data-bmdel="${i}" title="Delete ${esc(x.name)}" aria-label="Delete ${esc(x.name)}">${ic('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>')}</button></div>`).join("")}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
@@ -325,7 +329,7 @@ menu.addEventListener("click", (e) => {
   if (d.rmwall) {
     if (!rm) { M.rm = true; return render('[data-rmwall="1"]'); }
     const was = WALLS[wallNow].file;
-    return removeWall(wallNow).then(() => { thumbs.clear(); say(was ? "Removed. You can bring the originals back any time." : "Removed."); render('[data-add="1"]'); }, () => { say("Couldn't remove that one. Try again.", true); render('[data-add="1"]'); });
+    return removeWall(wallNow).then(() => { thumbs.clear(); say(was ? "Removed. Ctrl Z brings it back." : "Removed. Ctrl Z brings it back for a day."); render('[data-add="1"]'); }, () => { say("Couldn't remove that one. Try again.", true); render('[data-add="1"]'); });
   }
   if (d.wallsback) return restoreWalls().then(() => { thumbs.clear(); say("The originals are back."); render('[data-add="1"]'); });
   if (d.reset) {
@@ -337,7 +341,7 @@ menu.addEventListener("click", (e) => {
     return render('[data-sure="no"]');
   }
   if (d.fav === "pick") return pickFav.click();
-  if (d.fav === "reset") { localStorage.removeItem("favicon"); setFavicon(); Object.assign(M, { favMsg: "Back to Genkan's icon.", favBad: false }); return render('[data-fav="pick"]'); }
+  if (d.fav === "reset") { save("favicon", null); setFavicon(); Object.assign(M, { favMsg: "Back to Genkan's icon.", favBad: false }); return render('[data-fav="pick"]'); }
   M.favMsg = "";
   if (d.backup) return saveBackup();
   if (d.restore) return loadBackup.click();
@@ -363,16 +367,13 @@ menu.addEventListener("click", (e) => {
     saveBookmarks();
   } else if (d.remove || d.bmdel) {
     if (d.bmdel) M.bm = +d.bmdel;
-    M.undo = { b: CONFIG.bookmarks.splice(M.bm, 1)[0], i: M.bm };
+    const [gone] = CONFIG.bookmarks.splice(M.bm, 1);
     M.bm = -1;
     saveBookmarks();
+    if (undos.steps.length) undos.steps.at(-1).said = `Removed ${gone.name}.`;
     return render("[data-undo]");
   } else if (d.undo) {
-    CONFIG.bookmarks.splice(M.undo.i, 0, M.undo.b);
-    saveBookmarks();
-    const i = M.undo.i;
-    M.undo = null;
-    return pickBm(i);
+    return undo();
   } else if (d.icon) {
     const b = CONFIG.bookmarks[M.bm];
     if (d.icon === (b.icon || autoIcon(b.url))) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
@@ -398,7 +399,7 @@ function setNight(v) {
   peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
 }
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
-const NOT_IN_BACKUP = ["addedWalls", "wallIndex"];
+const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "trashWalls"];
 // SETTINGS (in firstrun.js) is the only settings a file can bring in. Anything else in a file is left out.
 const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
 async function saveBackup() {
@@ -457,6 +458,8 @@ loadBackup.addEventListener("change", async () => {
       SETTINGS.forEach((k) => localStorage.removeItem(k));
       Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v));
       SETTINGS.forEach((k) => save.after?.(k)); // sync sends the file's settings, not the old ones
+      const old = Object.fromEntries(before);
+      SETTINGS.forEach((k) => (old[k] ?? null) !== localStorage.getItem(k) && save.undo?.(k, old[k] ?? null));
     } catch {
       localStorage.clear();
       before.forEach(([k, v]) => save(k, v)); // these fitted before, so they fit again
@@ -661,8 +664,9 @@ pickFav.addEventListener("change", async () => {
     const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), k = 64 / Math.max(img.naturalWidth || 64, img.naturalHeight || 64);
     const w = (img.naturalWidth || 64) * k, h = (img.naturalHeight || 64) * k;
     c.getContext("2d").drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h);
-    try { localStorage.favicon = c.toDataURL("image/png"); }
-    catch { throw "The browser is out of room, so the icon couldn't be saved."; }
+    const icon = c.toDataURL("image/png");
+    save("favicon", icon);
+    if (localStorage.favicon !== icon) { save.full = false; throw "The browser is out of room, so the icon couldn't be saved."; }
     setFavicon();
     Object.assign(M, { favMsg: "Done. That's your tab icon now.", favBad: false });
   } catch (err) { Object.assign(M, { favMsg: typeof err === "string" ? err : "That file isn't a picture. Try a PNG, JPG or SVG.", favBad: true }); }
@@ -732,7 +736,35 @@ function refreshSoon() { if (document.hidden) location.reload(); else stale = tr
 addEventListener("storage", (e) => [...SETTINGS, "addedWalls"].includes(e.key) && refreshSoon());
 document.addEventListener("visibilitychange", () => stale && document.hidden && location.reload());
 
+// --- Undo (Ctrl+Z, or Cmd+Z on a Mac): puts the settings back as they were, then reloads so the page matches. ---
+const undos = undoHistory([...SETTINGS, "addedWalls", "wallIndex"], (() => { try { return JSON.parse(sessionStorage.undo || "[]"); } catch { return []; } })());
+save.undo = (k, was) => body.classList.contains("menu") && undos.remember(k, was);
+addEventListener("pagehide", () => {
+  // Out of room: the oldest steps go first.
+  for (let s = undos.steps.slice(); ; s.shift()) try { return void (sessionStorage.undo = JSON.stringify(s)); } catch { if (!s.length) return; }
+});
+// A click or drop starts a new step. So does typing in a different box.
+let typedIn;
+for (const t of ["click", "submit", "drop", "change"]) menu.addEventListener(t, () => { typedIn = null; if (t !== "change") undos.next(); }, true);
+menu.addEventListener("input", (e) => { if (e.target !== typedIn) undos.next(); typedIn = e.target; }, true);
+function undo() {
+  const step = undos.pop();
+  if (!step) return;
+  save.undo = null;
+  const added = stored("addedWalls", []), next = step.was.wallIndex ?? localStorage.wallIndex;
+  Object.entries(step.was).forEach(([k, v]) => save(k, v));
+  const now = stored("addedWalls", []);
+  trashWalls(added.filter((id) => !now.includes(id))); // an undone "add" gets cleared out like a removal
+  // A reload shows the picture wallIndex points at and moves it on, so step back one to stay on the same picture.
+  if (next) save("wallIndex", Math.max(0, next - 1));
+  sessionStorage.reopen = M.tab;
+  location.reload();
+}
+
 document.addEventListener("keydown", (e) => {
+  // In a text box, Ctrl+Z stays the box's own undo.
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" && body.classList.contains("menu")
+    && !e.target.closest?.("textarea,input:not([type=range])")) { e.preventDefault(); if (!e.repeat) undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const open = body.classList.contains("menu");
   if (e.key === "Escape" && open) { e.preventDefault(); toggle(false); }
@@ -748,4 +780,14 @@ if (localStorage.searchMoved) {
   const note = Object.assign(document.createElement("div"), { id: "syncnote", role: "status" });
   note.append(`Your searches now go to ${localStorage.searchMoved}, set on another computer.`, Object.assign(document.createElement("button"), { textContent: "Got it", onclick: () => { localStorage.removeItem("searchMoved"); note.remove(); } }));
   document.body.append(note);
+}
+
+// Back from an undo: the menu opens where you were, without playing any of its entrances again.
+if (sessionStorage.reopen) {
+  M.tab = render.tab = sessionStorage.reopen;
+  delete sessionStorage.reopen;
+  $("#scene").style.setProperty("--in", "none");
+  [stage, menu].forEach((el) => (el.style.transition = "none"));
+  toggle(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => [stage, menu].forEach((el) => (el.style.transition = ""))));
 }

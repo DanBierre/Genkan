@@ -19,12 +19,13 @@ $("#message").textContent = CONFIG.message;
 // Saves a setting (null removes it). When the browser's storage is full the change still shows,
 // it just isn't kept, and the settings menu says so (save.full).
 // save.off: the ?welcome test shows picks live but keeps nothing. save.after: told when a key really changed (sync).
+// save.undo: told the old value, so the settings menu can put it back (Ctrl+Z).
 function save(k, v) {
   if (save.off) return;
   const was = localStorage.getItem(k);
   try { v == null ? localStorage.removeItem(k) : (localStorage[k] = v); }
   catch { return void (save.full = "Couldn't save that. The browser's storage is full."); }
-  if (localStorage.getItem(k) !== was) save.after?.(k);
+  if (localStorage.getItem(k) !== was) save.after?.(k), save.undo?.(k, was);
 }
 // Fonts: a file in /fonts, or a Google Font. Each Google Font gets its own link, so a name Google
 // doesn't know only fails by itself, and then the font installed on this PC with that name is used instead.
@@ -311,7 +312,7 @@ async function removeWall(i) {
   const w = WALLS[i];
   if (w.file) save("hiddenWalls", JSON.stringify([...stored("hiddenWalls", []), w.file]));
   else {
-    await idb("readwrite", (s) => s.delete(w.id));
+    trashWalls([w.id]);
     save("addedWalls", JSON.stringify(stored("addedWalls", []).filter((id) => id !== w.id)));
   }
   WALLS.splice(i, 1);
@@ -320,6 +321,22 @@ async function removeWall(i) {
   save("wallIndex", next + 1);
   return showWall(next);
 }
+// A removed picture stays in this browser for a day, so Ctrl+Z can bring it back. A later load clears it out.
+function trashWalls(ids) {
+  if (ids.length) save("trashWalls", JSON.stringify({ ...stored("trashWalls", {}), ...Object.fromEntries(ids.map((id) => [id, Date.now()])) }));
+}
+function emptyTrash() {
+  const bin = stored("trashWalls", {}), used = stored("addedWalls", []);
+  Object.entries(bin).forEach(([id, t]) => {
+    if (!used.includes(+id)) {
+      if (Date.now() - t < 864e5) return;
+      idb("readwrite", (s) => s.delete(+id)).catch(() => {});
+    }
+    delete bin[id];
+  });
+  save("trashWalls", Object.keys(bin).length ? JSON.stringify(bin) : null);
+}
+emptyTrash();
 function restoreWalls() {
   const back = DEFAULT_WALLS.filter((d) => !WALLS.some((w) => w.file === d.file));
   WALLS.unshift(...back);
@@ -505,6 +522,7 @@ function setLoad(name, replay) {
   if (!replay) return;
   save("load", name);
   const scene = $("#scene");
+  scene.style.removeProperty("--in"); // held at "none" after an undo
   scene.classList.remove("lit");
   scene.offsetWidth; // apply the black start before it plays again
   scene.classList.add("lit");
