@@ -11,7 +11,7 @@ Workflow & Planning (or Fun, if that suits better)
 
 ## Detailed description
 
-Genkan swaps your new tab for a quiet night scene. The picture drifts, a few fireflies wander about, and you've got a search box and your bookmarks ready to go. Want more? Turn on twinkling stars, fog and glowing lights.
+Genkan swaps your new tab for a quiet night scene. The picture drifts, a bit of fog rolls past, a few fireflies wander about, and you've got a search box and your bookmarks ready to go. Want more? Turn on twinkling stars and glowing lights.
 
 That's about it. No news feed, no to-do list, nothing yelling at you.
 
@@ -20,7 +20,7 @@ What you get:
 • Add your own pictures or short videos too
 • A search box that finds your bookmarks too. Pick the search engine you like, and turn suggestions on or off
 • Bookmarks as tidy icons. Press 1 to 9 to open one
-• Six colour tints and a dim, warmer look at night
+• A dim, warmer look at night
 • Four layouts, seven Japanese fonts, and room for your own
 • A clock in your language, 12 or 24 hours, with a full, short or no date
 • Nearly every effect has its own slider. Turn the lot down if you like it still

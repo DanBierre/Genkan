@@ -6,7 +6,7 @@ Free, open source (MIT), and it works in Chrome on a computer. No accounts, no a
 
 [**Add it to Chrome**](https://chromewebstore.google.com/detail/genkan/okeaaihnpnbocjalcpfbobiciekfdeai)
 
-![Genkan's new tab: a sunset over the hills with the clock, a greeting, the search box and a row of bookmarks](media/hero.png)
+![Genkan's new tab: a bright moon over foggy hills, with a greeting, the search box and a row of bookmarks in the middle and the clock bottom left](media/hero.png)
 
 *Genkan (玄関) is the entryway of a Japanese home, where you take your shoes off before heading in. Felt like the right name for the first page you see.*
 
@@ -25,13 +25,11 @@ Free, open source (MIT), and it works in Chrome on a computer. No accounts, no a
 
 Every new tab shows the next picture in the set. Or have it change every hour or every day, or keep the one you like. Click a picture in settings to show it straight away.
 
-Six colour tints change the whole look in one go: Amber, Moon, Sakura, Matcha, Dusk and Ink. Pick None to keep the picture as it is.
-
 You can add your own pictures or short videos (up to 50 MB) in settings, under **Background**. They stay on your computer.
 
 At night the page gets a bit dimmer and warmer by itself. Don't want that? Set **After dark** to **Leave it**.
 
-![The same scene with no tint, then each tint in turn](media/tints.gif)
+![Five of the night scenes, one after the other](media/scenes.gif)
 
 ### Layouts
 
@@ -79,7 +77,7 @@ Your settings follow you to any computer where you're signed in to Chrome. Under
 
 Videos stay in the browser you added them to.
 
-![Settings open on the Background tab, with the live preview on the left](media/settings.png)
+![Settings open on the Layout tab, with the live preview on the left](media/settings.png)
 
 ### Welcome
 
