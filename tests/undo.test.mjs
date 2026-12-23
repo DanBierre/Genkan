@@ -32,6 +32,14 @@ test("only the last 50 steps are kept", () => {
   assert.equal(u.steps.length, 50);
   assert.equal(u.steps[0].was.tint, "10");
 });
+test("a logo arriving by itself doesn't block the undo", () => {
+  const u = undoHistory(["bookmarks"]);
+  u.remember("bookmarks", "[]", "[a]");
+  u.amend("bookmarks", "[a]", "[a+logo]");
+  assert.deepEqual(undoable(u.steps[0], () => "[a+logo]"), ["bookmarks"]);
+  u.amend("bookmarks", "[from another tab]", "[x]"); // not this step's value, so it's left as it was
+  assert.equal(u.steps[0].now.bookmarks, "[a+logo]");
+});
 test("a setting changed elsewhere since is left alone", () => {
   const u = undoHistory(["bookmarks", "tint"]);
   u.remember("bookmarks", "[a,b]", "[a]", { tab: "Bookmarks" });

@@ -120,14 +120,18 @@ const WALLS = [
   ...DEFAULT_WALLS.filter((w) => !stored("hiddenWalls", []).includes(w.file)),
   ...stored("addedWalls", []).map((id) => ({ id })),
 ];
-let borrowed = !WALLS.length; // all hidden on another computer, and no pictures of your own here: show them anyway
-if (borrowed) WALLS.push(...DEFAULT_WALLS);
+// All hidden on another computer, and no pictures of your own here: show them anyway. Any you remove then are only
+// remembered here (hiddenHere), so the other computer's list stays as it is.
+const borrowed = !WALLS.length;
+if (borrowed) WALLS.push(...DEFAULT_WALLS.filter((w) => !stored("hiddenHere", []).includes(w.file)));
+if (!WALLS.length) WALLS.push(...DEFAULT_WALLS);
 const every = () => localStorage.change || CONFIG.wallpaperChange; // tab | hour | day | keep
+const nameOf = (w) => String(w.file ?? w.id);
 // Picture i is the one on now (see nextWall in firstrun.js).
-function wallOn(i) { save("wallIndex", i + 1); save("wallSlot", slotOf(every()) || null); }
-// Picture i shows again on the next load of this page, whatever the setting.
-function wallStay(i) { wallOn(i); if (every() !== "keep" && !slotOf(every())) save("wallIndex", i); }
-const n = nextWall(every(), localStorage.wallIndex, localStorage.wallSlot, slotOf(every()), WALLS.length);
+function wallOn(i) { save("wallIndex", i + 1); save("wallSlot", slotOf(every()) || null); save("wallShown", nameOf(WALLS[i])); }
+// Number i shows on the next load of this page, whatever the setting. By number only: an undo may be about to change the list.
+function wallStay(i) { save("wallIndex", every() === "keep" || slotOf(every()) ? i + 1 : i); save("wallSlot", slotOf(every()) || null); save("wallShown", null); }
+const n = nextWall(every(), localStorage.wallIndex, localStorage.wallSlot, slotOf(every()), WALLS.length, WALLS.findIndex((w) => nameOf(w) === localStorage.wallShown));
 wallOn(n);
 
 // Tint: one colour grade for every wallpaper. Five colour stops from dark to light,
@@ -321,7 +325,7 @@ async function addWall(file, w = { src: URL.createObjectURL(file), video: file.t
 }
 async function removeWall(i) {
   const w = WALLS[i];
-  if (w.file) { save("hiddenWalls", JSON.stringify([...(borrowed ? [] : stored("hiddenWalls", [])), w.file])); borrowed = false; }
+  if (w.file) { const k = borrowed ? "hiddenHere" : "hiddenWalls"; save(k, JSON.stringify([...stored(k, []), w.file])); }
   else {
     trashWalls([w.id]);
     save("addedWalls", JSON.stringify(stored("addedWalls", []).filter((id) => id !== w.id)));
@@ -352,6 +356,7 @@ function restoreWalls() {
   const back = DEFAULT_WALLS.filter((d) => !WALLS.some((w) => w.file === d.file));
   WALLS.unshift(...back);
   save("hiddenWalls", null);
+  save("hiddenHere", null);
   wallOn(wallNow + back.length);
   return showWall(wallNow + back.length); // the picture on screen stays put, the indexes just shifted
 }
@@ -702,21 +707,26 @@ new ResizeObserver(([e]) => body.style.setProperty("--more-h", e.target.offsetHe
 
 // --- Hotkeys (only when not typing, and not while the settings menu is open) ---
 // Any key that isn't a shortcut starts a search, and it lands in the box.
-// 1-9, Shift L and Shift F wait a moment first, in case they start a word: "2026 holidays" and "London" are searches.
-// Shift L or Shift F again straight away flicks on to the next one.
+// 1-9, Shift L and Shift F wait a moment first, in case they start a word: "2026 holidays", "London" and "LLM" are searches.
+// Shift L twice in that moment moves on two. Any other key, or clicking into a box, calls it off.
 let held;
-function hold(key, run, flick) {
-  held = { key, run, flick, t: setTimeout(() => { held = null; if (!body.classList.contains("menu")) run(); }, 350) };
+function hold(keys, run, flick) {
+  const now = () => { held = null; if (!body.classList.contains("menu")) for (const _ of keys) run(); };
+  // The second, short wait lets keys typed while the page was busy get in first.
+  held = { keys, run, flick, t: setTimeout(() => (held.t = setTimeout(now, 30)), 320) };
 }
+function drop() { const h = held; clearTimeout(h?.t); held = null; return h; }
+document.addEventListener("focusin", drop);
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.key.length > 1 || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat || /^(Shift|CapsLock)$/.test(e.key)) return;
+  const h = drop();
+  if (e.key.length > 1 || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.id === "gear" ? e.key === " " : e.target.closest?.("input,textarea,select,button,[contenteditable]")) return;
-  const h = held, k = e.key.toLowerCase(); // so Caps Lock doesn't change what a key does
-  held = null;
+  const k = e.key.toLowerCase(); // so Caps Lock doesn't change what a key does
   if (h) {
-    clearTimeout(h.t);
-    if (!h.flick || h.key !== e.key) { e.preventDefault(); return startSearch(h.key + e.key); }
-    h.run();
+    if (h.flick && h.keys[0] === e.key) return hold(h.keys + e.key, h.run, true);
+    e.preventDefault();
+    return startSearch(h.keys + e.key);
   }
   if (e.key === " ") { e.preventDefault(); startSearch(""); }
   else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) { const { url } = shown[e.key - 1]; hold(e.key, () => go(url)); }

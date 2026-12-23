@@ -47,11 +47,14 @@ function plan(local, remote, pending, seen = true, broken = []) {
   return { send, take };
 }
 
-// A computer joining sync with bookmarks of its own: keep both lists, the synced ones first. Returns null when there's nothing to add.
+// A computer joining sync with bookmarks of its own: keep both lists, the synced ones first, and bring the icons
+// picked for the extra ones. Gives the settings that end up different from sync's, or null when there's nothing to add.
 function bothLists(theirs, ours) {
   try {
-    const list = JSON.parse(theirs), have = new Set(list.map((b) => b.url)), extra = JSON.parse(ours).filter((b) => b && !have.has(b.url));
-    return extra.length ? JSON.stringify([...list, ...extra]) : null;
+    const list = JSON.parse(theirs.bookmarks), have = new Set(list.map((b) => b.url)), extra = JSON.parse(ours.bookmarks).filter((b) => b && !have.has(b.url));
+    if (!extra.length) return null;
+    const mine = JSON.parse(ours.icons || "{}"), icons = extra.filter((b) => mine[b.url]).map((b) => [b.url, mine[b.url]]);
+    return { bookmarks: JSON.stringify([...list, ...extra]), ...(icons.length && { icons: JSON.stringify({ ...JSON.parse(theirs.icons || "{}"), ...Object.fromEntries(icons) }) }) };
   } catch { return null; }
 }
 
@@ -110,8 +113,18 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
     const keys = [...new Set(Object.keys(ch).map((k) => k.split("~")[0]))].filter((k) => SYNCED.includes(k));
     if (keys.length) area.get(null).then((all) => {
       const { vals, broken } = join(all), p = pending();
+      // Sync's first download can land after the page has opened, so this may be the moment of joining.
+      const ours = { bookmarks: localStorage.getItem("bookmarks"), icons: localStorage.getItem("icons") };
+      const both = !localStorage.syncSeen && !p.includes("bookmarks") && !broken.includes("bookmarks") && vals.bookmarks != null && ours.bookmarks != null
+        && vals.bookmarks !== ours.bookmarks && bothLists(vals, ours);
+      if (both) {
+        write("syncSeen", "1");
+        Object.assign(vals, both);
+        keys.push(...Object.keys(both).filter((k) => !keys.includes(k)));
+      }
       const moved = keys.filter((k) => !p.includes(k) && !broken.includes(k)
         && localStorage.getItem(k) !== (vals[k] ?? null) && write(k, vals[k]));
+      if (both) Object.keys(both).forEach(later);
       if (moved.length) refreshSoon();
     }).catch(() => {});
   });
@@ -121,9 +134,10 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
     const { vals, broken } = join(all);
     const local = Object.fromEntries(SYNCED.map((k) => [k, localStorage.getItem(k)]));
     const { send, take } = plan(local, vals, pending(), !!localStorage.syncSeen, broken);
-    const both = !localStorage.syncSeen && take.bookmarks != null && local.bookmarks != null && bothLists(take.bookmarks, local.bookmarks);
-    if (both) { take.bookmarks = both; send.push("bookmarks"); }
-    write("syncSeen", "1");
+    const both = !localStorage.syncSeen && take.bookmarks != null && local.bookmarks != null && bothLists(vals, local);
+    if (both) { Object.assign(take, both); send.push(...Object.keys(both).filter((k) => !send.includes(k))); }
+    // Not joined until sync has something to give: an empty one may just not have downloaded yet.
+    if (Object.keys(vals).length && !broken.includes("bookmarks")) write("syncSeen", "1");
     const took = Object.entries(take).filter(([k, v]) => write(k, v)).length;
     send.forEach(later);
     if (send.length) flush();

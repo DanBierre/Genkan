@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const { isNewUser, tidyName, pickTopSites, mergeSites, importMsg, brandSlug, slotOf, nextWall } = createRequire(import.meta.url)("../firstrun.js");
+const { isNewUser, tidyName, pickTopSites, mergeSites, importMsg, brandSlugs, slotOf, nextWall } = createRequire(import.meta.url)("../firstrun.js");
 
 test("isNewUser ignores the keys app.js writes on every load", () => {
   assert.equal(isNewUser({ wallIndex: "3" }), true);
@@ -58,12 +58,12 @@ test("tidyName on .co.nz sites", () => {
   assert.equal(tidyName("Contact - Kiwibank", "https://www.kiwibank.co.nz/contact"), "Kiwibank");
 });
 
-test("brandSlug: a part of a bigger site never gets the big site's logo", () => {
-  const slug = (h) => brandSlug(`https://${h}/`);
+test("brandSlugs: the part of the site first, then the site, but never Google's logo on Docs", () => {
+  const slug = (h) => brandSlugs(`https://${h}/`).join();
   assert.deepEqual(["www.youtube.com", "music.youtube.com", "docs.google.com", "mail.google.com", "app.slack.com", "en.wikipedia.org", "www.bbc.co.uk", "trademe.co.nz"].map(slug),
-    ["youtube", "youtubemusic", "googledocs", "gmail", "slack", "wikipedia", "bbc", "trademe"]);
-  assert.notEqual(slug("someone.github.io"), "github");
-  assert.deepEqual(["http://localhost:3000/", "http://192.168.1.1/"].map(brandSlug), ["", ""]);
+    ["youtube", "youtubemusic,youtube", "googledocs", "gmail", "slack", "wikipedia", "bbc", "trademe"]);
+  assert.deepEqual(["open.spotify.com", "old.reddit.com", "someone.github.io"].map(slug), ["spotifyopen,spotify", "redditold,reddit", "githubsomeone"]);
+  assert.deepEqual(["http://localhost:3000/", "http://192.168.1.1/"].map(brandSlugs), [[], []]);
 });
 
 test("nextWall: which picture a new tab shows", () => {
@@ -76,6 +76,8 @@ test("nextWall: which picture a new tab shows", () => {
   assert.equal(at("day", "5", "d1", "d2"), 5); // and moves on tomorrow
   assert.equal(at("tab", "-2", null, ""), 2);
   assert.equal(at("tab", "junk", null, ""), 0);
+  assert.equal(nextWall("keep", "6", null, "", 7, 4), 4); // one before it was hidden on another computer: same picture
+  assert.equal(nextWall("tab", "6", null, "", 7, 4), 6);
 });
 
 test("slotOf changes on the hour and at local midnight", () => {

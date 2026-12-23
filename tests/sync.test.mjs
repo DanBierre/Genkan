@@ -57,7 +57,11 @@ test("missing or mixed-up pieces mark the key broken", () => {
 });
 test("joining sync keeps both bookmark lists", () => {
   const b = (n) => ({ name: n, url: `https://${n}.com/` }), j = JSON.stringify;
-  assert.deepEqual(JSON.parse(bothLists(j([b("a"), b("b")]), j([b("b"), b("c")]))).map((x) => x.name), ["a", "b", "c"]);
-  assert.equal(bothLists(j([b("a")]), j([b("a")])), null);
-  assert.equal(bothLists("junk", j([b("a")])), null);
+  const set = (l, icons) => ({ bookmarks: j(l), icons: icons && j(icons) });
+  const got = bothLists(set([b("a"), b("b")], { "https://a.com/": "A" }), set([b("b"), b("c")], { "https://b.com/": "old", "https://c.com/": "C" }));
+  assert.deepEqual(JSON.parse(got.bookmarks).map((x) => x.name), ["a", "b", "c"]);
+  assert.deepEqual(JSON.parse(got.icons), { "https://a.com/": "A", "https://c.com/": "C" }); // only the extra one's icon comes along
+  assert.equal("icons" in bothLists(set([b("a")]), set([b("c")])), false);
+  assert.equal(bothLists(set([b("a")]), set([b("a")])), null);
+  assert.equal(bothLists({ bookmarks: "junk" }, set([b("a")])), null);
 });

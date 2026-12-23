@@ -13,6 +13,8 @@ function undoHistory(keys, steps = []) {
       if (!(k in s.was)) s.was[k] = was; // the oldest value wins: a slider drag undoes to where it started
       s.now[k] = now;
     },
+    // Something that isn't yours to undo changed it, like a logo arriving. Note the new value, so the step can still be undone.
+    amend(k, was, now) { const s = steps.findLast((s) => k in s.was); if (s?.now?.[k] === was) s.now[k] = now; },
     pop() { open = false; return steps.pop(); },
   };
 }

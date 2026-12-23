@@ -94,15 +94,15 @@ const PACKS = [["all", "All", ""], ["brands", "Brands", "simple-icons"], ["remix
 const toSvg = (d, i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`)}`;
 // New bookmarks get the site's black-and-white logo when Simple Icons has one; otherwise the favicon stays.
 async function brandIcons(list) {
-  const want = list.filter((b) => !b.icon && !ICONS[b.url] && brandSlug(b.url));
+  const want = list.filter((b) => !b.icon && !ICONS[b.url] && brandSlugs(b.url).length);
   if (!want.length) return;
   try {
-    const slugs = [...new Set(want.map((b) => brandSlug(b.url)))].join(",");
+    const slugs = [...new Set(want.flatMap((b) => brandSlugs(b.url)))].join(",");
     const d = await (await fetch(`https://api.iconify.design/simple-icons.json?icons=${slugs}`, { signal: AbortSignal.timeout(8000) })).json();
-    const got = want.filter((b) => d.icons?.[brandSlug(b.url)] && (b.icon = toSvg(d, d.icons[brandSlug(b.url)])));
+    const got = want.filter((b) => { const s = brandSlugs(b.url).find((s) => d.icons?.[s]); return s && (b.icon = toSvg(d, d.icons[s])); });
     if (!got.length) return;
     const rec = save.undo;
-    save.undo = null; // a logo arriving by itself isn't something to undo
+    save.undo = undos.amend; // a logo arriving by itself isn't something to undo
     saveBookmarks();
     save.undo = rec;
     if (!body.classList.contains("menu") || M.tab !== "Bookmarks") return;
@@ -297,6 +297,14 @@ function render(focus) {
   if (save.full) warn(save.full);
   if (focus) menu.querySelector(focus)?.focus();
 }
+// For when something slow finishes (a picture, a font). You may have moved on: another tab is left alone,
+// and if you're typing in another box you carry on where you were.
+function redraw(tab, focus) {
+  if (M.tab !== tab) return;
+  const a = document.activeElement, k = a?.matches("#menu input[data-k]") && a.dataset.k, at = k && [a.selectionStart, a.selectionEnd];
+  render(k ? `[data-k="${k}"]` : focus);
+  if (k) document.activeElement.setSelectionRange?.(...at);
+}
 // A short line at the bottom of the settings, on any tab. It goes by itself.
 function note(text, bad = false) {
   const n = $("#menunote");
@@ -429,7 +437,7 @@ function setNight(v) {
   peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
 }
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
-const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "wallSlot", "trashWalls", "syncSeen", "syncPending", "searchMoved"];
+const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "wallSlot", "wallShown", "hiddenHere", "trashWalls", "syncSeen", "syncPending", "searchMoved"];
 // SETTINGS (in firstrun.js) is the only settings a file can bring in. Anything else in a file is left out.
 const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
 // True when the file was made. The pictures go in one at a time, since all of them in one piece of text can be more than a browser allows.
@@ -688,13 +696,14 @@ pick.addEventListener("change", async () => {
   let ok = 0, err = "";
   for (const [i, f] of files.entries()) {
     say(files.length > 1 ? `Adding ${i + 1} of ${files.length}…` : "Checking it…");
-    render('[data-add="1"]');
+    redraw("Background", '[data-add="1"]');
     const e = await addOne(f);
     if (e) err = e; else ok++;
   }
   if (ok) wallOn(WALLS.length - 1);
   say(err ? (ok ? `Added ${ok}, but ${files.length - ok} didn't work. ${err}` : err) : ok > 1 ? `Added ${ok}. They're saved in this browser, so they'll be here next time.` : "Added. It's saved in this browser, so it'll be here next time.", !!err);
-  render('[data-add="1"]');
+  if (M.tab !== "Background" && body.classList.contains("menu")) note(M.msg, M.bad);
+  redraw("Background", '[data-add="1"]');
 });
 
 // Your own tab icon: shrunk to 64px on a canvas, so a big photo doesn't fill up the browser's storage.
@@ -720,7 +729,7 @@ pickFav.addEventListener("change", async () => {
     Object.assign(M, { favMsg: "Done. That's your tab icon now.", favBad: false });
   } catch (err) { Object.assign(M, { favMsg: typeof err === "string" ? err : "That file isn't a picture. Try a PNG, JPG or SVG.", favBad: true }); }
   URL.revokeObjectURL(url);
-  render('[data-fav="pick"]');
+  redraw("Text", '[data-fav="pick"]');
 });
 
 // Takes out a font you added. If it was one of Genkan's in another weight, that one comes back.
@@ -773,7 +782,7 @@ menu.addEventListener("submit", async (e) => {
       if (f.face) document.fonts.delete(f.face);
       M.fontMsg = `Couldn't find "${text}". Check the spelling on fonts.google.com, or put the file in /fonts.`;
       M.fontBad = true;
-      return render(".addfont input");
+      return redraw("Text", ".addfont input");
     }
     i < 0 ? FONTS.push(f) : (FONTS[i] = f);
     save("fonts", JSON.stringify([...stored("fonts", []).filter((x) => typeof x === "string" && loadFont(x).name !== f.name), text]));
@@ -781,7 +790,7 @@ menu.addEventListener("submit", async (e) => {
     M.fontQ = "";
   }
   M.fontMsg = `${f.name} is in. Press Shift F on the page to flick through fonts.`; M.fontBad = false;
-  render(`[data-font="${FONTS.findIndex((x) => x.name === f.name)}"]`);
+  redraw("Text", `[data-font="${FONTS.findIndex((x) => x.name === f.name)}"]`);
 });
 
 // Settings changed in another Genkan tab: reload this one, so it can't later save its old copy over them.
@@ -789,11 +798,11 @@ menu.addEventListener("submit", async (e) => {
 // Sync (sync.js) uses refreshSoon too, for changes from another computer.
 let stale = false;
 function refreshSoon() { if (document.hidden) location.reload(); else stale = true; }
-addEventListener("storage", (e) => [...SETTINGS, "addedWalls"].includes(e.key) && refreshSoon());
+addEventListener("storage", (e) => [...SETTINGS, "addedWalls", "hiddenHere"].includes(e.key) && refreshSoon());
 document.addEventListener("visibilitychange", () => stale && document.hidden && location.reload());
 
 // --- Undo (Ctrl+Z, or Cmd+Z on a Mac): puts the settings back as they were, then reloads so the page matches. ---
-const undos = undoHistory([...SETTINGS, "addedWalls", "wallIndex"], (() => { try { return JSON.parse(sessionStorage.undo || "[]"); } catch { return []; } })());
+const undos = undoHistory([...SETTINGS, "addedWalls", "hiddenHere", "wallIndex"], (() => { try { return JSON.parse(sessionStorage.undo || "[]"); } catch { return []; } })());
 const recordUndo = (k, was, now) => body.classList.contains("menu") && undos.remember(k, was, now, { tab: M.tab, wall: wallNow });
 save.undo = recordUndo;
 addEventListener("pagehide", () => {
@@ -806,7 +815,7 @@ for (const t of ["click", "submit", "drop", "change"]) menu.addEventListener(t, 
 menu.addEventListener("input", (e) => { if (e.target !== typedIn) undos.next(); typedIn = e.target; }, true);
 const UNDID = { tint: "colour", change: "new picture", night: "after dark", load: "opening", motion: "layers", levels: "strength", layout: "layout", locale: "clock", hours: "clock", dateStyle: "clock",
   words: "words", favicon: "tab icon", font: "font", fonts: "fonts", suggest: "suggestions", icons: "icon", bookmarks: "bookmarks", bmColour: "icon look", bmNames: "icon names", bmSize: "icon size",
-  hiddenWalls: "pictures", addedWalls: "pictures", wallIndex: "picture" };
+  hiddenWalls: "pictures", hiddenHere: "pictures", addedWalls: "pictures", wallIndex: "picture" };
 async function undo() {
   const step = !undo.busy && undos.pop();
   if (!step) return;

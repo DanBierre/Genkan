@@ -20,11 +20,14 @@ function siteParts(url) {
   if (p.length > 1 && /^(co|com|org|net|ac|gov|govt|edu)$/.test(p.at(-1))) p.pop();
   return p;
 }
-// The logo's name in Simple Icons. A part of a bigger site has its own ("googledocs", "youtubemusic") or none,
-// so Docs never gets the Google logo, and someone.github.io never gets GitHub's.
-function brandSlug(url) {
-  const p = siteParts(url), brand = p.pop() || "", sub = p.filter((s) => !/^(app|web|m|[a-z]{2})$/.test(s)).join("");
-  return (sub === "mail" && brand === "google" ? "gmail" : brand + sub).replace(/[^a-z0-9]/g, "");
+// Names to try in Simple Icons, best first: the part of the site ("youtubemusic"), then the site itself ("youtube").
+// On these sites a part is its own thing, so it gets its own logo or none: Docs never gets Google's, someone.github.io never gets GitHub's.
+const APART = /\.(google\.[a-z.]+|github\.io|gitlab\.io|wordpress\.com|tumblr\.com|substack\.com|vercel\.app|netlify\.app)$/;
+function brandSlugs(url) {
+  const p = siteParts(url), brand = p.pop(), sub = p.filter((s) => !/^(app|web|m|[a-z]{2})$/.test(s)).join("");
+  if (!brand) return [];
+  const own = sub === "mail" && brand === "google" ? "gmail" : brand + sub;
+  return [...new Set([own, ...(APART.test(hostOf(url)) ? [] : [brand])])].map((s) => s.replace(/[^a-z0-9]/g, "")).filter(Boolean);
 }
 
 // --- Which picture is on. wallIndex holds the one after it, wallSlot the hour or day it was chosen in. ---
@@ -33,10 +36,11 @@ const slotOf = (every, now = new Date()) => {
   return every === "hour" ? `h${h}` : every === "day" ? `d${Math.floor(h / 24)}` : "";
 };
 // A new tab moves on by one. "Keep" never does, and hour and day only do when a new one starts, so a picked picture sticks.
-function nextWall(every, index, slot, now, len) {
+// kept: where the picture last shown is now (-1 if it's gone), since the list can change on another computer.
+function nextWall(every, index, slot, now, len, kept = -1) {
   const next = Math.abs(Math.floor(+index)) || 0; // abs: a bad saved value can't go negative
   const same = every === "keep" || (now && slot === now);
-  return (same && next ? next - 1 : next) % len;
+  return same && kept >= 0 ? kept : (same && next ? next - 1 : next) % len;
 }
 
 // "Inbox (3) - you@gmail.com - Gmail" → "Gmail". Falls back to the host: www.github.com → "Github".
@@ -94,4 +98,4 @@ async function askTopSites() {
   return pickTopSites(await chrome.topSites.get());
 }
 
-if (typeof module !== "undefined") module.exports = { SETTINGS, isNewUser, tidyName, pickTopSites, mergeSites, importMsg, brandSlug, slotOf, nextWall };
+if (typeof module !== "undefined") module.exports = { SETTINGS, isNewUser, tidyName, pickTopSites, mergeSites, importMsg, brandSlugs, slotOf, nextWall };
