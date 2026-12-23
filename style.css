@@ -200,6 +200,9 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-layout=corner] #message { font-size: 1.55rem; margin-top: 2.4rem; }
 [data-layout=corner] #search { margin: 1.1rem 0 1.6rem; }
 [data-layout=corner] #suggest, [data-layout=horizon] #suggest { top: auto; bottom: calc(100% + .4rem); }
+/* In Corner the list opens over the clock and message, so they step out while it's up. */
+[data-layout=corner] :is(#clock, #message) { transition: opacity .25s; }
+[data-layout=corner]:has(#suggest:not([hidden])) :is(#clock, #message) { opacity: 0; }
 [data-layout=corner] #bookmarks { display: flex; flex-wrap: wrap; gap: 1.1rem 1.3rem; }
 [data-layout=corner] #bookmarks img { width: 1.5rem; height: 1.5rem; }
 
