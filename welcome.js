@@ -28,7 +28,7 @@
   const keep = (...ks) => Object.fromEntries(ks.map((k) => [k, raw(k)]));
   const take = {
     1: () => ({ keys: keep("bookmarks", "bmColour", "bmNames", "bmSize"), list: CONFIG.bookmarks.map((b) => ({ ...b })), colour: state.colour }),
-    2: () => ({ keys: keep("tint", "wallIndex", "change", "night"), tint, wall: wallNow }),
+    2: () => ({ keys: keep("tint", "wallIndex", "wallSlot", "change", "night"), tint, wall: wallNow }),
     3: () => ({ keys: keep("motion", "load"), motion: [...motion], load: body.dataset.load }),
     4: () => ({ keys: keep("font", "layout", "words"), font: raw("font"), layout: body.dataset.layout, message: CONFIG.message }),
     5: () => ({ keys: keep("words"), url: CONFIG.searchUrl }),
@@ -56,7 +56,7 @@
   // A row of buttons, one picked: lbl puts a heading above, row puts a small name in front.
   const btns = (key, pairs, now) => pairs.map(([v, s]) => `<button class="wb${pressed(v === now)}" data-${key}="${esc(v)}">${s}</button>`).join("");
   const lbl = (name, key, pairs, now) => `<p class="lbl">${name}</p><div class="seg">${btns(key, pairs, now)}</div>`;
-  const row = (name, key, pairs, now) => `<div class="row"><span>${name}</span><div class="seg">${btns(key, pairs, now)}</div></div>`;
+  const row = (name, key, pairs, now, cols = pairs.length) => `<div class="row"><span>${name}</span><div class="seg" style="--n:${cols}">${btns(key, pairs, now)}</div></div>`;
   const same2 = (list) => list.map((v) => [v, v]);
   // An icon as the page will show it: the real favicon in colour, else the plain one, greyed.
   const shot = (s) => state.colour === "colour" ? ` src="${esc(ICONS[s.url] || (GLOBES.has(s.url) && s.icon) || autoIcon(s.url))}"` : ` class="mono" src="${esc(pic(s))}"`;
@@ -71,7 +71,7 @@
 
   const STEPS = [
     () => `<div class="w-body"><h2 class="big">Hey, welcome<br>to Genkan</h2>
-      <p class="lede">Let's make this new tab yours. Pick your sites, a picture, how much moves and a font, and you're away. Change any of it later in settings.</p></div>
+      <p class="lede">Let's make this new tab yours. Pick your sites, a picture, how much moves, a font and a search engine, and you're away. Change any of it later in settings.</p></div>
       <div class="w-foot"><span class="meta">Takes about a minute</span><span class="gap"></span>
       <button class="wb" data-go="later">Not now</button><button class="wb main" data-go="next">Begin</button></div>`,
     () => {
@@ -87,7 +87,7 @@
         </ul>${note ? `<p class="note" role="status">${note}</p>` : ""}
         <p class="lbl">Add your own</p>
         <form class="w-add"><input name="link" value="${esc(state.typed)}" placeholder="wikipedia.org" aria-label="Link to add" autocomplete="off" spellcheck="false"><button class="wb">Add</button></form>
-        ${state.msg ? `<p class="note" role="status">${state.msg}</p>` : ""}
+        ${state.msg ? `<p class="note bad" role="status">${state.msg}</p>` : ""}
         ${state.mine.length ? `<ul class="mine">${state.mine.map((s, i) => `<li><img alt=""${shot(s)}><span>${esc(s.name)}</span>
           <button data-drop="${i}" aria-label="Remove ${esc(s.name)}"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></li>`).join("")}</ul>` : ""}
         <p class="lbl">How they look</p><div class="rows">
@@ -95,12 +95,12 @@
           ${row("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], raw("bmNames") || "auto")}
           ${row("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], raw("bmSize") || "m")}</div>`;
     },
-    () => `<h2>Your picture</h2><p class="lede">This one shows first, then the rest take turns. From 9pm to 6am it can go darker and warmer.</p>
+    () => `<h2>Your picture</h2><p class="lede">Pick the one to start with. The rest take turns, unless you keep it. From 9pm to 6am it can go darker and warmer.</p>
       <p class="lbl">Picture</p><div class="thumbs">${WALLS.slice(0, 8).map((w, i) => `<button class="thumb${pressed(i === wallNow)}" data-wall="${i}" aria-label="Picture ${i + 1}"></button>`).join("")}</div>
       ${lbl("Colour", "tint", same2(Object.keys(TINTS)), tint)}
-      <p class="lbl">When</p><div class="rows">
-        ${row("New picture", "change", [["tab", "Each tab"], ["hour", "Each hour"], ["day", "Each day"]], raw("change") || CONFIG.wallpaperChange)}
-        ${row("After dark", "night", [["on", "Dim and warm"], ["off", "Leave it"]], raw("night") || "on")}</div>`,
+      <p class="lbl">When it changes</p><div class="rows">
+        ${row("New picture", "change", CHANGES, every(), 2)}
+        ${row("After dark", "night", NIGHTS, raw("night") || "on")}</div>`,
     () => {
       const p = preset();
       return `<h2>Your motion</h2><p class="lede">The picture can sit still or come alive a bit. Pick how much moves, and how it comes in on a new tab.</p>
@@ -108,13 +108,14 @@
         <p class="note">${p === "Custom" ? "Your own mix. Fine-tune each layer in settings." : PRESETS[p].desc}</p>
         ${lbl("Opening", "load", Object.entries(LOADS), body.dataset.load)}`;
     },
-    () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and greeting, where they sit, and what the greeting says.</p>
+    () => `<h2>Your type</h2><p class="lede">Pick a font for the clock and message, where they sit, and what the message says.</p>
       ${FONTS.length ? `<div class="fonts${fontsDone ? "" : " wait"}">${FONTS.map((f) => `<button class="font${pressed(f.name === setFont.now)}" data-font="${esc(f.name)}">
         <b style="font-family:&quot;${esc(f.name)}&quot;;font-weight:${f.weight}">9:41</b><small>${esc(f.name)}</small></button>`).join("")}</div>` : ""}
       ${lbl("Layout", "layout", LAYOUTS.map((l) => [l, sketch(l)]), body.dataset.layout)}
-      <p class="lbl">Greeting</p><div class="w-add"><input class="w-msg" value="${esc(CONFIG.message)}" placeholder="${esc(DEFAULTS.message)}" aria-label="Greeting" autocomplete="off" maxlength="80"></div>`,
+      <p class="lbl">Message</p><div class="w-add"><input class="w-msg" value="${esc(CONFIG.message)}" placeholder="${esc(DEFAULTS.message)}" aria-label="Message" autocomplete="off" maxlength="80"></div>`,
     () => `<h2>Your search</h2><p class="lede">Where the search box sends you. Start typing anywhere on the page to search.</p>
-      ${lbl("Search with", "engine", same2(Object.keys(ENGINES)), Object.keys(ENGINES).find((k) => ENGINES[k] === CONFIG.searchUrl))}`,
+      ${lbl("Search with", "engine", same2(Object.keys(ENGINES)), Object.keys(ENGINES).find((k) => ENGINES[k] === CONFIG.searchUrl))}
+      <p class="note">Suggestions as you type come from Google, so they're only on with Google. You can change that in settings.</p>`,
   ];
 
   function draw(focusSel) {
@@ -132,7 +133,8 @@
       const src = await picOf(w), url = src && (await bake(src, tint, 256));
       if (url) { thumbs.set(key, `url("${url}")`); put(thumbs.get(key)); }
     });
-    if (n === 4) fontsIn.then(() => col.querySelector(".fonts")?.classList.remove("wait")); // tiles show once, in their own fonts
+    if (n >= 3) loadFonts();
+    if (n === 4) loadFonts().then(() => col.querySelector(".fonts")?.classList.remove("wait")); // tiles show once, in their own fonts
     // A new step slides up gently; a pick on the same step redraws in place.
     if (moved && !calm()) [...col.children].filter((c) => !c.matches(".w-foot")).forEach((c) =>
       c.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }));
@@ -163,8 +165,11 @@
     Object.assign(state, no ? { typed: v, msg: no } : { typed: "", msg: "" });
     if (!no) state.mine.push({ name: siteName(url), url });
     draw('.w-add input');
+    return !no;
   }
   async function sitesNext() {
+    const typed = col.querySelector(".w-add"); // a link typed but not added yet still counts
+    if (typed.link.value.trim() && !addSite(typed)) return;
     if (state.sites === "top") {
       col.classList.add("wait");
       col.querySelectorAll("button").forEach((b) => (b.disabled = true));
@@ -203,13 +208,13 @@
     const k = b.dataset;
     if (k.drop) { state.mine.splice(+k.drop, 1); return draw(".w-add input"); }
     if (k.site) { state.sites = k.site; return draw(`[data-site="${k.site}"]`); }
-    if (k.wall) { mark(b); showWall(+k.wall); return save("wallIndex", +k.wall + 1); } // the next tab shows the one after it
+    if (k.wall) { mark(b); wallOn(+k.wall); return showWall(+k.wall); }
     if (k.tint) { mark(b); return setTint(k.tint); }
     if (k.font) { mark(b); return setFont(k.font); }
     if (k.layout) { mark(b); save("layout", k.layout); return setLayout(k.layout); }
     if (k.bmcolour) { state.colour = k.bmcolour; save("bmColour", k.bmcolour); drawTiles(); return draw(`[data-bmcolour="${k.bmcolour}"]`); } // redraw the icons
     if (k.bmnames || k.bmsize) { mark(b); save(k.bmnames ? "bmNames" : "bmSize", k.bmnames || k.bmsize); return bmLook(); }
-    if (k.change) { mark(b); return save("change", k.change); }
+    if (k.change) { mark(b); save("change", k.change); return wallOn(wallNow); }
     if (k.night) { mark(b); return setNight(k.night); }
     if (k.preset) { saveMotion(PRESETS[k.preset].on); return draw(`[data-preset="${k.preset}"]`); } // redraw for its line
     if (k.load) { mark(b); return setLoad(k.load, true); }
@@ -231,17 +236,13 @@
     if (e.target.matches?.("input")) return; // typing a link or the greeting
     if (e.keyCode === 229 && !e.isComposing) { // first key of an IME (Japanese and so on): let it compose in search
       close(false);
-      setMode("web");
-      return q.focus();
+      return startSearch("");
     }
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (e.key.length === 1 && e.key !== " ") { // typing to search: the welcome gets out of the way
       e.preventDefault();
       close(false);
-      setMode("web");
-      q.value = e.key;
-      q.focus();
-      return update();
+      return startSearch(e.key);
     }
     const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     const g = document.activeElement?.closest(GROUPS);
@@ -275,7 +276,7 @@
     save.off = false;
     if (!TEST && !raw("welcomed")) save("welcomed", "1");
     if (done) $("#message").textContent = "You're all set.";
-    // Focus goes back to the page, not the search box, so the hotkeys (Shift L, b, 1–9) work straight away.
+    // Focus goes back to the page, not the search box, so the hotkeys (Shift L, 1–9) work straight away.
     // Typing a letter still starts a search.
     if (calm()) return d.remove(), document.activeElement?.blur();
     // Out of the modal first, so the page works straight away, then fade.
@@ -287,9 +288,9 @@
     setTimeout(() => d.remove(), 320); // a timer, since film mode pauses animations and they never "finish"
   }
 
-  // Fonts load now, so step 4 shows each in its own font straight away (not a stand-in, then a jump).
-  let fontsDone = false;
-  const fontsIn = Promise.all(FONTS.map((f) => fontReady(use(f)))).then(() => (fontsDone = true));
+  // Fonts load from step 3, so step 4 shows each in its own font straight away (not a stand-in, then a jump).
+  let fontsDone = false, fontsIn;
+  function loadFonts() { return (fontsIn ??= Promise.all(FONTS.map((f) => fontReady(use(f)))).then(() => (fontsDone = true))); }
 
   d.addEventListener("cancel", (e) => { e.preventDefault(); close(false); });
   addEventListener("keydown", keys, true);

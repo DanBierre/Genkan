@@ -3,29 +3,35 @@
 // Uses what app.js sets up: TINTS, WALLS, FONTS, LAYOUTS, MOTIONS, LOADS and the set… functions.
 const menu = $("#menu"), stage = $("#stage"), pick = $("#pickwall");
 const TABS = {
-  Background: "The picture behind everything. Pick one, add your own, and give it a colour.",
+  Background: "The picture behind everything. Give it a colour, and pick how it comes and goes.",
   Motion: "What moves on the page. Pick a preset, or switch each layer on and off.",
-  Layout: "Where the clock, words and search sit on the page.",
+  Layout: "Where things sit on the page, and how the clock reads.",
   Text: "What the words say and what font they use.",
-  Search: "Which search engine to use, and the hint in the search box.",
+  Search: "Which search engine to use, and what helps as you type.",
   Bookmarks: "Add, rename, move or remove bookmarks, and give each one its own icon.",
-  Shortcuts: "Keys you can press on the page when you're not typing.",
+  More: "Keys you can press when you're not typing, and a copy of your settings.",
 };
 const PRESETS = {
   Still: { on: [], desc: "Just the picture. Nothing moves." },
-  Calm: { on: ["drift", "glow", "grain"], desc: "A slow zoom, soft light and a bit of grain." },
+  Calm: { on: ["drift", "parallax", "meteors", "fly"], desc: "A slow zoom, the odd meteor and a few fireflies." },
   Alive: { on: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "grain"], desc: "The picture breathes. Fog, embers and stars." },
   Everything: { on: MOTIONS, desc: "All eleven layers on. Uses a bit more power." },
 };
+const NAMES = { fly: "Fireflies", shadow: "Shadows" }; // the rest are their key with a capital
 const SAYS = { drift: "Slow zoom", glow: "Lights breathe", twinkle: "Stars", haze: "Fog drifts", dust: "Embers rise", parallax: "Follows the mouse",
-  film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Fireflies", shadow: "Cloud shadows" };
-const LAYOUT_SAYS = { wake: "The words show when you move the mouse.", corner: "Tucked in the bottom left, with a big clock.",
-  rail: "Running down the left side.", horizon: "Along the bottom, with the clock just above on the right." };
+  film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Wander about", shadow: "Clouds pass" };
+const LAYOUT_SAYS = { wake: "In the middle. The words show when you move the mouse.", corner: "Bottom left, with a big clock. The words fade when you stop.",
+  rail: "Running down the left side.", horizon: "Along the bottom, with the clock on the right." };
+// These two are in the welcome as well, so they read the same in both.
+const CHANGES = [["tab", "Every tab"], ["hour", "Every hour"], ["day", "Every day"], ["keep", "Keep this one"]];
+const NIGHTS = [["on", "Dim and warm"], ["off", "Leave it"]];
 const ENGINES = { Google: "https://www.google.com/search?q=", DuckDuckGo: "https://duckduckgo.com/?q=", Bing: "https://www.bing.com/search?q=",
   Brave: "https://search.brave.com/search?q=", Kagi: "https://kagi.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" };
-const KEYS = [[",", "Open or close settings"], ["Space", "Search the web"], ["b", "Search your bookmarks"], ["1–9", "Open that bookmark"],
-  ["Shift L", "Next layout"], ["Shift F", "Next font"], ["x", "Close the tab (press twice)"], ["Ctrl Z", "Undo a change, in settings"], ["↑ ↓", "Pick a suggestion"], ["Enter", "Go"], ["Esc", "Clear the search, or close settings"]];
-const KEY_GROUPS = [["Get around", [",", "Space", "b", "1–9", "x"]], ["Change the look", ["Shift L", "Shift F", "Ctrl Z"]], ["In the search box", ["↑ ↓", "Enter", "Esc"]]];
+const KEY_GROUPS = [
+  ["Get around", [[",", "Open or close settings"], ["Space", "Jump to search"], ["Any letter", "Start a search with it"], ["1–9", "Open that bookmark"]]],
+  ["Change the look", [["Shift L", "Next layout"], ["Shift F", "Next font"], ["Ctrl Z", "Undo a change, in settings"]]],
+  ["In the search box", [["↑ ↓", "Pick a bookmark or suggestion"], ["Enter", "Go"], ["Esc", "Clear the search"]]],
+];
 const M = { tab: "Background", msg: "", bad: false, fontMsg: "", fontBad: false, bm: -1, iq: "", found: [], iconMsg: "", iconBad: false, bmMsg: "", bmBad: false, fileMsg: "", fileBad: false, sure: null, favMsg: "", favBad: false };
 
 // Small line icons. ic() wraps the paths in an <svg>.
@@ -38,7 +44,7 @@ const TAB_ICONS = {
   Text: `<path d="M3 4h10M8 4v9M6 13h4"/>`,
   Search: `<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3.5 3.5"/>`,
   Bookmarks: `<path d="M4.5 2.5h7v11L8 10.8l-3.5 2.7z"/>`,
-  Shortcuts: `<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5.5 10h5"/>`,
+  More: `<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5.5 10h5"/>`,
 };
 const LAYER_ICONS = {
   drift: `<rect x="5" y="5" width="6" height="6" rx="1"/><path d="M2 2l2.3 2.3M14 2l-2.3 2.3M2 14l2.3-2.3M14 14l-2.3-2.3" opacity=".6"/>`,
@@ -74,6 +80,7 @@ const LOAD_ICONS = {
 };
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const layerName = (m) => NAMES[m] || cap(m);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const on = (b) => (b ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"');
 const preset = () => Object.keys(PRESETS).find((p) => PRESETS[p].on.length === motion.length && PRESETS[p].on.every((m) => motion.includes(m))) || "Custom";
@@ -85,13 +92,6 @@ const host = (url) => new URL(url).hostname;
 // Icon packs on Iconify for the search. "" searches them all.
 const PACKS = [["all", "All", ""], ["brands", "Brands", "simple-icons"], ["remix", "Remix", "ri"], ["fa", "Font Awesome", "fa6-brands,fa6-solid,fa6-regular"], ["tabler", "Tabler", "tabler"]];
 const toSvg = (d, i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${i.left || 0} ${i.top || 0} ${i.width || d.width || 16} ${i.height || d.height || 16}" color="#efece4">${i.body}</svg>`)}`;
-// The brand's name from a link: "app.example.com" → "example", "bbc.co.uk" → "bbc".
-const brandSlug = (url) => {
-  const p = host(url).split(".");
-  p.pop();
-  if (p.length > 1 && /^(co|com|org|net|ac|gov|edu)$/.test(p.at(-1))) p.pop();
-  return (p.at(-1) || "").replace(/[^a-z0-9]/g, "");
-};
 // New bookmarks get the site's black-and-white logo when Simple Icons has one; otherwise the favicon stays.
 async function brandIcons(list) {
   const want = list.filter((b) => !b.icon && !ICONS[b.url] && brandSlug(b.url));
@@ -124,91 +124,93 @@ const clockPick = (k, label, opts) => `<label class="field"><span>${label}</span
   .map(([v, s]) => `<option value="${v}"${v === (localStorage[k] || "") ? " selected" : ""}>${s}</option>`).join("")}</select></label>`;
 
 function draw() {
-  const p = preset(), every = localStorage.change || CONFIG.wallpaperChange, t = M.tab;
+  const p = preset(), t = M.tab;
   const top = `<div class="top"><nav class="tabs" aria-label="Settings sections">${Object.keys(TABS)
     .map((n) => `<button data-tab="${n}"${on(n === t)}>${ic(TAB_ICONS[n])}${n}</button>`).join("")}</nav><button class="x" data-close="1">Done <kbd>Esc</kbd></button></div>`;
-  const reset = `<section class="reset"><h3>All your settings</h3><div class="btns"><button data-backup="1" title="Your settings and added pictures in one file. Videos stay in this browser.">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1" title="Bring your settings back from a saved file.">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button><button data-reset="1" class="danger" title="Back to how Genkan started, bookmarks too. Pictures and fonts you added stay.">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset all</button></div>
-    <p>These cover every tab, not just this one. Settings already follow you anywhere you use Chrome.</p>
-    <p class="msgline${M.fileBad ? " bad" : ""}" aria-live="polite">${esc(M.fileMsg)}</p>${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}</section>`;
   // dir="auto": right-to-left text (Arabic, Hebrew) runs the right way in the box.
   const field = (k, label) => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(CONFIG[k])}" placeholder="${esc(DEFAULTS[k])}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
-  const typed = `<p class="desc soft">Any language works. Changes show as you type. Leave one empty to go back to the default.</p>`;
+  // Every tab is built the same way: a title and sections in the panel, and a heading with a line and any buttons under the preview.
   const side = (html, cls = "") => `${top}<div class="side${cls}"><header class="intro"><h2>${t}</h2><p>${TABS[t]}</p></header>${html}</div>`;
   const under = (html) => `<div class="under">${html}</div>`;
+  const head = (title, says, right = "") => `<div class="head"><h3>${title}</h3>${says ? `<p class="soft">${says}</p>` : ""}${right}</div>`;
+  const msg = (text, bad, cls = "") => `<p class="msgline${cls}${bad ? " bad" : ""}" aria-live="polite">${esc(text)}</p>`;
+  // A row of buttons with one picked. cols: how many to a line.
+  const seg = (key, opts, cur, cols = opts.length, label = "") => `<div class="seg" style="--n:${cols}">${label ? `<span class="soft">${label}</span>` : ""}${opts
+    .map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
+  // A tile with a small cross to remove it.
+  const cell = (tile, key, v, name) => `<div class="cell">${tile}<button class="del" data-${key}="${esc(v)}" title="Remove ${esc(name)}" aria-label="Remove ${esc(name)}">${ic('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>')}</button></div>`;
 
-  if (t === "Motion") {
-    const ks = [...Object.keys(PRESETS), ...(p === "Custom" ? ["Custom"] : [])];
-    return side(`<section><h3>How much moves</h3>${tileRow(4, ks.map((k) => `<button data-preset="${k}"${on(k === p)}>${k}</button>`).join(""))}
+  if (t === "Motion") return side(`<section><h3>How much moves</h3>${seg("preset", Object.keys(PRESETS).map((k) => [k, k]), p, 2)}
       <p class="desc soft">${p === "Custom" ? `Your own mix: ${motion.length} of ${MOTIONS.length} layers on.` : PRESETS[p].desc}</p></section>
       <section><h3>How strong</h3>${["all", ...motion.filter((m) => m !== "film")].map((m) => {
         const v = pct(levels[m]);
-        return `<label class="lvl${m === "all" ? " all" : ""}"><span>${m === "all" ? "All effects" : cap(m)}</span><input type="range" min="0" max="100" step="5" value="${v}" data-lv="${m}"><output>${v}%</output></label>`;
-      }).join("")}<p class="desc soft">${motion.length ? "Turn one layer down, or all of them at once. Film has no strength, it's on or off." : "Switch a layer on below to set how strong it is."}</p></section>${reset}`)
-    + under(`<div class="head"><span class="soft">Layers. Click one to switch it on or off.</span><span class="soft">${motion.length} of ${MOTIONS.length} on</span></div>
-      ${tileRow(MOTIONS.length, MOTIONS.map((m) => `<button role="switch" aria-checked="${motion.includes(m)}" data-m="${m}">${ic(LAYER_ICONS[m])}<b>${cap(m)}</b><small>${SAYS[m]}</small></button>`).join(""), " layers")}`);
-  }
-  if (t === "Layout") return side(`<section><h3>Where the words sit</h3>${tileRow(2, LAYOUTS
-      .map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${ic(`<rect x=".6" y=".6" width="30.8" height="18.8" rx="2" opacity=".45"/>${LAYOUT_ICONS[l]}`, "0 0 32 20")}<b>${cap(l)}</b><small>${LAYOUT_SAYS[l]}</small></button>`).join(""), " places")}
-      <p class="desc soft">Press <kbd>Shift</kbd> <kbd>L</kbd> on the page to flick through them.</p></section>${reset}`);
-  if (t === "Text") return side(`<section><h3>What they say</h3>${field("message", "Message")}${field("title", "Tab title (the name on the browser tab)")}${typed}</section>
-      <section><h3>Clock</h3>${clockPick("locale", "Language", ["", ...LOCALES].map((l) => [l, l ? langName(l, l) : `Same as the browser (${langName(navigator.language)})`]))}
+        return `<label class="lvl${m === "all" ? " all" : ""}"><span>${m === "all" ? "All effects" : layerName(m)}</span><input type="range" min="0" max="100" step="5" value="${v}" data-lv="${m}"><output>${v}%</output></label>`;
+      }).join("")}<p class="desc soft">${motion.length ? `Turn one layer down, or all of them at once.${motion.includes("film") ? " Film has no strength, it's on or off." : ""}` : "Switch a layer on below to set how strong it is."}</p></section>`)
+    + under(`${head("Layers", "Click one to switch it on or off.", `<span class="soft">${motion.length} of ${MOTIONS.length} on</span>`)}
+      ${tileRow(MOTIONS.length, MOTIONS.map((m) => `<button role="switch" aria-checked="${motion.includes(m)}" data-m="${m}">${ic(LAYER_ICONS[m])}<b>${layerName(m)}</b><small>${SAYS[m]}</small></button>`).join(""), " layers")}`);
+  if (t === "Layout") return side(`<section><h3>Clock</h3>${clockPick("locale", "Language", ["", ...LOCALES].map((l) => [l, l ? langName(l, l) : "Same as the browser"]))}
       ${clockPick("hours", "Hours", [["", "The language's own way"], ["24", "24-hour"], ["12", "12-hour"]])}
       ${clockPick("dateStyle", "Date", [["", "Full"], ["short", "Short"], ["off", "Hidden"]])}
-      <p class="desc soft">Only the clock and date change. Your own words stay as you wrote them.</p></section>
+      <p class="desc soft">Only the clock and date change. Your own words stay as you wrote them.</p></section>`)
+    + under(`${head("Where the words sit", "Press <kbd>Shift</kbd> <kbd>L</kbd> on the page to flick through them.")}
+      ${tileRow(LAYOUTS.length, LAYOUTS.map((l) => `<button data-layout="${l}"${on(l === body.dataset.layout)}>${ic(`<rect x=".6" y=".6" width="30.8" height="18.8" rx="2" opacity=".45"/>${LAYOUT_ICONS[l]}`, "0 0 32 20")}<b>${cap(l)}</b><small>${LAYOUT_SAYS[l]}</small></button>`).join(""), " places")}`);
+  if (t === "Text") {
+    const mine = new Set(stored("fonts", []).filter((f) => typeof f === "string").map((f) => loadFont(f).name)); // added here, so they can go again
+    return side(`<section><h3>What they say</h3>${field("message", "Message")}${field("title", "Tab title (the name on the browser tab)")}
+      <p class="desc soft">Any language works. Changes show as you type. Leave one empty to go back to the default.</p></section>
       <section><h3>Tab icon</h3><div class="favrow"><img alt="" src="${esc(favicon())}"><button data-fav="pick">Use your own</button>${localStorage.favicon ? `<button data-fav="reset">Back to Genkan's</button>` : ""}</div>
-      <p class="msgline${M.favBad ? " bad" : ""}" aria-live="polite">${esc(M.favMsg)}</p><p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>${reset}`)
-    + under(`<div class="head"><span class="soft">Font</span><form class="addfont"><input name="f" value="${esc(M.fontQ || "")}" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form></div>
-      <p class="msgline${M.fontBad ? " bad" : ""}" aria-live="polite">${esc(M.fontMsg)}</p>
-      <div class="fontrow">${FONTS.map(use).map((f, i) => `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === setFont.now)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`).join("")}</div>`);
+      ${msg(M.favMsg, M.favBad)}<p class="desc soft">The little picture on the browser tab. A square PNG or SVG looks best.</p></section>`)
+    + under(`${head("Font", "", `<form class="addfont"><input name="f" value="${esc(M.fontQ || "")}" placeholder="Add your own: a Google Font name" aria-label="Add a font" autocomplete="off" spellcheck="false"><button>Add</button></form>`)}
+      ${msg(M.fontMsg, M.fontBad)}
+      <div class="fontrow">${FONTS.map(use).map((f, i) => {
+        const tile = `<button data-font="${i}" title="${esc(f.name)}"${on(f.name === setFont.now)}><span dir="auto" style="font-family:'${esc(f.name)}';font-weight:${esc(f.weight)}">${esc(sample())}</span><small>${esc(f.name)}</small></button>`;
+        return mine.has(f.name) ? cell(tile, "fontdel", f.name, f.name) : tile;
+      }).join("")}</div>`);
+  }
   if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(2, Object.entries(ENGINES)
       .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="icons/engines/${n.toLowerCase()}.svg">${n}</button>`).join(""))}
-      ${field("searchUrl", "Or your own: the link up to where the search words go")}<p class="msgline" aria-live="polite"></p></section>${reset}`)
-    + under(`<div class="head"><span class="soft">The hint in the search box</span></div><div class="pair">${field("searchPlaceholder", "When you search the web")}${field("bookmarkPlaceholder", "When you search bookmarks (press b)")}</div>${typed}`);
+      ${field("searchUrl", "Or your own link, with %s where the words go")}${msg("", false)}</section>`)
+    + under(`<div class="pair"><div>${head("Suggestions", "")}${seg("suggest", [["on", "On"], ["off", "Off"]], suggestOn() ? "on" : "off")}
+        <p class="desc soft">These come from Google, which sees what you type. With another search engine they start off. Your bookmarks still show either way.</p></div>
+      <div>${head("Hint", "")}${field("searchPlaceholder", "What the empty search box says")}</div></div>`);
   if (t === "Bookmarks") {
     const removed = undos.steps.at(-1)?.said; // set while the last change is a removal
     const BM = CONFIG.bookmarks, b = BM[M.bm], now = b && look(b);
-    const seg = (label, key, opts, cur) => `<div class="seg bmseg${label ? "" : " packs"}" style="--n:${opts.length}">${label ? `<span class="soft">${label}</span>` : ""}${opts.map(([v, s]) => `<button data-${key}="${v}"${on(v === cur)}>${s}</button>`).join("")}</div>`;
     const grid = (srcs, cls = "") => `<div class="icongrid${cls}">${srcs.map((s) => `<button data-icon="${esc(s)}"${on(s === now)} title="${esc(ICON_NAMES[s] || s.match(/design\/([^/]+)\/([^.]+)/)?.slice(1).join(":") || s)}"><img alt="" src="${esc(s)}"></button>`).join("")}</div>`;
-    const bmLine = `<p class="msgline bmline${M.bmBad ? " bad" : ""}" aria-live="polite">${esc(M.bmMsg)}</p>`;
+    const bmLine = msg(M.bmMsg, M.bmBad, " bmline");
     const input = (k, label, v, ph = "") => `<label class="field"><span>${label}</span><input ${k} value="${esc(v)}" placeholder="${ph}" dir="auto" autocomplete="off" spellcheck="false"></label>`;
     const panel = b ? `<section><h3>Name and link</h3>${input('data-bk="name"', "Name", b.name)}${input('data-bk="url"', "Link", b.url)}${bmLine}
-        <div class="bmacts"><button data-move="-1" title="Move earlier" aria-label="Move earlier">←</button><button data-move="1" title="Move later" aria-label="Move later">→</button><button data-hide="1">${b.hidden ? "Show" : "Hide"}</button><button class="rm" data-remove="1">Remove</button></div>
+        <div class="bmacts"><button data-move="-1" title="Move earlier" aria-label="Move earlier">←</button><button data-move="1" title="Move later" aria-label="Move later">→</button><button data-hide="1">${b.hidden ? "Show" : "Hide"}</button><button class="danger" data-remove="1">Remove</button></div>
         ${b.hidden ? `<p class="soft">Hidden from the page. It stays here, so you can bring it back.</p>` : ""}</section>
-      <section class="iconpick"><h3>Icon</h3>${seg("Look", "bmcol", [["all", "Default"], ["colour", "Colour"], ["mono", "Mono"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean))}
-      <form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture URL" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("", "pack", PACKS, M.pack || "all")}
-      <p class="msgline${M.iconBad ? " bad" : ""}" aria-live="polite">${esc(M.iconMsg)}</p>${grid(M.found, " found")}</section>`
+      <section class="iconpick"><h3>Icon</h3>${seg("bmcol", [["all", "Default"], ["mono", "Mono"], ["colour", "Colour"]], b.colour || "all")}${grid([b.icon, ...siteIcons(b.url)].filter(Boolean), " site")}
+      <form class="addfont iconsearch"><input name="s" value="${esc(M.iq)}" placeholder="A word, a brand, or a picture link" aria-label="Search icons" autocomplete="off" spellcheck="false"><button>Search</button></form>${seg("pack", PACKS, M.pack || "all").replace('"seg"', '"seg packs"')}
+      ${msg(M.iconMsg, M.iconBad)}${grid(M.found, " found")}</section>`
       : M.bm === -2 ? `<section><h3>Add a bookmark</h3><form class="addbm"><div class="peekwrap">${input('name="link"', "Link", M.addLink || "", "wikipedia.org")}<img class="bmpeek" alt="" hidden></div>${input(`name="bname"${M.addName ? ' data-own="1"' : ""}`, "Name (fills in from the link)", M.addName || "")}
         ${bmLine}<button>Add</button></form></section>`
-      : `<section class="bmlook"><h3>On the page</h3>${seg("Icons", "bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono")}
-        ${seg("Names", "bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto")}
-        ${seg("Size", "bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], localStorage.bmSize || "m")}</section>
+      : `<section class="bmlook"><h3>On the page</h3>${seg("bmcolour", [["mono", "Mono"], ["colour", "Colour"]], localStorage.bmColour || CONFIG.bmColour || "mono", 2, "Icons")}
+        ${seg("bmnames", [["auto", "Auto"], ["always", "Always"], ["hover", "Hover"], ["never", "Never"]], localStorage.bmNames || "auto", 4, "Names")}
+        ${seg("bmsize", [["s", "Small"], ["m", "Medium"], ["l", "Large"], ["xl", "Huge"]], localStorage.bmSize || "m", 4, "Size")}</section>
         <p class="bmhint">${ic('<path d="M12 4 4 12M4 6.5V12h5.5"/>')}Click a bookmark under the preview to change its icon or name. You can move, hide or remove it there too.</p>
         ${removed ? `<p class="undo">${esc(removed)} <button data-undo="1" title="Ctrl Z">Undo</button></p>` : ""}`;
     return side(panel, b ? " picking" : "")
-      + under(`<div class="head"><span class="soft">Your bookmarks. Click one to edit it, or drag to move it. The number is its key on the page.</span><span class="headbtns"><button data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</span></div><div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
-        `<div class="bmcell"><button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button><button class="del" data-bmdel="${i}" title="Delete ${esc(x.name)}" aria-label="Delete ${esc(x.name)}">${ic('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>')}</button></div>`).join("")}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
+      + under(`${head("Your bookmarks", "Click to edit, drag to move. The number is its key.", `<span class="headbtns"><button data-bmadd="1"${on(M.bm === -2)}>+ Add</button>${canAskTopSites() ? `<button data-import="1"${M.importing ? " disabled" : ""}>${M.importing ? "Importing…" : "Import top sites"}</button>` : ""}</span>`)}<div class="bmrow">${BM.map((x, i, _, n = BM.slice(0, i + 1).filter((y) => !y.hidden).length) =>
+        cell(`<button data-bm="${i}"${x.hidden ? " data-off" : ""} draggable="true"${on(i === M.bm)}>${!x.hidden && n <= 9 ? `<kbd>${n}</kbd>` : ""}<img alt=""${inColour(x) ? "" : ' class="mono"'} src="${esc(look(x))}"><span dir="auto">${esc(x.name)}</span></button>`, "bmdel", i, x.name)).join("")}</div>${M.bm === -1 && M.bmMsg ? bmLine : ""}`);
   }
-  if (t === "Shortcuts") {
-    const says = Object.fromEntries(KEYS);
-    return side(KEY_GROUPS.map(([g, ks]) => `<section><h3>${g}</h3><dl class="keys">${ks.map((k) => `<dt><kbd>${k}</kbd></dt><dd>${says[k]}</dd>`).join("")}</dl></section>`).join("")
-      + `<p class="desc soft">They work when you're not typing. Any other letter starts a search.</p>`);
-  }
-  // Background: colours and openings in the panel, the pictures in a row under the preview.
-  const changeSeg = `<div class="seg"><span class="soft">A new picture</span>${[["tab", "every new tab"], ["hour", "every hour"], ["day", "every day"]]
-    .map(([c, s]) => `<button data-change="${c}"${on(c === every)}>${s}</button>`).join("")}</div>`;
-  return `${side(`
-    <section><h3>Colour</h3><div class="swatch">${Object.keys(TINTS)
-      .map((n) => `<button data-tint="${n}" data-tile="${n}"${on(n === tint)}><span class="pic"></span><span class="nm">${n}</span></button>`).join("")}</div>
-</section>
-    <section><h3>Opening</h3>${tileRow(3, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
-      <p class="desc soft">How the picture comes up on a new tab. Click one to watch it.</p></section>
-    <section><h3>After dark</h3><div class="seg">${[["on", "Dim and warm"], ["off", "Leave it"]]
-      .map(([v, s]) => `<button data-night="${v}"${on(v === (localStorage.night || "on"))}>${s}</button>`).join("")}</div>
+  if (t === "More") return side(KEY_GROUPS.map(([g, ks]) => `<section><h3>${g}</h3><dl class="keys">${ks.map(([k, says]) => `<dt><kbd>${k}</kbd></dt><dd>${says}</dd>`).join("")}</dl></section>`).join(""))
+    + under(`${head("All your settings", "They already follow you anywhere you use Chrome. A file is an extra copy.")}
+      <div class="btns"><button data-backup="1">${ic('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>')}Save file</button><button data-restore="1">${ic('<path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M3 2.5h10"/>')}Load file</button><button data-reset="1" class="danger">${ic('<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8"/>')}Reset all</button></div>
+      <p class="desc soft">The file holds your settings and added pictures. Videos stay in this browser. Reset puts Genkan back to how it started, but keeps the pictures and fonts you added.</p>
+      ${msg(M.fileMsg, M.fileBad)}${M.sure ? `<div class="sure" role="alert"><p>${esc(M.sure.text)}</p><div class="btns"><button data-sure="yes" class="danger">${M.sure.yes}</button><button data-sure="no">Cancel</button></div></div>` : ""}`);
+  return side(`<section><h3>Colour</h3><div class="swatch">${Object.keys(TINTS)
+      .map((n) => `<button data-tint="${n}" data-tile="${n}"${on(n === tint)}><span class="pic"></span><span class="nm">${n}</span></button>`).join("")}</div></section>
+    <section><h3>New picture</h3>${seg("change", CHANGES, every(), 2)}</section>
+    <section><h3>After dark</h3>${seg("night", NIGHTS, localStorage.night || "on")}
       <p class="desc soft">From 9pm to 6am the picture goes darker and warmer.</p></section>
-    ${reset}`)}
-  <div class="under"><div class="head">${changeSeg}<span class="wallacts">${WALLS.length > 1 ? `<button class="rmwall" data-rmwall="1">${M.rm ? "Sure? Remove it" : "Remove"}</button>` : `<span class="soft">Click a picture to show it now</span>`}${stored("hiddenWalls", []).length ? `<button class="rmwall back" data-wallsback="1" title="Show the pictures that came with Genkan again.">Bring back originals</button>` : ""}</span></div>
-    <p class="msgline${M.bad ? " bad" : ""}" aria-live="polite">${esc(M.msg)}</p>
-    <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}" aria-pressed="${i === wallNow}" aria-label="Picture ${i + 1}"></button>`).join("")}<button class="add" data-add="1">+ Add</button></div></div>`;
+    <section><h3>Opening</h3>${tileRow(3, Object.entries(LOADS).map(([k, n]) => `<button data-load="${k}"${on(k === body.dataset.load)}>${ic(LOAD_ICONS[k])}${n}</button>`).join(""), " loads")}
+      <p class="desc soft">How the picture comes up on a new tab. Click one to watch it.</p></section>`)
+    + under(`${head("Your pictures", "Click one to show it now.", `<span class="headbtns"><button data-add="1">+ Add</button>${WALLS.length > 1 ? `<button class="danger" data-rmwall="1">${M.rm ? "Sure? Remove it" : "Remove this one"}</button>` : ""}${stored("hiddenWalls", []).length ? `<button data-wallsback="1" title="Show the pictures that came with Genkan again.">Bring back originals</button>` : ""}</span>`)}
+      ${msg(M.msg, M.bad)}
+      <div class="strip">${WALLS.map((w, i) => `<button data-wall="${i}"${on(i === wallNow)} aria-label="Picture ${i + 1}"></button>`).join("")}</div>`);
 }
 
 async function findIcons(text, focus) {
@@ -216,7 +218,8 @@ async function findIcons(text, focus) {
   const id = findIcons.n = (findIcons.n || 0) + 1, old = () => id !== findIcons.n, wait = { signal: AbortSignal.timeout(8000) };
   Object.assign(M, { iq: text, found: [], iconMsg: "Looking…", iconBad: false });
   render(focus);
-  if (/^https?:\/\//i.test(text)) {
+  if (/^http:\/\//i.test(text)) Object.assign(M, { iconMsg: "That link needs to start with https://", iconBad: true });
+  else if (/^https:\/\//i.test(text)) {
     // Only a link that loads as a picture can be an icon.
     const ok = await new Promise((r) => { Object.assign(new Image(), { onload: () => r(true), onerror: () => r(false), src: text }); setTimeout(() => r(false), 8000); });
     if (old()) return;
@@ -236,7 +239,14 @@ async function findIcons(text, focus) {
     M.found = r.icons.filter((id) => svgs[id]).map((id) => { ICON_NAMES[svgs[id]] = id; return svgs[id]; });
     M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}"${only ? " in this pack" : ""}. Try ${only ? "All, or " : ""}a shorter word.`;
   } catch { if (old()) return; Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
-  render(focus);
+  showFound();
+}
+// The results go in by themselves: redrawing the whole panel would cut you off while you're typing a name.
+function showFound() {
+  const t = document.createElement("template");
+  t.innerHTML = draw();
+  for (const s of [".iconpick > .msgline", ".iconpick > .site", ".iconpick > .found"]) menu.querySelector(s)?.replaceWith(t.content.querySelector(s) || "");
+  render.found = M.found;
 }
 
 // Thumbnails get the tint baked in too, so the strip matches the page.
@@ -273,6 +283,7 @@ function render(focus) {
   if (sc && !swap) menu.querySelector(".side").scrollTop = sc; // a new section starts at the top
   const newStrip = menu.querySelector(".strip");
   if (strip && newStrip) newStrip.scrollLeft = strip; // only Background has the strip
+  newStrip?.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (found && sameFound && !swap) menu.querySelector(".found").scrollTop = found; // new results start at the top
   // The highlight lives in the picked tab, so it stays the tab's size when a new font changes the widths.
   const cur = menu.querySelector(".tabs .on"), ind = document.createElement("span");
@@ -280,24 +291,33 @@ function render(focus) {
   cur.prepend(ind);
   if (from && swap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     ind.animate([{ left: from[0] - cur.offsetLeft + "px", width: from[1] + "px" }, { left: "0px", width: cur.offsetWidth + "px" }], { duration: 380, easing: "cubic-bezier(.16, 1, .3, 1)" });
+  cur.scrollIntoView({ block: "nearest", inline: "nearest" }); // a narrow window scrolls the tabs sideways
   paintStrip();
   fade(menu.querySelector(".side"));
   if (save.full) warn(save.full);
   if (focus) menu.querySelector(focus)?.focus();
 }
-// A setting didn't stick: say so on the section's own message line, now if the menu's open, or when it next opens.
+// A short line at the bottom of the settings, on any tab. It goes by itself.
+function note(text, bad = false) {
+  const n = $("#menunote");
+  n.textContent = text;
+  n.classList.toggle("bad", bad);
+  n.classList.add("up");
+  clearTimeout(note.t);
+  note.t = setTimeout(() => n.classList.remove("up"), 5000);
+}
+// A setting didn't stick: say so now if the menu's open, or when it next opens.
 function warn(text) {
-  const l = body.classList.contains("menu") && (menu.querySelector(".side .msgline") || menu.querySelector(".msgline"));
-  if (!l) return void (save.full = text);
+  if (!body.classList.contains("menu")) return void (save.full = text);
   save.full = false;
-  l.textContent = text;
-  l.classList.add("bad");
+  note(text, true);
 }
 // A soft fade at the bottom of the side panel while there's more to scroll to.
 const fade = (s) => s?.classList.toggle("more", s.scrollTop + s.clientHeight < s.scrollHeight - 4);
 menu.addEventListener("scroll", (e) => e.target.matches?.(".side") && fade(e.target), true);
 
 function toggle(open = !body.classList.contains("menu")) {
+  if (!open && menu.contains(document.activeElement)) document.activeElement.blur(); // a link you were still typing gets saved
   body.classList.toggle("menu", open);
   menu.inert = !open;
   // Everything in the small page goes inert except the bookmarks, so their hover still works.
@@ -307,7 +327,12 @@ function toggle(open = !body.classList.contains("menu")) {
     q.blur();
     M.msg = M.fontMsg = "";
     render(`[data-tab="${M.tab}"]`);
-  } else { M.sure = null; M.rm = false; $("#gear").focus(); } // back where you came from, so Tab carries on from the gear
+  } else {
+    M.sure = null; M.rm = false;
+    $("#menunote").classList.remove("up");
+    if (toggle.fromGear) $("#gear").focus(); // opened with the keyboard: back where you came from
+    toggle.fromGear = false;
+  }
   wake();
 }
 
@@ -327,16 +352,17 @@ menu.addEventListener("click", (e) => {
   if (d.add) return pick.click();
   // Any picture can go (one that came with Genkan is hidden, and can come back), and it takes two presses. Indexes shift, so the cached strip thumbnails go too.
   if (d.rmwall) {
-    if (!rm) { M.rm = true; return render('[data-rmwall="1"]'); }
+    if (!rm) { M.rm = true; return render("[data-rmwall]"); }
     const was = WALLS[wallNow].file;
     return removeWall(wallNow).then(() => { thumbs.clear(); say(was ? "Removed. Ctrl Z brings it back." : "Removed. Ctrl Z brings it back for a day."); render('[data-add="1"]'); }, () => { say("Couldn't remove that one. Try again.", true); render('[data-add="1"]'); });
   }
   if (d.wallsback) return restoreWalls().then(() => { thumbs.clear(); say("The originals are back."); render('[data-add="1"]'); });
   if (d.reset) {
     M.sure = { text: "Sure? Everything goes back to the start, bookmarks too. A backup saves to your downloads first, just in case.", yes: "Yes, reset", go: async () => {
-      await saveBackup();
-      SETTINGS.filter((k) => k !== "fonts").forEach((k) => save(k, null)); // through save, so sync hears about it
-      setTimeout(() => location.reload(), 300); // give the backup download a moment to start
+      await copyFirst(() => {
+        SETTINGS.filter((k) => k !== "fonts").forEach((k) => save(k, null)); // through save, so sync hears about it
+        setTimeout(() => location.reload(), 300); // give the backup download a moment to start
+      });
     } };
     return render('[data-sure="no"]');
   }
@@ -347,14 +373,16 @@ menu.addEventListener("click", (e) => {
   if (d.restore) return loadBackup.click();
   if (d.night) setNight(d.night);
   if (d.tab) M.tab = d.tab;
-  else if (d.change) { save("change", d.change); say(d.change === "tab" ? "A new one every time you open a tab." : `A new one each ${d.change}.`); }
-  else if (d.wall) { save("wallIndex", +d.wall + 1); showWall(+d.wall); }
+  else if (d.change) { save("change", d.change); wallOn(wallNow); } // the one you're looking at is where it starts from
+  else if (d.wall) { wallOn(+d.wall); showWall(+d.wall); }
   else if (d.tint) { setTint(d.tint).then(paintStrip); }
   else if (d.layout) { save("layout", d.layout); setLayout(d.layout); }
-  else if (d.preset && d.preset !== "Custom") saveMotion(PRESETS[d.preset].on);
+  else if (d.preset) saveMotion(PRESETS[d.preset].on);
   else if (d.load) setLoad(d.load, true);
   else if (d.m) saveMotion(motion.includes(d.m) ? motion.filter((m) => m !== d.m) : [...motion, d.m]);
   else if (d.font) setFont(FONTS[d.font].name);
+  else if (d.fontdel) { removeFont(d.fontdel); M.fontMsg = `Removed ${d.fontdel}. Ctrl Z brings it back.`; M.fontBad = false; return render(".addfont input"); }
+  else if (d.suggest) save("suggest", d.suggest);
   else if (d.bm) { M.bmMsg = ""; if (+d.bm !== M.bm) return pickBm(+d.bm); M.bm = -1; }
   else if (d.bmadd) { M.bmMsg = ""; M.bm = M.bm === -2 ? -1 : -2; if (M.bm === -2) return render('[name="link"]'); }
   else if (d.import) return importTop();
@@ -369,6 +397,7 @@ menu.addEventListener("click", (e) => {
     if (d.bmdel) M.bm = +d.bmdel;
     const [gone] = CONFIG.bookmarks.splice(M.bm, 1);
     M.bm = -1;
+    if (ICONS[gone.url] && !CONFIG.bookmarks.some((b) => b.url === gone.url)) { delete ICONS[gone.url]; save("icons", JSON.stringify(ICONS)); }
     saveBookmarks();
     if (undos.steps.length) undos.steps.at(-1).said = `Removed ${gone.name}.`;
     return render("[data-undo]");
@@ -376,7 +405,8 @@ menu.addEventListener("click", (e) => {
     return undo();
   } else if (d.icon) {
     const b = CONFIG.bookmarks[M.bm];
-    if (d.icon === (b.icon || autoIcon(b.url))) delete ICONS[b.url]; else ICONS[b.url] = d.icon;
+    delete ICONS[b.url];
+    if (look(b) !== d.icon) ICONS[b.url] = d.icon; // only kept when it isn't what shows anyway
     save("icons", JSON.stringify(ICONS));
     drawTiles();
   } else if (d.hide || d.bmcol) {
@@ -399,21 +429,35 @@ function setNight(v) {
   peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
 }
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
-const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "trashWalls"];
+const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "wallSlot", "trashWalls", "syncSeen", "syncPending", "searchMoved"];
 // SETTINGS (in firstrun.js) is the only settings a file can bring in. Anything else in a file is left out.
 const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
+// True when the file was made. The pictures go in one at a time, since all of them in one piece of text can be more than a browser allows.
 async function saveBackup() {
-  const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
-  const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
-  const skipped = blobs.filter((b) => b && !b.type.startsWith("image/")).length;
-  const walls = (await Promise.all(blobs.filter((b) => b?.type.startsWith("image/")).map(asDataUrl))).filter(Boolean); // videos are too big for a file like this, and a picture that can't be read is left out
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings, walls }, null, 2)], { type: "application/json" }));
-  a.download = `genkan-settings-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  Object.assign(M, { fileMsg: `Saved. It's in your downloads.${skipped ? ` ${skipped === 1 ? "Your video isn't" : "Your videos aren't"} in it, they're too big.` : ""}`, fileBad: false });
+  try {
+    const settings = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !NOT_IN_BACKUP.includes(k)));
+    const blobs = await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (s) => s.get(id)).catch(() => null)));
+    const skipped = blobs.filter((b) => b && !b.type.startsWith("image/")).length;
+    const walls = (await Promise.all(blobs.filter((b) => b?.type.startsWith("image/")).map(asDataUrl))).filter(Boolean); // videos are too big for a file like this, and a picture that can't be read is left out
+    const a = document.createElement("a");
+    const start = JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings }, null, 2).replace(/\n\}$/, ',\n  "walls": [');
+    a.href = URL.createObjectURL(new Blob([start, ...walls.flatMap((w, i) => [i ? "," : "", JSON.stringify(w)]), "]\n}"], { type: "application/json" }));
+    a.download = `genkan-settings-${new Date().toLocaleDateString("en-CA")}.json`; // en-CA writes 2026-12-23, in your own time zone
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    Object.assign(M, { fileMsg: `Saved. It's in your downloads.${skipped ? ` ${skipped === 1 ? "Your video isn't" : "Your videos aren't"} in it, they're too big.` : ""}`, fileBad: false });
+  } catch {
+    Object.assign(M, { fileMsg: "Couldn't make that file. There might be too many pictures for the browser to pack up.", fileBad: true });
+    return render("[data-backup]"), false;
+  }
   render("[data-backup]");
+  return true;
+}
+// Before a reset or a load: keep a copy. If that doesn't work, ask before going on without one.
+async function copyFirst(then) {
+  if (await saveBackup()) return then();
+  M.sure = { text: "Couldn't save a copy of your settings first. Carry on without one?", yes: "Carry on", go: then };
+  render('[data-sure="no"]');
 }
 const loadBackup = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
 loadBackup.addEventListener("change", async () => {
@@ -424,7 +468,7 @@ loadBackup.addEventListener("change", async () => {
   // No size cap (added pictures can make a real backup big), but a quick look at the start skips reading a wrong file whole.
   if (!/"(genkan|tobira)"/.test(await file.slice(0, 200).text())) return no("That file isn't a Genkan settings file.");
   let s, walls;
-  try { const j = JSON.parse(await file.text()); s = (j.genkan || j.tobira) && j.settings; walls = j.walls; } catch {}
+  try { const j = JSON.parse(await file.text()); s = (j.genkan || j.tobira) && j.settings; walls = j.walls; } catch { return no("Couldn't read that file. It might be damaged, or too big for the browser."); }
   if (!s || typeof s !== "object" || Array.isArray(s) || Object.values(s).some((v) => typeof v !== "string")) return no("That file isn't a Genkan settings file.");
   s = Object.fromEntries(Object.entries(s).filter(([k]) => SETTINGS.includes(k)));
   if (!(Array.isArray(walls) && walls.every((w) => typeof w === "string" && w.startsWith("data:image/")))) walls = [];
@@ -441,8 +485,7 @@ loadBackup.addEventListener("change", async () => {
     const hosts = [...new Set(fresh)];
     if (hosts.length) bm = ` It adds ${hosts.length} bookmark${hosts.length === 1 ? "" : "s"}: ${hosts.slice(0, 4).join(", ")}${hosts.length > 4 ? ` and ${hosts.length - 4} more` : ""}.`;
   } catch {}
-  M.sure = { text: `Load this file? It changes ${n} setting${n === 1 ? "" : "s"}${walls.length ? ", plus any pictures in it you don't have yet" : ""}.${to}${bm} Your current settings save to your downloads first.`, yes: "Yes, load it", go: async () => {
-    await saveBackup();
+  M.sure = { text: `Load this file? It changes ${n} setting${n === 1 ? "" : "s"}${walls.length ? ", plus any pictures in it you don't have yet" : ""}.${to}${bm} Your current settings save to your downloads first.`, yes: "Yes, load it", go: () => copyFirst(async () => {
     // Pictures: add any this browser doesn't have yet. Each one is saved as soon as it's in, so one that fails part way doesn't lose the ones before it.
     if (walls.length) {
       const have = new Set(await Promise.all(stored("addedWalls", []).map((id) => idb("readonly", (st) => st.get(id)).then((b) => b?.type.startsWith("image/") && asDataUrl(b)).catch(() => null))));
@@ -459,14 +502,14 @@ loadBackup.addEventListener("change", async () => {
       Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v));
       SETTINGS.forEach((k) => save.after?.(k)); // sync sends the file's settings, not the old ones
       const old = Object.fromEntries(before);
-      SETTINGS.forEach((k) => (old[k] ?? null) !== localStorage.getItem(k) && save.undo?.(k, old[k] ?? null));
+      SETTINGS.forEach((k) => (old[k] ?? null) !== localStorage.getItem(k) && save.undo?.(k, old[k] ?? null, localStorage.getItem(k)));
     } catch {
       localStorage.clear();
-      before.forEach(([k, v]) => save(k, v)); // these fitted before, so they fit again
+      before.forEach(([k, v]) => localStorage.setItem(k, v)); // these fitted before, so they fit again. Not through save(): nothing changed, so there's nothing to undo
       return no("Couldn't load that file, the browser is out of room. Nothing changed.");
     }
     setTimeout(() => location.reload(), 300);
-  } };
+  }) };
   render('[data-sure="no"]');
 });
 
@@ -491,8 +534,7 @@ async function importTop() {
   else {
     const r = mergeSites(CONFIG.bookmarks, sites);
     CONFIG.bookmarks = r.list;
-    saveBookmarks();
-    if (r.added) brandIcons(CONFIG.bookmarks.slice(-r.added)); // slice(-0) would be the whole list
+    saveBookmarks(); // no logo search here: that would send the names of your top sites to Iconify. Chrome has their icons already
     Object.assign(M, { bmMsg: importMsg(r.added, r.skipped), bmBad: false });
   }
   render('[data-import="1"]');
@@ -515,16 +557,23 @@ function autoFill(f, url) {
   if (url) peek.src = autoIcon(url);
 }
 const BAD_LINK = "That doesn't look like a link. Try something like wikipedia.org";
-function editBm(k, v) {
+function editBm(k, v, done) {
   const b = CONFIG.bookmarks[M.bm], line = menu.querySelector(".bmline");
   if (k === "name") b.name = v || host(b.url);
   else {
-    const url = toUrl(v);
+    const url = toUrl(v), was = b.url, others = CONFIG.bookmarks.filter((x) => x !== b).map((x) => x.url);
     line.textContent = url ? "" : BAD_LINK;
     line.classList.toggle("bad", !url);
-    if (!url) return;
-    if (ICONS[b.url]) { ICONS[url] = ICONS[b.url]; delete ICONS[b.url]; save("icons", JSON.stringify(ICONS)); }
+    if (!url || !done || url === was) return; // saved once you're done, not at every half-typed address on the way
+    // Icons are kept by address, so take yours along without touching another bookmark's.
+    if (ICONS[was]) {
+      ICONS[url] ??= ICONS[was];
+      if (!others.includes(was)) delete ICONS[was];
+      save("icons", JSON.stringify(ICONS));
+    }
     b.url = url;
+    if (hostOf(url) !== hostOf(was)) { delete b.icon; brandIcons([b]); } // a new site gets its own logo
+    setTimeout(showFound, 250); // after the click that ended the typing has landed
   }
   saveBookmarks();
   const row = menu.querySelector(`[data-bm="${M.bm}"]`);
@@ -565,7 +614,7 @@ function setWord(k, v) {
   document.title = CONFIG.title;
   $("#message").textContent = CONFIG.message;
   menu.querySelectorAll(".fontrow span").forEach((s) => (s.textContent = sample()));
-  q.placeholder = mode === "web" ? CONFIG.searchPlaceholder : CONFIG.bookmarkPlaceholder;
+  q.placeholder = CONFIG.searchPlaceholder;
 }
 menu.addEventListener("input", (e) => {
   const k = e.target.dataset.k, v = e.target.value.trim();
@@ -576,7 +625,7 @@ menu.addEventListener("input", (e) => {
   if (e.target.name === "bname") return void (e.target.dataset.own = v ? "1" : "");
   if (!k) return;
   if (k !== "searchUrl") return setWord(k, v);
-  const bad = v && !/^https?:\/\/\S+$/.test(v), line = e.target.closest("section").querySelector(".msgline");
+  const bad = v && !toUrl(v), line = e.target.closest("section").querySelector(".msgline");
   line.textContent = bad ? "That needs to be a link starting with https://" : "";
   line.classList.toggle("bad", !!bad);
   if (bad) return;
@@ -587,6 +636,7 @@ menu.addEventListener("input", (e) => {
     b.setAttribute("aria-pressed", now);
   });
 });
+menu.addEventListener("change", (e) => e.target.dataset.bk === "url" && editBm("url", e.target.value.trim(), true));
 function setLevel(r) {
   levels[r.dataset.lv] = +r.value;
   r.nextElementSibling.textContent = r.value + "%";
@@ -642,10 +692,9 @@ pick.addEventListener("change", async () => {
     const e = await addOne(f);
     if (e) err = e; else ok++;
   }
-  if (ok) save("wallIndex", WALLS.length);
+  if (ok) wallOn(WALLS.length - 1);
   say(err ? (ok ? `Added ${ok}, but ${files.length - ok} didn't work. ${err}` : err) : ok > 1 ? `Added ${ok}. They're saved in this browser, so they'll be here next time.` : "Added. It's saved in this browser, so it'll be here next time.", !!err);
   render('[data-add="1"]');
-  menu.querySelector(".strip").scrollLeft = 1e6;
 });
 
 // Your own tab icon: shrunk to 64px on a canvas, so a big photo doesn't fill up the browser's storage.
@@ -674,6 +723,13 @@ pickFav.addEventListener("change", async () => {
   render('[data-fav="pick"]');
 });
 
+// Takes out a font you added. If it was one of Genkan's in another weight, that one comes back.
+function removeFont(name) {
+  save("fonts", JSON.stringify(stored("fonts", []).filter((x) => typeof x === "string" && loadFont(x).name !== name)));
+  const i = FONTS.findIndex((f) => f.name === name), ours = CONFIG.fonts.find((f) => loadFont(f).name === name);
+  ours ? (FONTS[i] = loadFont(ours)) : FONTS.splice(i, 1);
+  if (setFont.now === name) setFont(ours ? name : FONTS[0]?.name);
+}
 // A font counts as found when text in it measures differently from the fallback fonts.
 function fontFound(name) {
   const g = document.createElement("canvas").getContext("2d"), t = CONFIG.message + " Aa Bb 0123";
@@ -724,7 +780,7 @@ menu.addEventListener("submit", async (e) => {
     setFont(f.name);
     M.fontQ = "";
   }
-  M.fontMsg = `${f.name} is in. Press f on the page to flick through fonts.`; M.fontBad = false;
+  M.fontMsg = `${f.name} is in. Press Shift F on the page to flick through fonts.`; M.fontBad = false;
   render(`[data-font="${FONTS.findIndex((x) => x.name === f.name)}"]`);
 });
 
@@ -738,7 +794,8 @@ document.addEventListener("visibilitychange", () => stale && document.hidden && 
 
 // --- Undo (Ctrl+Z, or Cmd+Z on a Mac): puts the settings back as they were, then reloads so the page matches. ---
 const undos = undoHistory([...SETTINGS, "addedWalls", "wallIndex"], (() => { try { return JSON.parse(sessionStorage.undo || "[]"); } catch { return []; } })());
-save.undo = (k, was) => body.classList.contains("menu") && undos.remember(k, was);
+const recordUndo = (k, was, now) => body.classList.contains("menu") && undos.remember(k, was, now, { tab: M.tab, wall: wallNow });
+save.undo = recordUndo;
 addEventListener("pagehide", () => {
   // Out of room: the oldest steps go first.
   for (let s = undos.steps.slice(); ; s.shift()) try { return void (sessionStorage.undo = JSON.stringify(s)); } catch { if (!s.length) return; }
@@ -747,22 +804,40 @@ addEventListener("pagehide", () => {
 let typedIn;
 for (const t of ["click", "submit", "drop", "change"]) menu.addEventListener(t, () => { typedIn = null; if (t !== "change") undos.next(); }, true);
 menu.addEventListener("input", (e) => { if (e.target !== typedIn) undos.next(); typedIn = e.target; }, true);
-function undo() {
-  const step = undos.pop();
+const UNDID = { tint: "colour", change: "new picture", night: "after dark", load: "opening", motion: "layers", levels: "strength", layout: "layout", locale: "clock", hours: "clock", dateStyle: "clock",
+  words: "words", favicon: "tab icon", font: "font", fonts: "fonts", suggest: "suggestions", icons: "icon", bookmarks: "bookmarks", bmColour: "icon look", bmNames: "icon names", bmSize: "icon size",
+  hiddenWalls: "pictures", addedWalls: "pictures", wallIndex: "picture" };
+async function undo() {
+  const step = !undo.busy && undos.pop();
   if (!step) return;
+  const all = Object.keys(step.was), ks = undoable(step, (k) => localStorage.getItem(k)), pictured = "wallIndex" in step.was;
+  // The picture on screen isn't checked: every new tab moves it on.
+  const real = all.filter((k) => k !== "wallIndex"), back = ks.filter((k) => k !== "wallIndex");
+  if (real.length && !back.length) return note("That's been changed somewhere else since, so it stays as it is.");
+  undo.busy = true; // the page is about to reload: a second Ctrl+Z before then would undo twice
   save.undo = null;
-  const added = stored("addedWalls", []), next = step.was.wallIndex ?? localStorage.wallIndex;
-  Object.entries(step.was).forEach(([k, v]) => save(k, v));
-  const now = stored("addedWalls", []);
+  const added = stored("addedWalls", []);
+  back.forEach((k) => save(k, step.was[k]));
+  let now = stored("addedWalls", []), said = back.length > 4 ? "everything from that change" : UNDID[back[0] || "wallIndex"];
+  if (back[0] === "words" && step.tab === "Search") said = "search";
+  if (back.includes("addedWalls")) {
+    // A picture removed over a day ago has been cleared out, so leave it off rather than show a blank one.
+    const have = await idb("readonly", (s) => s.getAllKeys()).catch(() => null);
+    if (have && now.some((id) => !have.includes(id))) {
+      save("addedWalls", JSON.stringify((now = now.filter((id) => have.includes(id)))));
+      said = "what it could. That picture was cleared out after a day";
+    }
+  }
   trashWalls(added.filter((id) => !now.includes(id))); // an undone "add" gets cleared out like a removal
-  // A reload shows the picture wallIndex points at and moves it on, so step back one to stay on the same picture.
-  if (next) save("wallIndex", Math.max(0, next - 1));
-  sessionStorage.reopen = M.tab;
+  wallStay(pictured && back.length === real.length ? step.wall : wallNow);
+  sessionStorage.reopen = step.tab || M.tab; // back to the tab it happened on, so you see it
+  sessionStorage.undone = `Undid ${said}.`;
   location.reload();
 }
 
 document.addEventListener("keydown", (e) => {
   // In a text box, Ctrl+Z stays the box's own undo.
+  if (e.defaultPrevented) return; // the comma in "2,000" went to the search box
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" && body.classList.contains("menu")
     && !e.target.closest?.("textarea,input:not([type=range])")) { e.preventDefault(); if (!e.repeat) undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -771,7 +846,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "," && !e.target.closest?.("input,textarea,[contenteditable]")) { e.preventDefault(); toggle(); }
 });
 
-$("#gear").addEventListener("click", () => toggle(true));
+$("#gear").addEventListener("click", (e) => { toggle.fromGear = !e.detail; toggle(true); }); // detail 0: pressed with the keyboard
 // Hide icon choices that fail to load. (An onerror="" attribute is blocked in the extension, so listen here.)
 menu.addEventListener("error", (e) => e.target.closest?.(".icongrid button")?.setAttribute("hidden", ""), true);
 
@@ -790,4 +865,6 @@ if (sessionStorage.reopen) {
   [stage, menu].forEach((el) => (el.style.transition = "none"));
   toggle(true);
   requestAnimationFrame(() => requestAnimationFrame(() => [stage, menu].forEach((el) => (el.style.transition = ""))));
+  if (sessionStorage.undone) note(sessionStorage.undone);
+  delete sessionStorage.undone;
 }

@@ -10,7 +10,7 @@ const stored = (k, d) => {
   catch { return d; }
 };
 // Words and Search tabs: title, message, hints, search engine. Only known keys, only text, and the search address must be a web one.
-const WORDS = ["title", "message", "searchPlaceholder", "bookmarkPlaceholder", "searchUrl"];
+const WORDS = ["title", "message", "searchPlaceholder", "searchUrl"];
 Object.entries(stored("words", {})).forEach(([k, v]) => {
   if (WORDS.includes(k) && typeof v === "string" && (k !== "searchUrl" || /^https?:\/\//i.test(v))) CONFIG[k] = v;
 });
@@ -19,13 +19,14 @@ $("#message").textContent = CONFIG.message;
 // Saves a setting (null removes it). When the browser's storage is full the change still shows,
 // it just isn't kept, and the settings menu says so (save.full).
 // save.off: the ?welcome test shows picks live but keeps nothing. save.after: told when a key really changed (sync).
-// save.undo: told the old value, so the settings menu can put it back (Ctrl+Z).
+// save.undo: told the old and new values, so the settings menu can put the old one back (Ctrl+Z).
 function save(k, v) {
   if (save.off) return;
   const was = localStorage.getItem(k);
   try { v == null ? localStorage.removeItem(k) : (localStorage[k] = v); }
   catch { return void (save.full = "Couldn't save that. The browser's storage is full."); }
-  if (localStorage.getItem(k) !== was) save.after?.(k), save.undo?.(k, was);
+  const now = localStorage.getItem(k);
+  if (now !== was) save.after?.(k), save.undo?.(k, was, now);
 }
 // Fonts: a file in /fonts, or a Google Font. Each Google Font gets its own link, so a name Google
 // doesn't know only fails by itself, and then the font installed on this PC with that name is used instead.
@@ -119,10 +120,15 @@ const WALLS = [
   ...DEFAULT_WALLS.filter((w) => !stored("hiddenWalls", []).includes(w.file)),
   ...stored("addedWalls", []).map((id) => ({ id })),
 ];
-if (!WALLS.length) WALLS.push(...DEFAULT_WALLS); // hidden on another computer, and no pictures of your own here
-const every = localStorage.change || CONFIG.wallpaperChange, hours = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 36e5);
-const n = (every === "hour" ? hours : every === "day" ? Math.floor(hours / 24) : Math.abs(Math.floor(+localStorage.wallIndex)) || 0) % WALLS.length; // abs: a bad synced value can't go negative
-save("wallIndex", n + 1);
+let borrowed = !WALLS.length; // all hidden on another computer, and no pictures of your own here: show them anyway
+if (borrowed) WALLS.push(...DEFAULT_WALLS);
+const every = () => localStorage.change || CONFIG.wallpaperChange; // tab | hour | day | keep
+// Picture i is the one on now (see nextWall in firstrun.js).
+function wallOn(i) { save("wallIndex", i + 1); save("wallSlot", slotOf(every()) || null); }
+// Picture i shows again on the next load of this page, whatever the setting.
+function wallStay(i) { wallOn(i); if (every() !== "keep" && !slotOf(every())) save("wallIndex", i); }
+const n = nextWall(every(), localStorage.wallIndex, localStorage.wallSlot, slotOf(every()), WALLS.length);
+wallOn(n);
 
 // Tint: one colour grade for every wallpaper. Five colour stops from dark to light,
 // baked into the pictures with a canvas once, so the moving layers stay cheap.
@@ -231,8 +237,13 @@ function syncVid() {
 }
 document.addEventListener("visibilitychange", syncVid);
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", syncVid);
-// A saved video that won't play any more falls back to the first picture, not a black page.
-vid.addEventListener("error", () => { if (WALLS[wallNow]?.video && vid.hasAttribute("src")) showWall(0); });
+// A picture whose file is missing, or a video that won't play any more, gives way to one that works, not a black page.
+function nextGood() {
+  WALLS[wallNow].gone = true;
+  if (WALLS.every((w) => w.gone)) WALLS.push(...DEFAULT_WALLS);
+  return showWall(WALLS.findIndex((w) => !w.gone));
+}
+vid.addEventListener("error", () => { if (WALLS[wallNow]?.video && vid.hasAttribute("src")) nextGood(); });
 // The tint can't be baked into a moving picture, so a video gets it live: an SVG filter turns each pixel to
 // its brightness, then looks that up in the same colour table the pictures are baked with.
 function vidTint() {
@@ -253,7 +264,7 @@ async function showWall(i = wallNow) {
   if (!w) return;
   wallNow = i;
   // A video goes straight on, with no picture under it, so a new tab doesn't wait for a still frame.
-  if (!(await srcOf(w))) return i ? showWall(0) : undefined;
+  if (!(await srcOf(w))) return id === showing ? nextGood() : undefined;
   const pic = !w.video && w.src;
   // Glow and twinkle pictures only load when those layers are on.
   const want = (m, x) => w.base && motion.includes(m) && `${w.base}${x}.jpg`;
@@ -310,7 +321,7 @@ async function addWall(file, w = { src: URL.createObjectURL(file), video: file.t
 }
 async function removeWall(i) {
   const w = WALLS[i];
-  if (w.file) save("hiddenWalls", JSON.stringify([...stored("hiddenWalls", []), w.file]));
+  if (w.file) { save("hiddenWalls", JSON.stringify([...(borrowed ? [] : stored("hiddenWalls", [])), w.file])); borrowed = false; }
   else {
     trashWalls([w.id]);
     save("addedWalls", JSON.stringify(stored("addedWalls", []).filter((id) => id !== w.id)));
@@ -318,7 +329,7 @@ async function removeWall(i) {
   WALLS.splice(i, 1);
   if (w.src) URL.revokeObjectURL(w.src);
   const next = Math.min(i, WALLS.length - 1);
-  save("wallIndex", next + 1);
+  wallOn(next);
   return showWall(next);
 }
 // A removed picture stays in this browser for a day, so Ctrl+Z can bring it back. A later load clears it out.
@@ -341,7 +352,7 @@ function restoreWalls() {
   const back = DEFAULT_WALLS.filter((d) => !WALLS.some((w) => w.file === d.file));
   WALLS.unshift(...back);
   save("hiddenWalls", null);
-  save("wallIndex", wallNow + back.length + 1);
+  wallOn(wallNow + back.length);
   return showWall(wallNow + back.length); // the picture on screen stays put, the indexes just shifted
 }
 showWall();
@@ -485,10 +496,10 @@ const clockLang = () => { try { return Intl.DateTimeFormat.supportedLocalesOf(lo
 const tick = () => {
   const d = new Date(), lang = clockLang();
   $("#clock").lang = lang || "";
-  // Hours: the language's own habit unless 12 or 24 is picked. Any am/pm sits small beside the numbers.
-  const hrs = localStorage.hours, t = { hour: hrs === "12" ? "numeric" : "2-digit", minute: "2-digit", ...(hrs === "24" && { hourCycle: "h23" }), ...(hrs === "12" && { hour12: true }) };
+  // Hours: the language's own habit unless 12 or 24 is picked. Any am/pm, and the gap before it, sits small beside the numbers.
+  const t = { 24: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, 12: { hour: "numeric", minute: "2-digit", hour12: true } }[localStorage.hours] || { timeStyle: "short" };
   $("#clock b").replaceChildren(...new Intl.DateTimeFormat(lang, t).formatToParts(d)
-    .map((p) => (p.type === "dayPeriod" ? Object.assign(document.createElement("span"), { className: "ap", textContent: p.value }) : p.value)));
+    .map((p) => (p.type === "dayPeriod" || !p.value.trim() ? Object.assign(document.createElement("span"), { className: "ap", textContent: p.value }) : p.value)));
   const date = $("#clock small"), short = localStorage.dateStyle === "short";
   date.hidden = localStorage.dateStyle === "off";
   date.textContent = d.toLocaleDateString(lang, { month: short ? "short" : "long", day: "numeric", weekday: short ? "short" : "long" });
@@ -531,13 +542,15 @@ setLoad(localStorage.load || CONFIG.load);
 
 // --- Bookmarks ---
 // Icons picked in the menu are saved per bookmark URL; then the config's icon; then the site's own favicon.
-// Only a picture saved in the page (data:image/) or an https link can be an icon, so a restore file or sync can't point one at anything else.
-const iconOk = (u) => typeof u === "string" && /^(data:image\/|https:\/\/)/i.test(u);
+// Only a picture saved in the page (data:image/), an https link or Chrome's own copy of a site's icon can be one,
+// so a restore file or sync can't point an icon at anything else.
+const SAVED_ICONS = globalThis.chrome?.runtime?.id ? chrome.runtime.getURL("/_favicon/") : "";
+const iconOk = (u) => typeof u === "string" && (/^(data:image\/|https:\/\/)/i.test(u) || (!!SAVED_ICONS && u.startsWith(SAVED_ICONS)));
 const ICONS = Object.fromEntries(Object.entries(stored("icons", {})).filter(([, u]) => iconOk(u)));
 // In the extension the icon comes from Chrome's own favicon store, so no request leaves the PC.
 // (A site never visited shows Chrome's globe until you visit it once.) The local preview asks Google instead.
-const autoIcon = (url) => globalThis.chrome?.runtime?.id
-  ? chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(url)}&size=64`)
+const autoIcon = (url) => SAVED_ICONS
+  ? `${SAVED_ICONS}?pageUrl=${encodeURIComponent(url)}&size=64`
   : `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`;
 const pic = (b) => ICONS[b.url] || b.icon || autoIcon(b.url);
 // The list edited in the menu is saved in this browser and replaces the one in config.js.
@@ -594,77 +607,79 @@ function drawTiles() {
 drawTiles();
 
 // --- Search ---
-let mode = "web"; // or "bookmarks"
-let items = [], active = -1, asking;
+// One box for the web and your bookmarks: bookmarks that match come first in the list.
+let items = [], active = -1, asking, web = [];
+q.placeholder = CONFIG.searchPlaceholder;
 
-function setMode(m) {
-  mode = m;
-  q.placeholder = m === "web" ? CONFIG.searchPlaceholder : CONFIG.bookmarkPlaceholder;
-  q.value = "";
-  update();
-}
-
-// A link: http(s)://…, localhost or an IP address, or a name with a real ending like .com (so "3.5" is a search).
-// A bare file name like node.js or setup.exe is a search too.
-const LOCAL = /^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/\S*)?$/i;
+// A link: http(s)://…, localhost, a .local name or an IP address, or a name with a real ending like .com (so "3.5" is a search).
+// A bare file name like node.js or setup.exe is a search too, and so is an email address.
+const LOCAL = /^(localhost|[^\s./?#@:]+\.local|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]\S*)?$/i;
 const isUrl = (s) => /^https?:\/\/\S+$/i.test(s) || LOCAL.test(s)
-  || (/^[^\s./]+(\.[^\s./]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(s) && !/^[^/]+\.(js|jsx|ts|tsx|py|md|json|txt|exe|css|cpp|csv|log|html?|php|rb|java|xml|ya?ml|toml|pdf|png|jpe?g|gif|svg|mp3|mp4|ini|bat|dll|docx|xlsx)$/i.test(s));
+  || (/^[^\s./?#@:]+(\.[^\s./?#@:]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(s) && !/^[^/?#]+\.(js|jsx|ts|tsx|py|md|json|txt|exe|css|cpp|csv|log|html?|php|rb|java|xml|ya?ml|toml|pdf|png|jpe?g|gif|svg|mp3|mp4|ini|bat|dll|docx|xlsx)$/i.test(s));
 const toHref = (s) => (/^https?:\/\//i.test(s) ? s : (LOCAL.test(s) ? "http://" : "https://") + s); // local servers rarely have https
 const go = (url) => { if (/^https?:\/\//i.test(url)) location.href = url; }; // only web links: a saved file could hold a javascript: one
 
 function submit(text) {
   text = text.trim();
   if (!text) return;
-  if (mode === "bookmarks") {
-    const hit = matches(text)[0];
-    return hit && go(hit.url);
-  }
   if (isUrl(text)) return go(toHref(text));
-  go(CONFIG.searchUrl + encodeURIComponent(text));
+  // The words go where %s is (how Chrome writes these links), else on the end.
+  const url = CONFIG.searchUrl, words = encodeURIComponent(text);
+  go(url.includes("%s") ? url.replaceAll("%s", () => words) : url + words);
 }
 
-const matches = (t) => shown.filter((b) => (b.name + b.url).toLowerCase().includes(t.toLowerCase()));
+// Bookmarks where a word in the name, or the address, starts with what's typed. From three letters on, anywhere in the name.
+const matches = (t) => {
+  t = t.toLowerCase();
+  return shown.filter((b) => { const n = b.name.toLowerCase(); return ` ${n}`.includes(` ${t}`) || hostOf(b.url).startsWith(t) || (t.length > 2 && n.includes(t)); });
+};
 
 function show(list) {
   items = list.slice(0, 8);
   active = -1;
   suggest.replaceChildren(...items.map((it, i) => {
-    const li = Object.assign(document.createElement("li"), { id: "sg" + i, textContent: it.label });
+    const li = Object.assign(document.createElement("li"), { id: "sg" + i });
+    if (it.bm) li.append(Object.assign(document.createElement("img"), { alt: "", src: look(it.bm), className: inColour(it.bm) ? "" : "mono" }));
+    li.append(it.label);
     li.setAttribute("role", "option");
-    li.onmousedown = (e) => { e.preventDefault(); it.url ? go(it.url) : submit(it.label); };
+    li.onmousedown = (e) => { e.preventDefault(); if (!e.button) pickItem(it); }; // left click only
     return li;
   }));
   listOpen(items.length && document.activeElement === q); // a late answer doesn't pop up under a box you've left
   q.removeAttribute("aria-activedescendant");
 }
+const pickItem = (it) => (it.bm ? go(it.bm.url) : submit(it.label));
 const listOpen = (on) => { suggest.hidden = !on; q.setAttribute("aria-expanded", !!on); };
 
-async function update() {
-  const t = q.value.trim();
+// Suggestions come from Google, so with another search engine they stay off until you turn them on.
+const suggestOn = () => (localStorage.suggest || (/^https:\/\/www\.google\./.test(CONFIG.searchUrl) ? "on" : "off")) === "on";
+
+function update() {
+  const t = q.value.trim(), ask = t && !isUrl(t) && suggestOn();
   clear.hidden = !q.value;
-  if (mode === "bookmarks") {
-    const hits = matches(t);
-    tiles.forEach((a, i) => a.classList.toggle("dim", !!t && !hits.includes(shown[i])));
-    return show(t ? hits.map((b) => ({ label: b.name, url: b.url })) : []);
-  }
-  tiles.forEach((a) => a.classList.remove("dim"));
   // One request once you pause typing, and a newer one cancels the last.
   clearTimeout(update.wait);
   asking?.abort();
-  if (!t || isUrl(t)) return show([]);
+  if (!ask) web = [];
+  const mine = t ? matches(t).slice(0, 3).map((b) => ({ label: b.name, bm: b })) : [];
+  show([...mine, ...web]); // the last suggestions stay up until the new ones land, so the list doesn't flicker
+  if (!ask) return;
   update.wait = setTimeout(async () => {
     asking = new AbortController();
     try {
       const r = await fetch(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(t)}`, { signal: asking.signal });
       const [, list] = await r.json();
-      if (q.value.trim() === t) show(list.map((label) => ({ label })));
+      if (q.value.trim() !== t) return;
+      web = list.map((label) => ({ label }));
+      if (active < 0) show([...mine, ...web]); // don't pull the list out from under a pick
     } catch { /* offline, blocked or cancelled: no suggestions */ }
   }, 150);
 }
 
 function move(d) {
-  if (!items.length) return;
-  active = (active + d + items.length + 1) % (items.length + 1) - 1; // -1 = back to what you typed
+  const n = items.length + 1; // the extra stop is what you typed
+  if (n === 1) return;
+  active = (active + 1 + d + n) % n - 1; // -1 = back to what you typed
   [...suggest.children].forEach((li, i) => { li.classList.toggle("on", i === active); li.setAttribute("aria-selected", i === active); });
   active < 0 ? q.removeAttribute("aria-activedescendant") : q.setAttribute("aria-activedescendant", "sg" + active);
 }
@@ -676,39 +691,39 @@ q.addEventListener("keydown", (e) => {
   if (e.isComposing || e.keyCode === 229) return; // still picking kanji in the IME: Enter confirms the word, it doesn't search
   if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-  else if (e.key === "Enter") {
-    const it = items[active];
-    it ? (it.url ? go(it.url) : submit(it.label)) : submit(q.value);
-  } else if (e.key === "Escape") {
-    mode === "bookmarks" ? setMode("web") : (q.value = "", update());
-    q.blur();
-  }
+  else if (e.key === "Enter") items[active] ? pickItem(items[active]) : submit(q.value);
+  else if (e.key === "Escape") { q.value = ""; update(); q.blur(); }
 });
-clear.onclick = () => { q.value = ""; update(); q.focus(); };
+clear.onclick = () => startSearch("");
+function startSearch(text) { q.value = text; q.focus(); update(); }
 
 // Horizon's clock sits above the bottom bar, so it moves up when lots of bookmarks wrap onto a second row.
 new ResizeObserver(([e]) => body.style.setProperty("--more-h", e.target.offsetHeight + "px")).observe(document.getElementById("more"));
 
 // --- Hotkeys (only when not typing, and not while the settings menu is open) ---
-// Layout and font need Shift, so someone who just starts typing a word doesn't flip the page about.
-// Any other letter starts a search, and the letter lands in the box.
+// Any key that isn't a shortcut starts a search, and it lands in the box.
+// 1-9, Shift L and Shift F wait a moment first, in case they start a word: "2026 holidays" and "London" are searches.
+// Shift L or Shift F again straight away flicks on to the next one.
+let held;
+function hold(key, run, flick) {
+  held = { key, run, flick, t: setTimeout(() => { held = null; if (!body.classList.contains("menu")) run(); }, 350) };
+}
 document.addEventListener("keydown", (e) => {
-  // The gear lets keys through (it's focused after the menu closes), but Enter still opens it.
-  if (e.repeat || (e.target.id !== "gear" && e.target.closest?.("input,textarea,select,button,[contenteditable]")) || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase(); // so Caps Lock doesn't change what a key does
-  if (e.key === " ") { e.preventDefault(); setMode("web"); q.focus(); }
-  else if (k === "b" && !e.shiftKey) { e.preventDefault(); setMode("bookmarks"); q.focus(); }
-  else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) go(shown[e.key - 1].url);
-  else if (k === "l" && e.shiftKey) { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }
-  else if (k === "f" && e.shiftKey && FONTS.length) setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name);
-  else if (k === "x" && !e.shiftKey) {
-    // Two presses within a second, so a stray x doesn't lose the tab.
-    if (Date.now() - lastX > 1000) return (lastX = Date.now());
-    globalThis.chrome?.tabs ? chrome.tabs.getCurrent((t) => chrome.tabs.remove(t.id)) : window.close();
-  } else if (e.key.length === 1 && e.key !== ",") { setMode("web"); q.focus(); }
+  if (e.repeat || e.key.length > 1 || body.classList.contains("menu") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.id === "gear" ? e.key === " " : e.target.closest?.("input,textarea,select,button,[contenteditable]")) return;
+  const h = held, k = e.key.toLowerCase(); // so Caps Lock doesn't change what a key does
+  held = null;
+  if (h) {
+    clearTimeout(h.t);
+    if (!h.flick || h.key !== e.key) { e.preventDefault(); return startSearch(h.key + e.key); }
+    h.run();
+  }
+  if (e.key === " ") { e.preventDefault(); startSearch(""); }
+  else if (/^[1-9]$/.test(e.key) && shown[e.key - 1]) { const { url } = shown[e.key - 1]; hold(e.key, () => go(url)); }
+  else if (k === "l" && e.shiftKey) hold(e.key, () => { const l = LAYOUTS[(LAYOUTS.indexOf(body.dataset.layout) + 1) % LAYOUTS.length]; save("layout", l); setLayout(l); }, true);
+  else if (k === "f" && e.shiftKey && FONTS.length) hold(e.key, () => setFont(FONTS[(FONTS.findIndex((f) => f.name === setFont.now) + 1) % FONTS.length].name), true);
+  else if (e.key !== ",") startSearch(""); // the letter itself lands next
 });
-let lastX = 0;
 
-setMode("web");
 // Night and other states are set during start-up; they snap in rather than fading on every new tab.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("boot")));

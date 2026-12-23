@@ -47,6 +47,14 @@ function plan(local, remote, pending, seen = true, broken = []) {
   return { send, take };
 }
 
+// A computer joining sync with bookmarks of its own: keep both lists, the synced ones first. Returns null when there's nothing to add.
+function bothLists(theirs, ours) {
+  try {
+    const list = JSON.parse(theirs), have = new Set(list.map((b) => b.url)), extra = JSON.parse(ours).filter((b) => b && !have.has(b.url));
+    return extra.length ? JSON.stringify([...list, ...extra]) : null;
+  } catch { return null; }
+}
+
 const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage?.sync ? Promise.resolve(false) : (() => {
   const area = chrome.storage.sync;
   const pending = () => { try { const v = JSON.parse(localStorage.syncPending); return Array.isArray(v) ? v : []; } catch { return []; } };
@@ -113,10 +121,12 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
     const { vals, broken } = join(all);
     const local = Object.fromEntries(SYNCED.map((k) => [k, localStorage.getItem(k)]));
     const { send, take } = plan(local, vals, pending(), !!localStorage.syncSeen, broken);
+    const both = !localStorage.syncSeen && take.bookmarks != null && local.bookmarks != null && bothLists(take.bookmarks, local.bookmarks);
+    if (both) { take.bookmarks = both; send.push("bookmarks"); }
     write("syncSeen", "1");
+    const took = Object.entries(take).filter(([k, v]) => write(k, v)).length;
     send.forEach(later);
     if (send.length) flush();
-    const took = Object.entries(take).filter(([k, v]) => write(k, v)).length;
     if (!took || sessionStorage.syncReload) return void sessionStorage.removeItem("syncReload"); // never reload twice in a row
     sessionStorage.syncReload = "1";
     location.reload();
@@ -124,4 +134,4 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
   }).catch(() => false);
 })();
 
-if (typeof module !== "undefined") module.exports = { SYNCED, plan, split, join };
+if (typeof module !== "undefined") module.exports = { SYNCED, plan, split, join, bothLists };

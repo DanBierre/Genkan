@@ -1,6 +1,6 @@
 // Your starting settings. Edit, save, then open a new tab to see the change.
 // The settings menu (press , on the page) saves its picks in this browser, and those win over this file.
-// "Reset to config.js" at the bottom of the menu goes back to what's here.
+// "Reset all" in the menu, under More, goes back to what's here.
 const CONFIG = {
   title: "New Tab",
   message: "What are you up to today?",
@@ -15,7 +15,7 @@ const CONFIG = {
   ],
 
   wallpapers: ["2.jpg", "1.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg"], // files in /wallpapers, shown in order
-  wallpaperChange: "tab", // tab | hour | day: when the next wallpaper shows
+  wallpaperChange: "tab", // tab | hour | day | keep: when the next wallpaper shows
 
   // None | Amber | Moon | Sakura | Matcha | Dusk | Ink: one colour grade for every wallpaper.
   tint: "None",
@@ -23,21 +23,19 @@ const CONFIG = {
   // mono | colour: how bookmark icons show on the page.
   bmColour: "colour",
 
-
-  // Keys (when not typing): , settings, Space search, b search bookmarks, 1-9 open that bookmark, Shift L next layout, Shift F next font, x x close tab.
+  // Keys (when not typing): , settings, Space or any letter search, 1-9 open that bookmark, Shift L next layout, Shift F next font.
 
   // wake | corner | rail | horizon. Press Shift L on the page to cycle; that choice sticks until you press it again.
   layout: "corner",
   // Any of: drift glow twinkle haze dust parallax film grain meteors fly shadow. Remove one to turn it off.
   // "film" runs everything at 30fps, "fly" is fireflies, "shadow" is cloud shadows.
-  // The light ones are on by default. glow twinkle haze dust grain shadow are heavy on slow PCs, so they're opt-in.
-  motion: ["drift", "parallax", "film", "meteors", "fly"],
+  // This is the Calm preset. The rest are heavier on slow PCs, so they're opt-in.
+  motion: ["drift", "parallax", "meteors", "fly"],
   // gentle | haze | dream | dawn | breath | iris | develop | stars | none: how the picture comes up when a tab opens. "haze" is Soft focus, "iris" is Moonrise, "stars" is Starlight.
   load: "gentle",
 
   searchPlaceholder: "Search",
-  bookmarkPlaceholder: "Search bookmarks",
-  searchUrl: "https://www.google.com/search?q=",
+  searchUrl: "https://www.google.com/search?q=", // the words go on the end, or where %s is
 
   // Sites shown as icons. Leave "icon" out and Genkan finds the site's own icon.
   bookmarks: [
