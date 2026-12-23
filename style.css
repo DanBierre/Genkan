@@ -158,7 +158,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 
 /* Icon-only rows show the name on hover. */
 .icons #bookmarks a:hover img, .icons #bookmarks a:focus-visible img { transform: translateY(-3px); }
-.icons #bookmarks span { position: absolute; top: calc(100% + .45rem); left: 50%; transform: translateX(-50%); font-size: .78rem; opacity: 0; transition: opacity .2s; }
+.icons #bookmarks span { position: absolute; top: calc(100% + .45rem); left: 50%; transform: translateX(-50%); font-size: .8rem; opacity: 0; transition: opacity .2s; }
 .icons #bookmarks a:hover span, .icons #bookmarks a:focus-visible span { opacity: 1; }
 
 /* Bookmark look, set in Settings → Bookmarks. */
@@ -167,7 +167,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 [data-bmsize=l] #bookmarks img { zoom: 1.3; }
 [data-bmsize=xl] #bookmarks img { zoom: 1.7; }
 [data-names=never] #bookmarks span { display: none; }
-[data-layout=corner] #bookmarks a, [data-layout=horizon] #bookmarks a { display: flex; flex-direction: column; align-items: center; gap: .45rem; font-size: .78rem; }
+[data-layout=corner] #bookmarks a, [data-layout=horizon] #bookmarks a { display: flex; flex-direction: column; align-items: center; gap: .45rem; font-size: .8rem; }
 [data-layout=rail].icons #bookmarks span { position: static; transform: none; }
 [data-layout=rail] #bookmarks span { max-width: 20rem; }
 [data-layout=rail].icons #bookmarks a:hover img { transform: none; }
@@ -268,7 +268,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
   transition: transform .08s, background .2s, box-shadow .2s, color .2s; }
 #menu :is(.tabs, .seg, .headbtns, .btns, .bmacts, .addfont, .addbm, .undo, .favrow) button:hover, #menu .x:hover, .welcome .wb:hover, #syncnote button:hover { color: var(--text); background: var(--plate-lit); }
 #menu :is(.tabs, .seg, .headbtns, .btns, .bmacts, .addfont, .addbm, .undo, .favrow) button:active, #menu .x:active, .welcome .wb:active, #syncnote button:active { transform: translateY(1px); background: var(--plate-down); }
-#menu :is(.seg, .headbtns) .on, .welcome .wb.on { color: var(--text); background: var(--plate-on); box-shadow: var(--picked); }
+#menu :is(.tabs, .seg, .headbtns) button.on, .welcome .wb.on { color: var(--text); background: var(--plate-on); box-shadow: var(--picked); }
 #menu button.danger, #menu button.danger:hover { color: var(--warn); }
 #menu button:disabled, .welcome .wb:disabled { opacity: .5; cursor: default; }
 #menu .btns { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -278,6 +278,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .seg > .soft { grid-column: 1 / -1; font-size: .8rem; }
 #menu .seg button { padding-inline: .2rem; letter-spacing: .03em; }
 #menu .seg + .seg { margin-top: .8rem; }
+#menu .bmlook .seg + .seg { grid-template-columns: repeat(var(--n), auto); } /* four words of different lengths: share the spare room, not the width */
 #menu .seg.packs { display: flex; flex-wrap: wrap; margin-top: .7rem; }
 #menu .seg.packs button { flex: 1 1 auto; padding-inline: .5rem; }
 
@@ -301,7 +302,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .tabs { display: flex; gap: .4rem; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
 #menu .tabs button { flex: none; position: relative; }
 #menu .tabs svg { width: 16px; height: 16px; opacity: .65; }
-#menu .tabs .on { color: var(--text); background: var(--plate-on); }
+#menu .tabs button.on { box-shadow: inset 0 0 0 1px var(--edge); } /* its picked edge is .ind, below */
 #menu .tabs .on svg { opacity: 1; }
 #menu .tabs .ind { position: absolute; inset: 0; pointer-events: none; border-radius: 6px; box-shadow: var(--picked); } /* the picked edge slides over from the last tab */
 #menu .x { flex: none; margin-left: auto; padding-right: .5rem; }
@@ -321,9 +322,9 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .msgline { font-size: .8rem; color: var(--soft); min-height: 1.2em; }
 #menu .msgline.bad { color: var(--warn); }
 #menu .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(4.8rem, 1fr); gap: .6rem; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: thin; scrollbar-color: #efece430 transparent; }
-#menu .strip button { position: relative; aspect-ratio: 16/10; border-radius: 6px; background: center / cover no-repeat var(--plate); opacity: .7; transition: opacity .2s; }
+#menu .strip button { position: relative; aspect-ratio: 16/10; border-radius: 6px; background: center / cover no-repeat var(--plate); box-shadow: inset 0 0 0 1px var(--edge); opacity: .7; transition: opacity .2s; }
 #menu .strip button:hover { opacity: .9; }
-#menu .strip .on { opacity: 1; box-shadow: var(--picked), 0 0 0 1px var(--accent); }
+#menu .strip .on { opacity: 1; box-shadow: var(--picked); }
 /* A video in the strip: its still frame with a small play mark in the corner. */
 #menu .strip .vid::after { content: ""; position: absolute; left: .45rem; bottom: .4rem; border: .3rem solid transparent; border-left: .48rem solid #efece4d9; border-right: 0; filter: drop-shadow(0 1px 1px #0009); }
 #menu .fontrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .3rem; }
@@ -348,7 +349,7 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .side { position: absolute; left: calc(72.5vw - .5rem); right: 4vw; top: 11vh; bottom: 2.5vh; padding: 1.4rem 1.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #efece430 transparent;
   background: #151517eb; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hair); backdrop-filter: blur(14px); }
 /* A soft fade at the bottom while there's more below (menu.js sets .more). */
-#menu .side::after { content: ""; position: sticky; bottom: -1.4rem; display: block; height: 4.5rem; margin: -4.5rem -1.5rem -1.4rem; border-radius: 0 0 10px 10px; background: linear-gradient(#15151700, #151517f0 70%); pointer-events: none; opacity: 0; transition: opacity .2s; }
+#menu .side::after { content: ""; flex: none; position: sticky; bottom: -1.4rem; display: block; height: 4.5rem; margin: -4.5rem -1.5rem -1.4rem; border-radius: 0 0 10px 10px; background: linear-gradient(#15151700, #151517f0 70%); pointer-events: none; opacity: 0; transition: opacity .2s; }
 #menu .side.more::after { opacity: 1; }
 #menu .side section + section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--hair); }
 #menu .side h3 { margin-bottom: .7rem; }
@@ -357,11 +358,12 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 #menu .intro p { font-size: .85rem; color: var(--soft); margin-top: .35rem; line-height: 1.5; }
 #menu .desc { font-size: .8rem; margin-top: .5rem; line-height: 1.45; }
 #menu .side .msgline { margin-top: .3rem; }
+#menu .side .msgline:empty { display: none; }
 /* Colour: the current picture in each colour */
 #menu .swatch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem .45rem; max-width: 30rem; }
 #menu .swatch button { display: grid; gap: .3rem; text-align: left; font-size: .8rem; color: var(--soft); transition: color .2s; }
 #menu .swatch :is(button:hover, .on) { color: var(--text); }
-#menu .swatch .pic { aspect-ratio: 2/1; border-radius: 6px; background: center / cover no-repeat var(--plate); }
+#menu .swatch .pic { aspect-ratio: 2/1; border-radius: 6px; background: center / cover no-repeat var(--plate); box-shadow: inset 0 0 0 1px var(--edge); }
 #menu .swatch .on .pic { box-shadow: var(--picked); }
 /* Text boxes: a line, no box. They save as you type. */
 #menu .field { display: block; margin-top: .8rem; }
@@ -430,6 +432,8 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 @media (max-height: 800px) {
   #menu .under { top: calc(77vh + .5rem); gap: .3rem; }
   #menu :is(.tiles, .fontrow, .bmrow) button:not(.del) { padding-block: .4rem; gap: .2rem; }
+  #menu .layers button:not(.del) { padding-inline: .1rem; }
+  #menu .fontrow { grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); }
   #menu .bmrow img { width: 1.2rem; height: 1.2rem; }
   #menu .bmrow .del { top: .15rem; right: .15rem; width: 1.1rem; height: 1.1rem; }
 }
@@ -507,7 +511,10 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .wb.main { color: var(--bg); background: #dedbd3; box-shadow: none; -webkit-text-stroke: .5px; } /* the default font is a thin one, too faint in dark on light */
 .welcome .wb.main:hover { color: var(--bg); background: var(--accent); }
 .welcome .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.welcome .seg > .wb { flex: 1 1 auto; padding-inline: .5rem; }  /* wrapped lines fill the width */
+.welcome .seg > .wb { flex: 1 1 auto; padding-inline: .5rem; }
+/* Longer lists sit in even columns, so a short last line doesn't stretch. */
+.welcome .seg:has(> [data-tint]) { display: grid; grid-template-columns: repeat(4, 1fr); }
+.welcome .seg:has(> :is([data-load], [data-engine])) { display: grid; grid-template-columns: repeat(3, 1fr); }
 .welcome .row { display: flex; gap: 6px; }
 .welcome .row > span { flex: none; width: 5.4rem; padding-top: .4rem; font-size: .8rem; color: var(--soft); }
 .welcome .row > .seg { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
@@ -515,13 +522,13 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .welcome .rows { display: grid; gap: 6px; }
 /* Layouts: four equal tiles, the sketch above the name, so they share one row. */
 .welcome .seg:has(> [data-layout]) { display: grid; grid-template-columns: repeat(4, 1fr); }
-.welcome .wb[data-layout] { flex-direction: column; gap: .5rem; padding: .7rem .3rem .6rem; }
+.welcome .wb[data-layout] { flex-direction: column; gap: .5rem; padding: .7rem .3rem .6rem; text-transform: none; letter-spacing: 0; font-size: .8rem; }
 .welcome .wb svg { width: 30px; height: 21px; flex: none; fill: currentColor; opacity: .7; }
 .welcome .wb svg .f { fill: none; stroke: currentColor; stroke-width: 1; }
 .welcome .wb.on svg { opacity: 1; }
 .welcome .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.welcome .thumb { aspect-ratio: 16 / 9; border-radius: 6px; background: center / cover no-repeat var(--hair); }
-.welcome .thumb.on { box-shadow: var(--picked), 0 0 0 1px var(--accent); }
+.welcome .thumb { aspect-ratio: 16 / 9; border-radius: 6px; background: center / cover no-repeat var(--hair); box-shadow: inset 0 0 0 1px var(--edge); }
+.welcome .thumb.on { box-shadow: var(--picked); }
 .welcome .fonts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 1.2rem; }
 .welcome .fonts.wait { visibility: hidden; }
 .welcome .font { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; border-radius: 6px; text-align: left; background: var(--plate); box-shadow: inset 0 0 0 1px var(--edge); transition: background .2s, box-shadow .2s; }
@@ -545,13 +552,13 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .w-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Small laptops: less air, so most steps fit without scrolling. */
 @media (max-height: 860px) {
-  .w-col { padding-block: 24px 18px; }
-  .w-back { margin-bottom: .7rem; }
+  .w-col { padding-block: 16px 12px; }
+  .w-back { margin-bottom: .4rem; }
   .welcome h2 { font-size: 1.6rem; margin-bottom: .4rem; }
   .welcome h2.big { font-size: 2.4rem; margin-top: 4rem; }
   .welcome .lbl { margin: 1rem 0 .5rem; }
   .welcome .opts, .welcome .fonts { margin-top: .9rem; }
-  .welcome .w-opt { padding: 8px 0; }
+  .welcome .w-opt { padding: 6px 0; }
 }
 /* The page waits behind the welcome: wallpaper only. It comes back as the welcome fades (no longer :modal then). */
 main { transition: opacity .4s; }

@@ -169,7 +169,7 @@ function draw() {
   }
   if (t === "Search") return side(`<section><h3>Search with</h3>${tileRow(2, Object.entries(ENGINES)
       .map(([n, u]) => `<button data-engine="${n}"${on(u === CONFIG.searchUrl)}><img alt="" src="icons/engines/${n.toLowerCase()}.svg">${n}</button>`).join(""))}
-      ${field("searchUrl", "Or your own link, with %s where the words go")}${msg("", false)}</section>`)
+      ${field("searchUrl", "Or your own search link")}<p class="soft desc">Put %s where the words go, or leave it off and they go on the end.</p>${msg("", false)}</section>`)
     + under(`<div class="pair"><div>${head("Suggestions", "")}${seg("suggest", [["on", "On"], ["off", "Off"]], suggestOn() ? "on" : "off")}
         <p class="desc soft">These come from Google, which sees what you type. With another search engine they start off. Your bookmarks still show either way.</p></div>
       <div>${head("Hint", "")}${field("searchPlaceholder", "What the empty search box says")}</div></div>`);
@@ -236,7 +236,7 @@ async function findIcons(text, focus) {
       for (const [n, i] of Object.entries(d.icons || {})) svgs[`${p}:${n}`] = toSvg(d, i);
     }));
     if (old()) return;
-    M.found = r.icons.filter((id) => svgs[id]).map((id) => { ICON_NAMES[svgs[id]] = id; return svgs[id]; });
+    M.found = [...new Set(r.icons.filter((id) => svgs[id]).map((id) => { ICON_NAMES[svgs[id]] = id; return svgs[id]; }))]; // some packs share the same drawing
     M.iconMsg = M.found.length ? `${M.found.length} found. Try another word for more.` : `Nothing for "${text}"${only ? " in this pack" : ""}. Try ${only ? "All, or " : ""}a shorter word.`;
   } catch { if (old()) return; Object.assign(M, { iconMsg: "Couldn't reach the icon search. Check the internet.", iconBad: true }); }
   showFound();
