@@ -23,7 +23,7 @@ Free, open source (MIT), and it works in Chrome on a computer. No accounts, no a
 
 ### Pictures and colours
 
-Every new tab shows the next picture in the set. Or have it change every hour or every day instead. Click a picture in settings to show it straight away.
+Every new tab shows the next picture in the set. Or have it change every hour or every day, or keep the one you like. Click a picture in settings to show it straight away.
 
 Six colour tints change the whole look in one go: Amber, Moon, Sakura, Matcha, Dusk and Ink. Pick None to keep the picture as it is.
 
@@ -43,7 +43,7 @@ Four places for the clock and search box to sit: **Wake** (in the middle), **Cor
 
 Pick how the picture fades in when a tab opens: Gentle, Soft focus, Dream, Dawn, Breath, Moonrise, Develop, Starlight. Or None, if you'd rather it just be there.
 
-Once it's up, a bit of movement keeps it alive. Think drifting clouds, glowing lights, twinkling stars, haze, dust, the odd meteor, fireflies and passing shadows. You can add a film grain, or step the motion at 30 frames a second so it looks more like old film than video. Turn each one on or off and slide how strong it is. Four presets set the lot in one go: **Still**, **Calm**, **Alive** and **Everything**.
+Once it's up, a bit of movement keeps it alive. Think drifting clouds, glowing lights, twinkling stars, haze, dust, the odd meteor, fireflies and passing shadows. You can add a film grain, or step the motion at 30 frames a second so it looks more like old film than video. Turn each one on or off and slide how strong it is. Four presets set the lot in one go: **Still**, **Calm**, **Alive** and **Everything**. You start on Calm.
 
 If your computer's set to reduce motion, Genkan keeps still.
 
@@ -51,11 +51,13 @@ If your computer's set to reduce motion, Genkan keeps still.
 
 ### Search
 
-Press `Space`, or just start typing anywhere on the page. Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi, with suggestions as you type. You can change the hint in the box too.
+Press `Space`, or just start typing anywhere on the page. Bookmarks that match come up first, then search suggestions. Search with Google, DuckDuckGo, Bing, Brave, Startpage or Kagi, or paste in a link of your own.
+
+The suggestions come from Google. Pick another search engine and they start switched off, but you can turn them back on.
 
 ### Bookmarks
 
-Your go-to sites sit under the search box as little icons. Press `1` to `9` to open one, or `b` to search them by name.
+Your go-to sites sit under the search box as little icons. Press `1` to `9` to open one, or type a bit of its name.
 
 Add, rename, move and remove them in settings. No file editing. Each one gets the site's own logo when there is one. Or pick from thousands of icons (Brands, Remix, Font Awesome and Tabler), or paste a picture link. Show them in colour or mono, in four sizes from Small to Huge. Names can be always on, on hover, never, or left to Genkan (**Auto**).
 
@@ -65,11 +67,11 @@ Add, rename, move and remove them in settings. No file editing. Each one gets th
 
 ### Settings
 
-Press `,` or click the little gear in the corner. Every change shows up live, so you can see it before you commit.
+Press `,` or click the little gear in the corner. Every change shows up live, and `Ctrl` `Z` takes it back.
 
-There are seven sections: Background, Motion, Layout, Text, Search, Bookmarks and Shortcuts. Under **Text** you can write your own message and tab title, swap in your own tab icon, and add any Google Font by name. You can set up the clock there too: its language, 12 or 24 hours, and a full, short or hidden date.
+There are seven sections: Background, Motion, Layout, Text, Search, Bookmarks and More. Under **Text** you can write your own message and tab title, swap in your own tab icon, and add any Google Font by name. **Layout** has the clock too: its language, 12 or 24 hours, and a full, short or hidden date.
 
-Your settings follow you to any computer where you're signed in to Chrome. Under **Search**:
+Your settings follow you to any computer where you're signed in to Chrome. Under **More**:
 
 - **Save file** keeps your settings and added pictures in one file.
 - **Load file** brings them back.
@@ -78,10 +80,6 @@ Your settings follow you to any computer where you're signed in to Chrome. Under
 Videos stay in the browser you added them to.
 
 ![Settings open on the Background tab, with the live preview on the left](media/settings.png)
-
-![The clock settings under Text, set to 12-hour with a short date](media/clock.png)
-
-![Flicking through each section of the settings](media/menu.gif)
 
 ### Welcome
 
@@ -101,7 +99,7 @@ The first time you open a new tab, a short welcome helps you set it up in five s
 
 This way comes with the pictures already in.
 
-1. Download `genkan-1.0.2.zip` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
+1. Download the zip that starts with `genkan-` from the [latest release](https://github.com/DanBierre/Genkan/releases/latest) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the unzipped folder.
 4. Open a new tab.
@@ -115,15 +113,13 @@ Or clone this repo, put some pictures in `wallpapers/` (see below), and load tha
 | `,` | Open or close settings |
 | `Esc` | Close settings, or clear the search |
 | `Space` | Jump to search |
-| Any other key | Start a search with it |
-| `↑` `↓` | Pick a search suggestion |
+| Any letter | Start a search with it |
+| `↑` `↓` | Pick a bookmark or suggestion |
 | `Enter` | Go |
-| `b` | Search your bookmarks |
 | `1`–`9` | Open a bookmark |
 | `Shift` `L` | Next layout |
 | `Shift` `F` | Next font |
 | `Ctrl` `Z` | Undo a change, in settings |
-| `x` `x` | Close the tab |
 
 ## Questions
 
@@ -148,9 +144,9 @@ No accounts, ads or analytics. Your settings stay in your browser, and Chrome sy
 
 A few things do go out:
 
-- What you type in the search box goes to Google, so it can suggest searches.
-- Bookmark icons come from Chrome's saved site icons, DuckDuckGo and Iconify.
-- If you pick a Google Font, it loads from Google.
+- What you type in the search box goes to Google, so it can suggest searches. You can turn that off under **Search**.
+- Bookmark icons come from Chrome's saved site icons. When you add or edit one, Genkan also asks DuckDuckGo, Iconify and the site itself.
+- The fonts come from Google Fonts, the starting one included.
 
 The [privacy policy](store/privacy.md) has the full list.
 
