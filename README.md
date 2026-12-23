@@ -146,7 +146,7 @@ A few things do go out:
 
 - What you type in the search box goes to Google, so it can suggest searches. You can turn that off under **Search**.
 - Bookmark icons come from Chrome's saved site icons. When you add or edit one, Genkan also asks DuckDuckGo, Iconify and the site itself.
-- The fonts come from Google Fonts, the starting one included.
+- The starting font is inside Genkan. Any other Google Font you pick loads from Google, and so do letters the starting one doesn't have, like Japanese. The welcome and the **Text** section load the whole list, to show you each one.
 
 The [privacy policy](store/privacy.md) has the full list.
 

@@ -26,6 +26,6 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(src, name)
     for name, src in FOLDERS.items():
         for p in sorted(src.rglob("*")):
-            if p.is_file() and p.suffix.lower() not in (".txt", ".md"):
+            if p.is_file() and (p.name == "OFL.txt" or p.suffix.lower() not in (".txt", ".md")):  # the font's licence goes with it
                 z.write(p, f"{name}/{p.relative_to(src).as_posix()}")
 print(out.name, len(z.namelist()), "files")

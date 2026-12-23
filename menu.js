@@ -774,7 +774,7 @@ menu.addEventListener("submit", async (e) => {
     Object.assign(M, { fontMsg: "Looking for it…", fontBad: false, fontQ: text }); // fontQ keeps what you typed in the box
     render(".addfont input");
     use(f);
-    const looked = (f.link ? new Promise((ok) => { f.link.onload = f.link.onerror = ok; }) : Promise.resolve())
+    const looked = (f.link?.isConnected ? new Promise((ok) => { f.link.onload = f.link.onerror = ok; }) : Promise.resolve())
       .then(() => document.fonts.load(`${f.weight} 20px "${f.name}"`, CONFIG.message + "Aa")).catch(() => {});
     await Promise.race([looked, new Promise((ok) => setTimeout(ok, 6000))]); // a slow line gives up rather than hang on "Looking…"
     if (!fontFound(f.name)) {

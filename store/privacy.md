@@ -25,11 +25,11 @@ Some features ask other websites for things. These requests come straight from y
 | Pasting a picture link as an icon | The site the link points to | The link |
 | Icon search in the menu | Iconify (api.iconify.design) | The word you search for |
 | Adding a bookmark yourself, or changing its link (to find the site's logo) | Iconify (api.iconify.design) | The site's short name, like "youtube" |
-| Fonts, on every new tab. The starting font is a Google Font too. The welcome and the Text section load the whole list, to show you each one | Google Fonts (fonts.googleapis.com and fonts.gstatic.com) | The name of the font being loaded |
+| Fonts. The starting font is inside Genkan, so a plain new tab asks for nothing. Google is asked when you pick another Google Font (then on every new tab), when there are letters the starting font doesn't have, like Japanese, and when the welcome or the Text section shows you the whole list | Google Fonts (fonts.googleapis.com and fonts.gstatic.com) | The name of the font being loaded |
 
 Each of these sees your IP address, like any website does. Their own privacy policies cover what they do with it.
 
-Bookmark icons on the page come from Chrome's own saved site icons, on your computer, so showing them sends nothing anywhere. Suggestions are only fetched while you type in the search box. To stop Google Fonts requests, use only fonts that are installed on your computer or saved in the fonts folder.
+Bookmark icons on the page come from Chrome's own saved site icons, on your computer, so showing them sends nothing anywhere. Suggestions are only fetched while you type in the search box. To keep Google Fonts out of your new tabs, stay on the starting font, or put a font file in the fonts folder.
 
 ## Permissions
 

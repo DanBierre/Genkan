@@ -31,6 +31,16 @@ function save(k, v) {
 // Fonts: a file in /fonts, or a Google Font. Each Google Font gets its own link, so a name Google
 // doesn't know only fails by itself, and then the font installed on this PC with that name is used instead.
 // Nothing is fetched until use(): the page needs one font, the Text tab needs the rest.
+// The starting font ships in /fonts, so a plain new tab asks nobody for it. That file only has Latin letters (its licence
+// is fonts/OFL.txt). Google's copy has the rest, like Japanese, and is fetched once there's text that needs it (moreFont).
+const SHIPPED = { "M PLUS 1:200": "MPLUS1-Latin-200.woff2" };
+const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+const BEYOND = new RegExp(`(?![${LATIN.replace(/U\+(\w+)(?:-(\w+))?,? ?/g, (_, a, b) => `\\u${a}` + (b ? `-\\u${b}` : ""))}])\\p{L}`, "u"); // a letter it doesn't have
+function moreFont(text) {
+  const f = FONTS.find((f) => f.name === setFont.now);
+  if (f?.face && f.link && !f.link.isConnected && BEYOND.test(text)) document.head.append(f.link);
+}
+document.addEventListener("input", (e) => moreFont(e.target.value || ""));
 function loadFont(f) {
   const [src, w] = f.split(":"), weight = /^[1-9]00$/.test(w) ? w : 400;
   if (/\.(woff2?|ttf|otf)$/i.test(src)) {
@@ -39,13 +49,14 @@ function loadFont(f) {
   }
   const link = Object.assign(document.createElement("link"), { rel: "stylesheet" });
   link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(src)}:wght@${weight}&display=swap`;
-  return { name: src, weight, link };
+  const file = SHIPPED[`${src}:${weight}`];
+  return { name: src, weight, link, src: file, face: file && new FontFace(src, `url("fonts/${file}")`, { weight: `${weight}`, unicodeRange: LATIN }) };
 }
 function use(f) {
-  if (f.link && !f.link.isConnected) document.head.append(f.link);
+  if (f.link && !f.face && !f.link.isConnected) document.head.append(f.link);
   if (f.face && f.face.status === "unloaded") {
     document.fonts.add(f.face);
-    f.face.load().catch(() => console.warn(`Font file not found: fonts/${f.src}`));
+    f.face.load().catch(() => (f.link ? document.head.append(f.link) : console.warn(`Font file not found: fonts/${f.src}`)));
   }
   return f;
 }
@@ -61,6 +72,7 @@ function setFont(name, boot) {
   if (!f) return;
   use(f);
   setFont.now = f.name;
+  moreFont($("main").textContent + q.value);
   if (!boot) save("font", f.name);
   const root = document.documentElement, ready = fontReady(f);
   const apply = () => {
@@ -83,7 +95,7 @@ function setFont(name, boot) {
 }
 // Done when the font can draw, or after 800ms, whichever comes first.
 function fontReady(f) {
-  const css = f.link && !f.link.sheet ? new Promise((ok) => { f.link.addEventListener("load", ok); f.link.addEventListener("error", ok); }) : Promise.resolve();
+  const css = f.link?.isConnected && !f.link.sheet ? new Promise((ok) => { f.link.addEventListener("load", ok); f.link.addEventListener("error", ok); }) : Promise.resolve();
   return Promise.race([css.then(() => document.fonts.load(`${f.weight} 1em "${f.name}"`)).catch(() => {}), new Promise((ok) => setTimeout(ok, 800))]);
 }
 setFont(localStorage.font, true);
@@ -508,6 +520,7 @@ const tick = () => {
   const date = $("#clock small"), short = localStorage.dateStyle === "short";
   date.hidden = localStorage.dateStyle === "off";
   date.textContent = d.toLocaleDateString(lang, { month: short ? "short" : "long", day: "numeric", weekday: short ? "short" : "long" });
+  moreFont($("#clock").textContent);
   // After dark (9pm to 6am) the picture dims and warms up, unless it's switched off in settings.
   const h = d.getHours();
   if (!body.classList.contains("peek")) body.classList.toggle("night", localStorage.night !== "off" && (h >= 21 || h < 6));
@@ -607,6 +620,7 @@ function drawTiles() {
   $("#bookmarks").replaceChildren(...(tiles.length ? tiles : [none]));
   $("#bookmarks").classList.toggle("again", !!drawTiles.ran); // only the first draw plays the entrance
   drawTiles.ran = true;
+  moreFont($("#bookmarks").textContent);
   findGlobes();
 }
 drawTiles();
