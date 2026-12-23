@@ -27,6 +27,11 @@ test("same on both sides: nothing to do", () => {
   const p = plan({ tint: "Dusk" }, { tint: "Dusk" }, []);
   assert.deepEqual(p, { send: [], take: {} });
 });
+test("a kept old look goes up only if sync has none", () => {
+  assert.deepEqual(plan({ layout: "corner" }, { welcomed: "1" }, ["layout?"]), { send: ["layout"], take: { welcomed: "1" } });
+  assert.deepEqual(plan({ layout: "corner" }, { layout: "rail" }, ["layout?"]), { send: [], take: { layout: "rail" } });
+});
+
 test("keys outside SYNCED are left alone", () => {
   const p = plan({ favicon: "a" }, { tint: "Ink", favicon: "b", addedWalls: "[1]" }, []);
   assert.deepEqual(p.take, { tint: "Ink" });

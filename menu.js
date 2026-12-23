@@ -13,14 +13,14 @@ const TABS = {
 };
 const PRESETS = {
   Still: { on: [], desc: "Just the picture. Nothing moves." },
-  Calm: { on: ["drift", "parallax", "meteors", "fly"], desc: "A slow zoom, the odd meteor and a few fireflies." },
+  Calm: { on: ["drift", "haze", "parallax", "meteors", "fly"], desc: "A slow zoom, a bit of fog, the odd meteor and a few fireflies." },
   Alive: { on: ["drift", "glow", "twinkle", "haze", "dust", "parallax", "grain"], desc: "The picture breathes. Fog, embers and stars." },
   Everything: { on: MOTIONS, desc: "All eleven layers on. Uses a bit more power." },
 };
 const NAMES = { fly: "Fireflies", shadow: "Shadows" }; // the rest are their key with a capital
 const SAYS = { drift: "Slow zoom", glow: "Lights breathe", twinkle: "Stars", haze: "Fog drifts", dust: "Embers rise", parallax: "Follows the mouse",
   film: "30 frames a second", grain: "Film grain", meteors: "A rare streak", fly: "Wander about", shadow: "Clouds pass" };
-const LAYOUT_SAYS = { wake: "In the middle. The words show when you move the mouse.", corner: "Bottom left, with a big clock. The words fade when you stop.",
+const LAYOUT_SAYS = { wake: "In the middle. The words fade when you stop.", corner: "Bottom left, with a big clock. The words fade when you stop.",
   rail: "Running down the left side.", horizon: "Along the bottom, with the clock on the right." };
 // These two are in the welcome as well, so they read the same in both.
 const CHANGES = [["tab", "Every tab"], ["hour", "Every hour"], ["day", "Every day"], ["keep", "Keep this one"]];
@@ -83,7 +83,9 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const layerName = (m) => NAMES[m] || cap(m);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const on = (b) => (b ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"');
-const preset = () => Object.keys(PRESETS).find((p) => PRESETS[p].on.length === motion.length && PRESETS[p].on.every((m) => motion.includes(m))) || "Custom";
+const sameMotion = (on) => on.length === motion.length && on.every((m) => motion.includes(m));
+// Calm had no fog before 1.0.7, and it's still Calm for whoever kept it that way.
+const preset = () => Object.keys(PRESETS).find((p) => sameMotion(PRESETS[p].on)) || (sameMotion(PRESETS.Calm.on.filter((m) => m !== "haze")) ? "Calm" : "Custom");
 const tileRow = (n, html, cls = "") => `<div class="tiles${cls}" style="--n:${n}">${html}</div>`;
 // The first word of the message, so each font shows the user's own words in their own script.
 const sample = () => [...(CONFIG.message.trim().split(/\s+/)[0] || "Aa")].slice(0, 6).join("");
@@ -437,7 +439,7 @@ function setNight(v) {
   peekTimer = setTimeout(() => { body.classList.remove("peek"); tick(); }, 4000);
 }
 // --- Backup: every setting in one .json file, plus added pictures as data: URLs (they live in IndexedDB, keyed by addedWalls).
-const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "wallSlot", "wallShown", "hiddenHere", "trashWalls", "syncSeen", "syncPending", "searchMoved"];
+const NOT_IN_BACKUP = ["addedWalls", "wallIndex", "wallSlot", "wallShown", "hiddenHere", "since", "trashWalls", "syncSeen", "syncPending", "searchMoved"];
 // SETTINGS (in firstrun.js) is the only settings a file can bring in. Anything else in a file is left out.
 const asDataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(blob); });
 // True when the file was made. The pictures go in one at a time, since all of them in one piece of text can be more than a browser allows.
@@ -448,7 +450,7 @@ async function saveBackup() {
     const skipped = blobs.filter((b) => b && !b.type.startsWith("image/")).length;
     const walls = (await Promise.all(blobs.filter((b) => b?.type.startsWith("image/")).map(asDataUrl))).filter(Boolean); // videos are too big for a file like this, and a picture that can't be read is left out
     const a = document.createElement("a");
-    const start = JSON.stringify({ genkan: 1, saved: new Date().toISOString(), settings }, null, 2).replace(/\n\}$/, ',\n  "walls": [');
+    const start = JSON.stringify({ genkan: 1, since: localStorage.since, saved: new Date().toISOString(), settings }, null, 2).replace(/\n\}$/, ',\n  "walls": [');
     a.href = URL.createObjectURL(new Blob([start, ...walls.flatMap((w, i) => [i ? "," : "", JSON.stringify(w)]), "]\n}"], { type: "application/json" }));
     a.download = `genkan-settings-${new Date().toLocaleDateString("en-CA")}.json`; // en-CA writes 2026-12-23, in your own time zone
     a.click();
@@ -476,7 +478,7 @@ loadBackup.addEventListener("change", async () => {
   // No size cap (added pictures can make a real backup big), but a quick look at the start skips reading a wrong file whole.
   if (!/"(genkan|tobira)"/.test(await file.slice(0, 200).text())) return no("That file isn't a Genkan settings file.");
   let s, walls;
-  try { const j = JSON.parse(await file.text()); s = (j.genkan || j.tobira) && j.settings; walls = j.walls; } catch { return no("Couldn't read that file. It might be damaged, or too big for the browser."); }
+  try { const j = JSON.parse(await file.text()); s = (j.genkan || j.tobira) && j.settings; walls = j.walls; if (s && !j.since) keepOldLook(s, DEFAULTS); } catch { return no("Couldn't read that file. It might be damaged, or too big for the browser."); }
   if (!s || typeof s !== "object" || Array.isArray(s) || Object.values(s).some((v) => typeof v !== "string")) return no("That file isn't a Genkan settings file.");
   s = Object.fromEntries(Object.entries(s).filter(([k]) => SETTINGS.includes(k)));
   if (!(Array.isArray(walls) && walls.every((w) => typeof w === "string" && w.startsWith("data:image/")))) walls = [];

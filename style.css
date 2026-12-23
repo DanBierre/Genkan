@@ -177,8 +177,11 @@ main { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #
 .wakes.awake #more { opacity: 1; translate: 0 0; }
 
 /* ---------- Layout: wake (screensaver, centred words on touch) ---------- */
-[data-layout=wake] #shade { background: var(--bg); opacity: 0; }
-[data-layout=wake].awake #shade { opacity: .45; }
+/* A soft shade behind the words and the clock only, so the moon stays bright. */
+[data-layout=wake] { --middle: radial-gradient(ellipse max(36vw, min(29rem, 54vw)) 44vh at 50% 47vh, #141416d9 0, #141416bf 34%, #1414166b 62%, #14141614 84%, #14141600 100%); }
+[data-layout=wake] #shade { background: var(--middle), linear-gradient(to top right, #141416b3 0, #14141600 32%); opacity: 0; }
+[data-layout=wake].awake #shade { opacity: 1; }
+[data-layout=wake] #bookmarks a:not(:hover, :focus-visible) span { color: #dedbd3; } /* lighter than --soft: the names sit right on the picture */
 [data-layout=wake] #clock { position: fixed; left: 4.5vw; bottom: 6vh; }
 [data-layout=wake] #clock b { font-size: 4rem; letter-spacing: .02em; }
 [data-layout=wake] #more { position: fixed; left: 50%; top: 34vh; width: min(36rem, 86vw); transform: translateX(-50%); text-align: center; }
@@ -573,6 +576,8 @@ body:has(> .welcome:modal) main, body:has(> .welcome:modal) #gear { opacity: 0; 
 body:has(> .welcome.small:modal) main { opacity: 1; transform-origin: 0 0; transform: translate(var(--px), var(--py)) scale(var(--ps));
   background: linear-gradient(#1414165c, #1414165c), #141416 var(--shot) center / cover no-repeat; border-radius: calc(10px / var(--ps)); overflow: hidden; transition: opacity .4s;
   box-shadow: 0 0 0 calc(1px / var(--ps)) #efece433, 0 0 0 200vmax #141416b3; }
+/* #shade sits outside main, so the small copy needs its own. */
+[data-layout=wake]:has(> .welcome.small:modal) main { background: var(--middle), #141416 var(--shot) center / cover no-repeat; }
 /* Step 4 shows the page as it is: no slide-up or wake fade on the clock and greeting. */
 body:has(> .welcome.small:modal) #more { opacity: 1; translate: none; transition: none; }
 

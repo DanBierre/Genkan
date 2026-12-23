@@ -7,6 +7,21 @@ function isNewUser(store) {
   return ![...SETTINGS, "addedWalls", "welcomed"].some((k) => k !== "font" && store[k] != null);
 }
 const FIRST_RUN = typeof document !== "undefined" && isNewUser(localStorage);
+// The starting look changed in 1.0.7. Whoever had the old one keeps it: once, what they never picked is written down as theirs,
+// so it follows them through sync and backups too. Only where config.js holds the new shipped look, not one of your own.
+const OLD_LOOK = { layout: "corner", bmColour: "colour", motion: "drift parallax meteors fly" };
+function keepOldLook(store, config) {
+  if (config.layout !== "wake" || config.bmColour !== "mono" || config.motion.join(" ") !== "drift haze parallax meteors fly") return [];
+  const kept = Object.keys(OLD_LOOK).filter((k) => store[k] == null);
+  kept.forEach((k) => (store[k] = OLD_LOOK[k]));
+  return kept;
+}
+if (typeof document !== "undefined" && !localStorage.since) try {
+  const kept = FIRST_RUN ? [] : keepOldLook(localStorage, CONFIG);
+  // "layout?" waits for sync like a change made here, but gives way to one already picked on another computer (plan in sync.js).
+  if (kept.length) localStorage.syncPending = JSON.stringify([...JSON.parse(localStorage.syncPending || "[]"), ...kept.map((k) => k + "?")]);
+  localStorage.since = "1.0.7";
+} catch { /* storage full or damaged: tried again on the next tab */ }
 if (typeof document !== "undefined") document.documentElement.classList.add("boot"); // app.js takes it off after the first frames
 if (FIRST_RUN) document.documentElement.classList.add("first"); // keeps the page hidden until the welcome is up (welcome.js)
 
@@ -98,4 +113,4 @@ async function askTopSites() {
   return pickTopSites(await chrome.topSites.get());
 }
 
-if (typeof module !== "undefined") module.exports = { SETTINGS, isNewUser, tidyName, pickTopSites, mergeSites, importMsg, brandSlugs, slotOf, nextWall };
+if (typeof module !== "undefined") module.exports = { SETTINGS, isNewUser, keepOldLook, tidyName, pickTopSites, mergeSites, importMsg, brandSlugs, slotOf, nextWall };

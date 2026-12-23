@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const { isNewUser, tidyName, pickTopSites, mergeSites, importMsg, brandSlugs, slotOf, nextWall } = createRequire(import.meta.url)("../firstrun.js");
+const { isNewUser, keepOldLook, tidyName, pickTopSites, mergeSites, importMsg, brandSlugs, slotOf, nextWall } = createRequire(import.meta.url)("../firstrun.js");
 
 test("isNewUser ignores the keys app.js writes on every load", () => {
   assert.equal(isNewUser({ wallIndex: "3" }), true);
@@ -11,6 +11,13 @@ test("isNewUser ignores the keys app.js writes on every load", () => {
   assert.equal(isNewUser({ addedWalls: "[]" }), false);
   assert.equal(isNewUser({ welcomed: "1" }), false);
 });
+test("keepOldLook writes the old look down, only where nothing was picked and config.js is the shipped one", () => {
+  const shipped = { layout: "wake", bmColour: "mono", motion: ["drift", "haze", "parallax", "meteors", "fly"] }, s = { layout: "rail" };
+  assert.deepEqual(keepOldLook(s, shipped), ["bmColour", "motion"]);
+  assert.deepEqual(s, { layout: "rail", bmColour: "colour", motion: "drift parallax meteors fly" });
+  assert.deepEqual(keepOldLook({}, { ...shipped, motion: ["drift"] }), []);
+});
+
 test("tidyName", () => {
   assert.equal(tidyName("Inbox (3) - you@gmail.com - Gmail", "https://mail.google.com/mail/u/0/"), "Gmail");
   assert.equal(tidyName("(2) YouTube", "https://www.youtube.com/"), "YouTube");

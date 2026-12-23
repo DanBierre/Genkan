@@ -41,7 +41,7 @@ function plan(local, remote, pending, seen = true, broken = []) {
   const send = [], take = {};
   for (const k of SYNCED) {
     if (val(local, k) === val(remote, k)) continue;
-    if (pending.includes(k) || (!seen && val(remote, k) == null && !broken.includes(k))) send.push(k);
+    if (pending.includes(k) || ((!seen || pending.includes(k + "?")) && val(remote, k) == null && !broken.includes(k))) send.push(k);
     else if (!broken.includes(k)) take[k] = val(remote, k);
   }
   return { send, take };
@@ -84,7 +84,7 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
   }
   async function flush() {
     clearTimeout(timer);
-    const keys = pending();
+    const keys = pending().filter((k) => SYNCED.includes(k));
     if (!keys.length) return;
     const vals = Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]));
     let all;
@@ -134,6 +134,7 @@ const syncReady = typeof document === "undefined" || !globalThis.chrome?.storage
     const { vals, broken } = join(all);
     const local = Object.fromEntries(SYNCED.map((k) => [k, localStorage.getItem(k)]));
     const { send, take } = plan(local, vals, pending(), !!localStorage.syncSeen, broken);
+    setPending(pending().filter((k) => !k.endsWith("?"))); // settled by plan: sent below, or sync's own wins
     const both = !localStorage.syncSeen && take.bookmarks != null && local.bookmarks != null && bothLists(vals, local);
     if (both) { Object.assign(take, both); send.push(...Object.keys(both).filter((k) => !send.includes(k))); }
     // Not joined until sync has something to give: an empty one may just not have downloaded yet.
